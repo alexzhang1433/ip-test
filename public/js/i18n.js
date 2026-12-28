@@ -12,6 +12,7 @@ export const DICT = {
 		pageTitle: "叮当 × IP Test — 独立分模块 IP 分流、云选区测速与深度体检",
 		brandTitle: "叮当 × IP Test",
 		brandSub: "IP & ROUTING INSPECTOR",
+		backPrev: "返回上一页",
 		refreshCurrent: "刷新当前页探测",
 
 		// 顶栏模块化导航（我的 IP / IP 体检 / AI 检测 / 连通测试 / 你是谁 + 更多工具下拉）
@@ -578,6 +579,7 @@ export const DICT = {
 		pageTitle: "Dingdang × IP Test — Modular Split Routing, Cloud Regions & IP Intel",
 		brandTitle: "叮当 × IP Test",
 		brandSub: "IP & ROUTING INSPECTOR",
+		backPrev: "Go back",
 		refreshCurrent: "Refresh current view",
 
 		navHome: "My IP",

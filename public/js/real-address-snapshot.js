@@ -3,9 +3,9 @@
  * 纯 Canvas 绘制，无第三方 DOM 截图库，结果与站点浅色主题一致。
  */
 
-import { getLang, t } from "./i18n.js?v=bfd9a5ee43";
-import { maskIpForCard } from "./card-export.js?v=bfd9a5ee43";
-import { APP_VERSION } from "./version.js?v=bfd9a5ee43";
+import { getLang, t } from "./i18n.js?v=9dc78e3fef";
+import { maskIpForCard } from "./card-export.js?v=9dc78e3fef";
+import { APP_VERSION } from "./version.js?v=9dc78e3fef";
 
 function palette() {
 	return {
