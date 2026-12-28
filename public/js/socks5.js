@@ -196,7 +196,7 @@ export function initSocks5Ref(initialParam = "") {
 			applyTheme(storedTheme || getSystemTheme(), storedTheme ? 'stored' : 'system');
 		}
 
-		initializeTheme();
+		applyTheme('light', 'system');
 
 		function initMap() {
 			if (map) return;
@@ -2590,31 +2590,6 @@ export function initSocks5Ref(initialParam = "") {
 		batchMode.addEventListener('change', function () {
 			swapInputMode(batchMode.checked);
 		});
-
-		if (themeToggle) {
-			themeToggle.addEventListener('click', function () {
-				const currentTheme = refRoot.dataset.theme === 'light' ? 'light' : 'dark';
-				const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-				try {
-					localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-				} catch (error) {
-					console.warn('Failed to persist theme preference', error);
-				}
-				applyTheme(nextTheme, 'stored');
-			});
-		}
-
-		if (systemThemeQuery.addEventListener) {
-			systemThemeQuery.addEventListener('change', function (event) {
-				if (getStoredTheme()) return;
-				applyTheme(event.matches ? 'dark' : 'light', 'system');
-			});
-		} else if (systemThemeQuery.addListener) {
-			systemThemeQuery.addListener(function (event) {
-				if (getStoredTheme()) return;
-				applyTheme(event.matches ? 'dark' : 'light', 'system');
-			});
-		}
 
 		filterToggle.addEventListener('click', function () {
 			isFilterPanelExpanded = !isFilterPanelExpanded;
