@@ -100,8 +100,8 @@ export function parseSocks5Address(input) {
   const schemeMatch = text.match(/^([a-z][a-z0-9+.-]*):\/\//i);
   if (schemeMatch) {
     const scheme = schemeMatch[1].toLowerCase();
-    if (scheme !== "socks5" && scheme !== "socks5h") {
-      throw new Error(`只支持 socks5:// 代理（收到 ${scheme}://）`);
+    if (scheme !== "socks5" && scheme !== "socks5h" && scheme !== "socks") {
+      throw new Error(`只支持 socks5://（或 socks://）代理（收到 ${scheme}://）`);
     }
     text = text.slice(schemeMatch[0].length);
   }

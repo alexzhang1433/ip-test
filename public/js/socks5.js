@@ -774,7 +774,7 @@ export function initSocks5Ref(initialParam = "") {
 			let token = trimTargetToken(stripInlineComment(value).replace(/\uFF1A/g, ':'));
 			if (!token) return '';
 			while (token.charAt(0) === '/') token = token.slice(1);
-			if (!/^(?:socks5|http|https|turn|sstp):\/\//i.test(token)) {
+			if (!/^(?:socks5|socks|http|https|turn|sstp):\/\//i.test(token)) {
 				token = 'socks5://' + token;
 			}
 			try {
@@ -789,32 +789,79 @@ export function initSocks5Ref(initialParam = "") {
 			return scheme === 'turn' ? '3478' : (scheme === 'sstp' || scheme === 'https' ? '443' : (scheme === 'http' ? '80' : '1080'));
 		}
 
-		function parseProxyUrl(value) {
-			const text = String(value || '').trim();
-			const match = text.match(/^(socks5|http|https|turn|sstp):\/\/(.+)$/i);
-			if (!match) throw new Error('只支持 socks5://、http://、https://、turn://、sstp:// 代理');
+		function decodeBase64AuthPart(value) {
+			const text = String(value || '');
+			if (!text || !/^[A-Za-z0-9+/=_-]+$/.test(text)) return '';
+			let normalized = text.replace(/-/g, '+').replace(/_/g, '/');
+			while (normalized.length % 4) normalized += '=';
+			try {
+				const decoded = atob(normalized);
+				return decoded.includes(':') ? decoded : '';
+			} catch (error) {
+				return '';
+			}
+		}
 
-			const scheme = match[1].toLowerCase();
+		// socks://<base64>@ip:port：@ 前的串不是 user:pass 时尝试 base64 解码为 user:pass
+		function decodeProxyAuth(auth) {
+			const text = String(auth || '');
+			if (!text) return '';
+			const colonIndex = text.indexOf(':');
+			if (colonIndex > 0 && colonIndex < text.length - 1) return text;
+			const candidate = colonIndex === text.length - 1 ? text.slice(0, -1) : text;
+			const decoded = decodeBase64AuthPart(candidate);
+			return decoded || text;
+		}
+
+		function parseProxyUrl(value) {
+			let text = String(value || '').trim();
+			const match = text.match(/^(socks5|socks|http|https|turn|sstp):\/\/(.+)$/i);
+			if (!match) throw new Error('只支持 socks5://（或 socks://）、http://、https://、turn://、sstp:// 代理');
+
+			const scheme = match[1].toLowerCase() === 'socks' ? 'socks5' : match[1].toLowerCase();
 			const defaultPort = getProxyDefaultPort(scheme);
+			// base64 认证串可能包含 '/' 或 '='，先还原成 user:pass 再做 URL 解析
+			const rawRest = match[2];
+			const rawAt = rawRest.indexOf('@');
+			if (rawAt > 0) {
+				const rawAuth = rawRest.slice(0, rawAt);
+				if (!rawAuth.includes(':')) {
+					const decodedAuth = decodeBase64AuthPart(rawAuth);
+					if (decodedAuth) text = match[1] + '://' + decodedAuth + rawRest.slice(rawAt);
+				}
+			}
 			try {
 				const parsedUrl = new URL(text);
 				let host = parsedUrl.hostname || '';
 				const port = parsedUrl.port || defaultPort;
-				const auth = parsedUrl.username ? parsedUrl.username + ':' + parsedUrl.password : '';
+				let username = '';
+				let password = '';
+				try {
+					username = decodeURIComponent(parsedUrl.username || '');
+					password = decodeURIComponent(parsedUrl.password || '');
+				} catch (decodeError) {
+					username = parsedUrl.username || '';
+					password = parsedUrl.password || '';
+				}
+				const auth = parsedUrl.username ? decodeProxyAuth(username + ':' + password) : '';
 				if (host.indexOf(':') !== -1 && host.charAt(0) !== '[') host = '[' + host + ']';
 				return normalizeParsedProxyParts(scheme, auth, host, port);
 			} catch (urlError) {
 				if (urlError && /只支持|主机名|端口号/.test(urlError.message || '')) throw urlError;
 			}
 
-			let rest = match[2].split(/[/?#]/)[0].trim();
+			const restSource = text.split('://').slice(1).join('://') || match[2];
+			const noHash = restSource.split('#')[0].trim();
 			let auth = '';
-			let hostPort = rest;
-			const at = rest.lastIndexOf('@');
+			let hostPort = noHash;
+			const at = noHash.lastIndexOf('@');
 			if (at !== -1) {
-				auth = rest.slice(0, at);
-				hostPort = rest.slice(at + 1);
+				auth = noHash.slice(0, at);
+				hostPort = noHash.slice(at + 1);
 			}
+			hostPort = hostPort.split('/')[0].split('?')[0].trim();
+
+			auth = decodeProxyAuth(auth);
 
 			let host = hostPort;
 			let port = defaultPort;
@@ -1355,6 +1402,7 @@ export function initSocks5Ref(initialParam = "") {
 
 		function normalizeProxyType(value) {
 			const type = String(value || '').trim().toLowerCase();
+			if (type === 'socks') return 'socks5';
 			return type === 'socks5' || type === 'http' || type === 'https' || type === 'turn' || type === 'sstp' ? type : '';
 		}
 
