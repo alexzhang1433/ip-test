@@ -225,6 +225,10 @@ export const DICT = {
 		raExportHistory: "导出 JSON",
 		raClearHistory: "删除全部",
 
+		// Check Socks5（#/socks5）
+		navSocks5: "Check Socks5",
+		navSocks5Desc: "SOCKS5 代理可用性检测与出口信息",
+
 		// 你是谁 (#/whoami) & 路由追踪 (#/trace)
 		whoamiTitle: "网站眼里的你是谁 · 浏览器指纹与伪装检测",
 		whoamiSub: "零授权采集浏览器、硬件、Canvas/WebGL/Audio 指纹与隐私防护，交叉排查代理伪装暴露面",
@@ -785,6 +789,10 @@ export const DICT = {
 		raHistorySub: "Last 20 generated records (saved locally)",
 		raExportHistory: "Export JSON",
 		raClearHistory: "Delete All",
+
+		// Check Socks5 (#/socks5)
+		navSocks5: "Check Socks5",
+		navSocks5Desc: "SOCKS5 proxy availability & exit inspection",
 
 		whoamiTitle: "Who Do Websites Think You Are · Fingerprint & Privacy",
 		whoamiSub: "Zero-permission inspection of browser, hardware, Canvas/WebGL/Audio hashes & proxy disguise exposure",

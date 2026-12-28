@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=f529f678ca";
+} from "./ai-cf.js?v=bfd9a5ee43";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=f529f678ca";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=f529f678ca";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=f529f678ca";
-import { runDnsChecks } from "./dns.js?v=f529f678ca";
+} from "./card-export.js?v=bfd9a5ee43";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=bfd9a5ee43";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=bfd9a5ee43";
+import { runDnsChecks } from "./dns.js?v=bfd9a5ee43";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=f529f678ca";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=f529f678ca";
+} from "./i18n.js?v=bfd9a5ee43";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=bfd9a5ee43";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=f529f678ca";
-import { renderSiteIcon } from "./site-icons.js?v=f529f678ca";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=f529f678ca";
+} from "./probe.js?v=bfd9a5ee43";
+import { renderSiteIcon } from "./site-icons.js?v=bfd9a5ee43";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=bfd9a5ee43";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=f529f678ca";
+} from "./utils.js?v=bfd9a5ee43";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=f529f678ca";
-import { runWebRtcCheck } from "./webrtc.js?v=f529f678ca";
+} from "./blockcheck.js?v=bfd9a5ee43";
+import { runWebRtcCheck } from "./webrtc.js?v=bfd9a5ee43";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=f529f678ca";
+} from "./whoami.js?v=bfd9a5ee43";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,15 +96,16 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=f529f678ca";
+} from "./trace.js?v=bfd9a5ee43";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=f529f678ca";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=f529f678ca";
+} from "./real-address.js?v=bfd9a5ee43";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=bfd9a5ee43";
+import { initSocks5Ref, rerenderSocks5Ref } from "./socks5.js?v=bfd9a5ee43";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -123,6 +124,7 @@ const ROUTES = {
 	"/whois": "view-whois",
 	"/tools": "view-tools",
 	"/address": "view-address",
+	"/socks5": "view-socks5",
 };
 
 const ROUTE_ALIASES = {
@@ -135,7 +137,7 @@ const ROUTE_ALIASES = {
 };
 
 const NAV_GROUPS = {
-	more: new Set(["/leak", "/trace", "/cloudflare", "/cloud", "/status", "/whois", "/tools"]),
+	more: new Set(["/leak", "/trace", "/cloudflare", "/cloud", "/status", "/whois", "/address", "/socks5", "/tools"]),
 };
 
 const TIER1_ASNS = new Set([
@@ -650,6 +652,11 @@ function onEnterRoute(route, param) {
 		return;
 	}
 
+	if (route === "/socks5") {
+		initSocks5Ref(param || "");
+		return;
+	}
+
 	if (route === "/trace") {
 		setTimeout(() => state.traceMapHandle?.map?.invalidateSize?.(), 80);
 		if (!state.traceStarted) {
@@ -832,6 +839,7 @@ function rerenderDynamicLanguageViews() {
 	}
 	if (state.traceStarted) renderTraceView();
 	rerenderBlockcheck();
+	rerenderSocks5Ref();
 	renderDiagnosticReport();
 }
 

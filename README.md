@@ -6,9 +6,10 @@
 
 `public/` 下的前端结构：
 
-- `public/index.html`：单页应用（Hash 路由：#/、#/ip、#/gfw、#/ai、#/link、#/whoami、#/leak、#/trace、#/cloudflare、#/cloud、#/status、#/whois、#/tools 等）
+- `public/index.html`：单页应用（Hash 路由：#/、#/ip、#/gfw、#/ai、#/link、#/whoami、#/leak、#/trace、#/cloudflare、#/cloud、#/status、#/whois、#/address、#/socks5、#/tools 等）
 - `public/css/style.css`：完整样式（浅色主题 `data-theme="light"` / `data-skin="plus"`）
 - `public/js/main.js` + 14 个 ES module：`ai-cf.js`、`card-export.js`、`cdn.js`、`cloud-regions.js`、`dns.js`、`i18n.js`、`ip.js`、`probe.js`、`site-icons.js`、`split-matrix.js`、`trace.js`、`utils.js`、`webrtc.js`、`whoami.js`
+- `public/js/socks5.js`：Check Socks5（#/socks5）页面逻辑，整体移植参考站 check.socks5.cmliussss.net 前端（查询区、单条/批量开关、仪表盘、结果卡片与详情、风控/协议/地区筛选与导出），去掉历史记录与地图，接口指向本站 `/api/check-socks5`；页面样式在 `public/css/socks5-ref.css`（作用域 `#s5-ref`）
 - `public/vendor/leaflet/`：Leaflet 地图样式与脚本
 - `public/site-icons/`：96 个站点/服务 SVG 图标
 - `public/cdn-logo/`：11 个 CDN 品牌 SVG
@@ -26,6 +27,7 @@
 | `/api/ping` | `functions/api/ping.js` | 双层 RTT 探测（serverTimeMs / 协议 / 边缘握手 RTT） |
 | `/api/status` | `functions/api/status.js` | 26 家官方服务状态（Statuspage API，60 秒缓存，`?fresh=1` 绕过） |
 | `/api/blockcheck` | `functions/api/blockcheck.js` | IP 墙了没：ping.pe 全球节点探测；支持 `ping` / `ping6` / `chart` / `tcp` / `port` / `tcp6` / `dig` 等命令与 `interval` 2–60 / `dense`；长任务接口 `action=start` → 同一 stream 持续 `pingPoll` → `taskStop`，另有 MTR 流 `action=mtrPoll` / `mtrStop` |
+| `/api/check-socks5` | `functions/api/check-socks5.js` | Check Socks5：`?proxy=socks5://user:pass@host:1080`（或 `?socks5=host:port`）检测 SOCKS5 代理可用性，隧道内访问 www.iplocate.io 返回出口 IP、地区、ASN 与风控信息；另支持 `?action=resolve&proxyip=…`、`POST ?action=resolve-batch`、`?action=locations`（SOCKS5 握手、TLS 客户端与 DoH 解析在 `functions/_socks5.js`） |
 | `/ip` | `functions/ip.js` | 纯文本出口 IP |
 | `/json` | `functions/json.js` | 结构化出口 JSON |
 | `/text` | `functions/text.js` | 终端文本报告 |

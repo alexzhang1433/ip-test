@@ -10,9 +10,13 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=f529f678ca" />
-    <script src="/vendor/leaflet/leaflet.js?v=f529f678ca"></script>
-    <link rel="stylesheet" href="/css/style.css?v=f529f678ca" />
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css?v=bfd9a5ee43" />
+    <script src="/vendor/leaflet/leaflet.js?v=bfd9a5ee43"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/style.css?v=bfd9a5ee43" />
+    <link rel="stylesheet" href="/css/socks5-ref.css" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -105,6 +109,12 @@
                   <div class="menu-nav-text">
                     <strong data-i18n="navAddress">真实地址生成器</strong>
                     <span data-i18n="navAddressDesc">按 IP 生成身份资料与真实街道地址</span>
+                  </div>
+                </a>
+                <a href="#/socks5" class="menu-option menu-nav-link" data-route="/socks5" role="menuitem">
+                  <div class="menu-nav-text">
+                    <strong data-i18n="navSocks5">Check Socks5</strong>
+                    <span data-i18n="navSocks5Desc">SOCKS5 代理可用性检测与出口信息</span>
                   </div>
                 </a>
                 <a href="#/tools" class="menu-option menu-nav-link" data-route="/tools" role="menuitem">
@@ -1643,6 +1653,194 @@ bash traffic_ctrl.sh req</code>
       </section>
 
       <!-- ================================================================
+           VIEW 15: Check Socks5 (#/socks5) — 与参考站 check.socks5.cmliussss.net 一致
+           ================================================================ -->
+      <section id="view-socks5" class="page-view" hidden aria-label="Check Socks5">
+        <div id="s5-ref" class="s5-ref" data-theme="dark">
+			<div class="page-shell">
+				<div class="ambient ambient-one"></div>
+				<div class="ambient ambient-two"></div>
+
+				<header class="site-header">
+					<div class="brand">
+						<div class="brand-title">Check Socks5</div>
+						<div class="brand-chip">
+							<span class="brand-chip-text">
+								<span class="brand-dot"></span>
+								<span>Cloudflare Workers Toolkit</span>
+							</span>
+							<button class="theme-toggle" type="button" id="themeToggle" aria-label="切换日间和夜间模式" title="切换日间和夜间模式">
+								<span class="theme-toggle-switch" aria-hidden="true">
+									<svg class="theme-toggle-icon theme-toggle-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<circle cx="12" cy="12" r="4"></circle>
+										<path d="M12 2v2"></path>
+										<path d="M12 20v2"></path>
+										<path d="m4.93 4.93 1.41 1.41"></path>
+										<path d="m17.66 17.66 1.41 1.41"></path>
+										<path d="M2 12h2"></path>
+										<path d="M20 12h2"></path>
+										<path d="m6.34 17.66-1.41 1.41"></path>
+										<path d="m19.07 4.93-1.41 1.41"></path>
+									</svg>
+									<span class="theme-toggle-thumb"></span>
+									<svg class="theme-toggle-icon theme-toggle-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+										<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path>
+									</svg>
+								</span>
+							</button>
+						</div>
+					</div>
+					<div class="header-note">基于 Cloudflare Workers 的 SOCKS5 / HTTP / HTTPS / TURN / SSTP 代理检测工具，支持单个或批量代理解析、可用性验证与出口信息查看。</div>
+				</header>
+
+				<main class="site-main">
+					<section class="workspace-grid">
+						<div class="surface-card control-panel">
+							<div class="panel-header">
+								<div>
+									<p class="section-kicker">Workspace</p>
+									<h2 class="panel-title">开始检测</h2>
+									<p class="panel-copy">输入单个代理链接、IP:端口、域名:端口或一整段列表，支持 SOCKS5 / HTTP / HTTPS / TURN / SSTP。缺少协议头时会自动按 socks5:// 处理。</p>
+								</div>
+								<div class="panel-badge">实时解析与验证</div>
+							</div>
+
+							<div class="input-zone">
+								<label class="field-label" for="inputList">代理链接 / 域名代理</label>
+								<div class="input-wrapper" id="inputContainer">
+									<input class="input-control" type="text" id="inputList" placeholder="例如：socks5://user:pass@proxy.example.com:1080">
+								</div>
+								<p class="field-hint" id="fieldHint">按 Enter 可以直接开始检测。</p>
+							</div>
+
+							<div class="control-row">
+								<div class="mode-card">
+									<div class="mode-copy">
+										<strong>批量检测</strong>
+										<div class="mode-state" id="modeLabel">Single / 单目标</div>
+									</div>
+									<label class="switch">
+										<input type="checkbox" id="batchMode">
+										<span class="slider"></span>
+									</label>
+								</div>
+
+								<button class="primary-btn" id="checkBtn" type="button">
+									<span>开始检测</span>
+									<small>Resolve + Check</small>
+								</button>
+							</div>
+
+						</div>
+
+						<aside class="side-column">
+							<div class="surface-card side-card summary-card" id="summaryCard">
+								<div class="summary-flag-overlay" id="summaryFlagOverlay" aria-hidden="true"></div>
+								<div class="summary-top">
+									<div class="summary-copy">
+										<p class="section-kicker">Summary</p>
+										<h3 class="summary-title" id="summaryHeadline">等待输入</h3>
+										<p class="summary-description" id="summaryDescription">实时统计和检测概览。</p>
+									</div>
+									<div class="summary-backend">
+										<span class="panel-badge summary-backend-badge state-loading" id="summaryBackendBadge">验证服务定位中...</span>
+									</div>
+								</div>
+								<div id="progressContainer" class="progress-container">
+									<div class="progress-head">
+										<span>检测进度</span>
+										<span id="progressText">尚未开始</span>
+									</div>
+									<div class="progress-track">
+										<div id="progressBar" class="progress-bar"></div>
+									</div>
+								</div>
+								<div class="summary-grid">
+									<div class="metric-card">
+										<span>目标数</span>
+										<strong id="statTotal">0</strong>
+									</div>
+									<div class="metric-card">
+										<span>有效</span>
+										<strong id="statSuccess">0</strong>
+									</div>
+									<div class="metric-card">
+										<span>待完成</span>
+										<strong id="statPending">0</strong>
+									</div>
+									<div class="metric-card">
+										<span>失败</span>
+										<strong id="statFailed">0</strong>
+									</div>
+								</div>
+							</div>
+						</aside>
+					</section>
+
+					<section class="surface-card results-shell">
+						<div class="results-header">
+							<div>
+								<p class="section-kicker">Results</p>
+								<h2 class="results-title">检测结果</h2>
+								<p class="results-subtitle" id="resultMeta">结果和落地 IP 会在这里按检测进度逐步展开。</p>
+							</div>
+							<div class="results-pill state-idle" id="resultPill">Idle</div>
+						</div>
+
+						<div class="results-empty" id="resultsEmpty">
+							<div class="empty-visual" aria-hidden="true">
+								<span></span>
+								<span></span>
+								<span></span>
+							</div>
+							<div class="empty-copy">
+								<h3 id="emptyStateTitle">等待开始检测</h3>
+								<p id="emptyStateDescription">输入目标后，检测结果和出口信息会在这里展示。</p>
+							</div>
+						</div>
+
+						<div class="results-filters" id="resultsFilters" hidden>
+							<button class="filter-toggle" id="filterToggle" type="button" aria-expanded="false">
+								<span id="filterToggleText">筛选：全部结果</span>
+								<span class="filter-toggle-icon" aria-hidden="true">
+									<svg viewBox="0 0 12 12" fill="none">
+										<path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+									</svg>
+								</span>
+							</button>
+							<div class="filter-panel" id="filterPanel" hidden>
+								<div class="filter-row">
+									<span class="filter-row-label">风控</span>
+									<div class="filter-options" id="primaryFilterGroup" aria-label="风控评级筛选"></div>
+								</div>
+								<div class="filter-row">
+									<span class="filter-row-label">协议</span>
+									<div class="filter-options" id="protocolFilterGroup" aria-label="代理协议筛选"></div>
+								</div>
+								<div class="filter-row">
+									<span class="filter-row-label">地区</span>
+									<div class="filter-options" id="countryFilterGroup" aria-label="出口地区筛选"></div>
+								</div>
+								<div class="filter-row">
+									<span class="filter-row-label">导出</span>
+									<div class="filter-options export-options" id="exportGroup" aria-label="导出当前筛选结果">
+										<button class="filter-chip export-chip" type="button" data-export-format="clipboard">粘贴板</button>
+										<button class="filter-chip export-chip" type="button" data-export-format="txt">TXT文件</button>
+										<button class="filter-chip export-chip" type="button" data-export-format="csv">CSV文件</button>
+									</div>
+								</div>
+							</div>
+						</div>
+						<div class="filter-empty" id="filterEmpty" hidden>当前筛选没有匹配的检测结果。</div>
+						<div id="results" class="results-list"></div>
+					</section>
+
+				</main>
+			</div>
+        </div>
+      </section>
+
+      <!-- ================================================================
            VIEW 13: 全球多节点路由追踪 (#/trace) — Globalping MTR + Leaflet
            ================================================================ -->
       <section id="view-trace" class="page-view" hidden aria-label="全球多节点路由追踪">
@@ -1856,6 +2054,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=f529f678ca"></script>
+    <script type="module" src="/js/main.js?v=bfd9a5ee43"></script>
 </body>
 </html>
