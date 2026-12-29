@@ -90,11 +90,11 @@ export function renderRealAddressResult(data, isEn = false) {
 		${data.warning ? `<div class="ra-warn">${escapeHtml(data.warning)}</div>` : ""}
 		<div class="ra-grid">
 			<div class="ra-panel">
-				<div class="ra-panel-title">${isEn ? "Identity Profile" : "身份资料"}<small>randomuser.me</small></div>
+				<div class="ra-panel-title">${isEn ? "Identity Profile" : "身份资料"}</div>
 				${identity}
 			</div>
 			<div class="ra-panel">
-				<div class="ra-panel-title">${isEn ? "Real Address" : "真实地址"}<small>nominatim</small></div>
+				<div class="ra-panel-title">${isEn ? "Real Address" : "真实地址"}</div>
 				${addr}
 			</div>
 		</div>`;

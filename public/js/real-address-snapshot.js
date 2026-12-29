@@ -137,10 +137,12 @@ function drawPanel(ctx, x, y, w, h, title, sub, rows, pal) {
 	ctx.fillStyle = pal.text;
 	ctx.fillText(title, x + 16, y + 30);
 	ctx.font = `500 11px ui-monospace, SFMono-Regular, Menlo, monospace`;
-	ctx.fillStyle = pal.textFaint;
-	ctx.textAlign = "right";
-	ctx.fillText(sub, x + w - 16, y + 30);
-	ctx.textAlign = "left";
+	if (sub) {
+		ctx.fillStyle = pal.textFaint;
+		ctx.textAlign = "right";
+		ctx.fillText(sub, x + w - 16, y + 30);
+		ctx.textAlign = "left";
+	}
 	ctx.strokeStyle = pal.line;
 	ctx.beginPath();
 	ctx.moveTo(x + 1, y + 44);
@@ -211,8 +213,8 @@ export function renderRealAddressSnapshot({ data, history = [], maskIp = true } 
 		{ label: isEn ? "Postal" : "邮编", value: address.postcode || "" },
 		{ label: isEn ? "Country" : "国家", value: address.country || "" },
 	];
-	drawPanel(ctx, pad + 18, panelY, colW, panelH, isEn ? "Identity Profile" : "身份资料", "randomuser.me", idRows, pal);
-	drawPanel(ctx, pad + 18 + colW + gap, panelY, colW, panelH, isEn ? "Real Address" : "真实地址", "nominatim", addrRows, pal);
+	drawPanel(ctx, pad + 18, panelY, colW, panelH, isEn ? "Identity Profile" : "身份资料", "", idRows, pal);
+	drawPanel(ctx, pad + 18 + colW + gap, panelY, colW, panelH, isEn ? "Real Address" : "真实地址", "", addrRows, pal);
 
 	// 历史记录卡
 	const histY = pad + mainH + 14;
