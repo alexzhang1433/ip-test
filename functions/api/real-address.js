@@ -329,13 +329,13 @@ function composeAddress(results) {
   return mergeHouseAddress(base, candidates[0] || null);
 }
 
-// 三家都没有住宅/公寓门牌时，用 Overpass 在 2 公里内找最近的住宅/公寓门牌兜底。
+// 三家都没有住宅/公寓门牌时，用 Overpass 在 1 公里内找最近的住宅/公寓门牌兜底。
 async function reverseOverpassResidential(lat, lon) {
   const la = Number(lat);
   const lo = Number(lon);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
   const query =
-    '[out:json][timeout:8];(nwr["building"~"^(residential|apartments|house|detached|terrace|semidetached_house|bungalow|villa|duplex|dormitory)$"]["addr:housenumber"]["addr:street"](around:2000,' +
+    '[out:json][timeout:8];(nwr["building"~"^(residential|apartments|house|detached|terrace|semidetached_house|bungalow|villa|duplex|dormitory)$"]["addr:housenumber"]["addr:street"](around:1000,' +
     la + "," + lo + "););out center tags 30;";
   const d = await fetchJson("https://overpass-api.de/api/interpreter", {
     method: "POST",
@@ -353,7 +353,7 @@ async function reverseOverpassResidential(lat, lon) {
     const bLon = Number(el.lon ?? el.center?.lon);
     if (!Number.isFinite(bLat) || !Number.isFinite(bLon)) continue;
     const dist = haversineKm(la, lo, bLat, bLon);
-    if (!Number.isFinite(dist) || dist > 2) continue;
+    if (!Number.isFinite(dist) || dist > 1) continue;
     const building = str(t.building);
     const tier = building === "apartments" ? 1 : 0;
     if (!best || tier < best.tier || (tier === best.tier && dist < best.dist)) {
