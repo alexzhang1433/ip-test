@@ -597,9 +597,10 @@ export async function onRequestGet({ request }) {
       const rLat = Number(coords.lat) + Math.sin(angle) * radius;
       const rLon = Number(coords.lon) + Math.cos(angle) * radius * 1.3;
       const ccHint = String(geo?.countryCode || "").toUpperCase();
-      // 目标国家范围内并行发起 Overpass 住宅兜底；用到时才 await，能和主反查并行，不额外拖时间
+      // 目标国家范围内并行发起 Overpass 住宅兜底（按 IP 原始坐标，而不是随机偏移点；
+      // 偏移点可能落进公园/林地，1 公里内没有住宅）。用到时才 await，不额外拖时间。
       const overpassPromise = mode !== "address" && OVERPASS_COUNTRIES.has(ccHint)
-        ? reverseOverpassResidential(rLat, rLon).catch(() => null)
+        ? reverseOverpassResidential(coords.lat, coords.lon).catch(() => null)
         : null;
       let composed = composeAddress(await reverseAll(rLat, rLon));
       if (!composed) composed = composeAddress(await reverseAll(coords.lat, coords.lon));
