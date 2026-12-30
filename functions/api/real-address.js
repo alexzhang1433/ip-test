@@ -330,14 +330,14 @@ function composeAddress(results) {
 }
 
 // 三家都没有住宅/公寓门牌时，用 Overpass 在 1 公里内找最近的住宅/公寓门牌兜底。
-async function reverseOverpassResidential(lat, lon) {
+async function fetchOverpassResidential(endpoint, lat, lon) {
   const la = Number(lat);
   const lo = Number(lon);
   if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
   const query =
     '[out:json][timeout:8];(nwr["building"~"^(residential|apartments|house|detached|terrace|semidetached_house|bungalow|villa|duplex|dormitory)$"]["addr:housenumber"]["addr:street"](around:1000,' +
     la + "," + lo + "););out center tags 30;";
-  const d = await fetchJson("https://overpass-api.de/api/interpreter", {
+  const d = await fetchJson(endpoint, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: "data=" + encodeURIComponent(query),
@@ -377,6 +377,25 @@ async function reverseOverpassResidential(lat, lon) {
     }
   }
   return best ? best.raw : null;
+}
+
+// 两个 Overpass 端点并行竞速，哪个先给出住宅门牌就用哪个
+async function reverseOverpassResidential(lat, lon) {
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.openstreetmap.fr/api/interpreter",
+  ];
+  const attempts = endpoints.map((endpoint) =>
+    fetchOverpassResidential(endpoint, lat, lon).then((v) => {
+      if (!v) throw new Error("empty");
+      return v;
+    }),
+  );
+  try {
+    return await Promise.any(attempts);
+  } catch (_) {
+    return null;
+  }
 }
 
 async function forwardGeocode(road, city, state, country) {
