@@ -933,3 +933,73 @@ export async function intel(target, lang = "zh") {
   intelCache.set(cacheKey, { t: Date.now(), data });
   return data;
 }
+
+// 轻量坐标查询：只取 ip-api + ipwho，供真实地址生成等只需要坐标/城市/国家的场景使用。
+// 不等待限流、信誉分、RDAP 等慢源，避免把整条接口拖到 6 秒以上。
+export async function intelCoords(target, lang = "zh") {
+  let query = String(target || "").trim();
+  if (!query) throw new Error("缺少 target");
+  let directA = null;
+
+  if (!isIp(query)) {
+    if (!isDomain(query)) throw new Error("无效的 IP 或域名");
+    const resolved = await resolveHost(query);
+    if (resolved) {
+      query = resolved;
+    } else {
+      try {
+        directA = await fetchIpApi(query, lang);
+      } catch (e) {
+        directA = null;
+      }
+      if (directA && isIp(directA.query)) {
+        query = directA.query;
+      } else {
+        throw new Error("域名解析失败");
+      }
+    }
+  }
+
+  const [aRes, bRes] = await Promise.allSettled([
+    directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
+    fetchIpWho(query),
+  ]);
+  const a = aRes.status === "fulfilled" ? aRes.value : null;
+  const b = bRes.status === "fulfilled" ? bRes.value : null;
+  if (!a && !b) {
+    const msg =
+      (aRes.status === "rejected" && aRes.reason && aRes.reason.message) ||
+      (bRes.status === "rejected" && bRes.reason && bRes.reason.message) ||
+      "查询失败";
+    throw new Error(msg);
+  }
+
+  const latitude = Number(a?.lat ?? b?.latitude);
+  const longitude = Number(a?.lon ?? b?.longitude);
+  const lat = Number.isFinite(latitude) ? latitude : undefined;
+  const lon = Number.isFinite(longitude) ? longitude : undefined;
+  return {
+    ip: query,
+    query,
+    country: a?.country || b?.country || "",
+    countryCode: a?.countryCode || b?.country_code || "",
+    region: a?.regionName || b?.region || "",
+    regionCode: a?.region || b?.region_code || "",
+    city: a?.city || b?.city || "",
+    postalCode: a?.zip || b?.postal || "",
+    latitude: Number.isFinite(latitude) ? String(latitude) : "",
+    longitude: Number.isFinite(longitude) ? String(longitude) : "",
+    lat,
+    lon,
+    timezone: a?.timezone || b?.timezone?.id || "",
+    isp: a?.isp || b?.connection?.isp || b?.connection?.org || "",
+    org: a?.org || b?.connection?.org || b?.connection?.isp || "",
+    asn:
+      a?.as ||
+      (b?.connection?.asn
+        ? ("AS" + b.connection.asn + " " + (b.connection.org || b.connection.isp || "")).trim()
+        : ""),
+    asname: a?.asname || "",
+    source: a ? "ip-api.com" : "ipwho.is",
+  };
+}

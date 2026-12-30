@@ -2,10 +2,10 @@
 // 上游源码：https://github.com/GuooGaii/ip-geoaddress-generator (services/addressService.ts、userService.ts)
 // 直接调用公开上游数据源，不转发任何第三方站点接口：
 // 身份资料：randomuser.me (?nat=US&inc=name,phone,id)
-// 坐标来源：本站 intel() GeoIP 聚合 (ip-api.com / ipwho.is / ipinfo.io) 为主，ipapi.co 为备
-// 街道地址：nominatim.openstreetmap.org 逆地理；邮箱：mail.tm 临时邮箱（不可用时降级合成）
+// 坐标来源：轻量 intelCoords (ip-api.com / ipwho.is) 为主，ipapi.co 为备
+// 街道地址：Photon（多结果里优先带门牌号）+ ArcGIS World Geocoding + Nominatim 并行；邮箱：mail.tm 临时邮箱（不可用时降级合成）
 
-import { json, fetchJson, intel, isIp, isDomain } from "../_lib.js";
+import { json, fetchJson, intelCoords, isIp, isDomain } from "../_lib.js";
 
 const CACHE = new Map();
 const CACHE_TTL = 5 * 60 * 1000;
@@ -95,8 +95,157 @@ async function reverseGeocode(lat, lon, zoom = 18) {
     "&format=json&zoom=" +
     encodeURIComponent(String(zoom)) +
     "&addressdetails=1&accept-language=en";
-  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 8000);
+  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 4000);
   return d?.address || null;
+}
+
+const str = (v) => (v == null ? "" : String(v)).trim();
+
+const ISO3_TO_ISO2 = {
+  USA: "US", GBR: "GB", DEU: "DE", FRA: "FR", CAN: "CA", SGP: "SG", CHN: "CN",
+  JPN: "JP", AUS: "AU", NZL: "NZ", NLD: "NL", IRL: "IE", ESP: "ES", ITA: "IT",
+  PRT: "PT", BRA: "BR", IND: "IN", RUS: "RU", KOR: "KR", TWN: "TW", HKG: "HK",
+  MEX: "MX", ARG: "AR", ZAF: "ZA", ARE: "AE", SAU: "SA", TUR: "TR", POL: "PL",
+  SWE: "SE", NOR: "NO", DNK: "DK", FIN: "FI", CHE: "CH", AUT: "AT", BEL: "BE",
+  CZE: "CZ", ROU: "RO", GRC: "GR", UKR: "UA", IDN: "ID", MYS: "MY", THA: "TH",
+  VNM: "VN", PHL: "PH", PAK: "PK", BGD: "BD", EGY: "EG", NGA: "NG", KEN: "KE",
+  ISR: "IL", CHL: "CL", COL: "CO", PER: "PE",
+};
+
+function pickNominatimRoad(a) {
+  const g = a || {};
+  return (
+    str(g.road) ||
+    str(g.pedestrian) ||
+    str(g.footway) ||
+    str(g.residential) ||
+    str(g.neighbourhood) ||
+    str(g.quarter) ||
+    str(g.suburb) ||
+    str(g.square) ||
+    str(g.hamlet) ||
+    str(g.village) ||
+    str(g.town) ||
+    str(g.city_district) ||
+    str(g.county)
+  );
+}
+
+function usableHouse(addr) {
+  return Boolean(addr && str(addr.house_number) && pickNominatimRoad(addr));
+}
+
+// Photon（OSM）一次返回多个附近结果，优先取带门牌号且有街道的那条；
+// 都没有门牌号时退回第一条，仅作为 Nominatim 不可用时的地址底稿。
+function photonAddress(data) {
+  const feats = Array.isArray(data?.features) ? data.features : [];
+  if (!feats.length) return null;
+  const props = (f) => (f && f.properties) || {};
+  const withHouse = feats.find((f) => {
+    const p = props(f);
+    return str(p.housenumber) && str(p.street);
+  });
+  const p = props(withHouse || feats[0]);
+  return {
+    road: str(p.street),
+    house_number: withHouse ? str(p.housenumber) : "",
+    suburb: str(p.district || p.locality),
+    city: str(p.city),
+    state: str(p.state),
+    postcode: str(p.postcode),
+    country: str(p.country),
+    country_code: str(p.countrycode).toLowerCase(),
+    _provider: "photon.komoot.io",
+  };
+}
+
+async function reversePhoton(lat, lon) {
+  const url =
+    "https://photon.komoot.io/reverse?lat=" +
+    encodeURIComponent(String(lat)) +
+    "&lon=" +
+    encodeURIComponent(String(lon)) +
+    "&limit=40&lang=en";
+  const d = await fetchJson(url, {}, 4000);
+  return photonAddress(d);
+}
+
+// ArcGIS World Geocoding（免 key 公共端点）：美国/英国门牌覆盖比 OSM 好，作为兜底。
+function arcgisAddress(data) {
+  const a = data?.address;
+  if (!a) return null;
+  const num = str(a.AddNum);
+  const full = str(a.Address);
+  let road = full;
+  let houseNumber = num;
+  if (num && full) {
+    const prefix = new RegExp("^" + num.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+");
+    if (prefix.test(full)) road = full.replace(prefix, "").trim();
+    else houseNumber = "";
+  }
+  return {
+    road,
+    house_number: houseNumber,
+    city: str(a.City),
+    state: str(a.Region),
+    postcode: str(a.Postal),
+    country: str(a.CntryName),
+    country_code: ISO3_TO_ISO2[str(a.CountryCode).toUpperCase()] || "",
+    suburb: str(a.Neighborhood),
+    _provider: "arcgis.com",
+  };
+}
+
+async function reverseArcGis(lat, lon) {
+  const url =
+    "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location=" +
+    encodeURIComponent(String(lon) + "," + String(lat)) +
+    "&f=json&outFields=*&langCode=en";
+  const d = await fetchJson(url, {}, 4000);
+  return arcgisAddress(d);
+}
+
+async function reverseAll(lat, lon) {
+  const [nomRes, phRes, arcRes] = await Promise.allSettled([
+    reverseGeocode(lat, lon, 18),
+    reversePhoton(lat, lon),
+    reverseArcGis(lat, lon),
+  ]);
+  return {
+    nom: nomRes.status === "fulfilled" ? nomRes.value : null,
+    photon: phRes.status === "fulfilled" ? phRes.value : null,
+    arc: arcRes.status === "fulfilled" ? arcRes.value : null,
+  };
+}
+
+function mergeHouseAddress(base, house) {
+  if (!house) return base;
+  if (!base) return house;
+  const out = { ...base };
+  out.road = house.road;
+  out.house_number = house.house_number;
+  if (!str(out.city)) out.city = house.city;
+  if (!str(out.state)) out.state = house.state;
+  if (!str(out.postcode)) out.postcode = house.postcode;
+  if (!str(out.country)) out.country = house.country;
+  if (!str(out.country_code)) out.country_code = house.country_code;
+  out._provider = house._provider;
+  return out;
+}
+
+// 从三家结果里挑最终地址：Nominatim 带门牌优先，其次 Photon，再 ArcGIS；
+// 都没有门牌号时保留 Nominatim 的街道/町丁目结果。
+function composeAddress(results) {
+  const base = results.nom || results.photon || results.arc || null;
+  if (!base) return null;
+  const override = usableHouse(results.nom)
+    ? null
+    : usableHouse(results.photon)
+      ? results.photon
+      : usableHouse(results.arc)
+        ? results.arc
+        : null;
+  return mergeHouseAddress(base, override);
 }
 
 async function forwardGeocode(road, city, state, country) {
@@ -114,10 +263,18 @@ async function forwardGeocode(road, city, state, country) {
   return { lat: Number(hit.lat), lon: Number(hit.lon), displayName: hit.display_name || "" };
 }
 
+// mail.tm 域名池变化很慢，缓存 10 分钟，避免每次生成都先等一次 /domains
+const MAILTM_DOMAINS_TTL = 10 * 60 * 1000;
+let mailTmDomainsCache = { list: null, t: 0 };
+
 async function createMailTmEmail(firstName, lastName) {
-  const domainsRes = await fetchJson("https://api.mail.tm/domains", {}, 5000);
-  const domains = domainsRes?.["hydra:member"] || [];
-  if (!domains.length) throw new Error("mail.tm 域名池为空");
+  let domains = mailTmDomainsCache.list;
+  if (!domains || Date.now() - mailTmDomainsCache.t > MAILTM_DOMAINS_TTL) {
+    const domainsRes = await fetchJson("https://api.mail.tm/domains", {}, 5000);
+    domains = domainsRes?.["hydra:member"] || [];
+    if (!domains.length) throw new Error("mail.tm 域名池为空");
+    mailTmDomainsCache = { list: domains, t: Date.now() };
+  }
   const domain = domains[0].domain;
   const base = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, "") || "user";
   const addr = `${base}.${Math.random().toString(36).slice(2, 8)}@${domain}`;
@@ -153,25 +310,12 @@ function synthEmail(firstName, lastName, domain = "example.com") {
 function buildAddress(raw, fallback, coords) {
   const a = raw || {};
   const s = (v) => (v == null ? "" : String(v));
-  // Nominatim 在部分国家（如日本）只返回 neighbourhood/quarter，没有 road；
   // 按 road → pedestrian → footway → residential → neighbourhood → quarter → suburb 降级取街道。
-  const road =
-    s(a.road) ||
-    s(a.pedestrian) ||
-    s(a.footway) ||
-    s(a.residential) ||
-    s(a.neighbourhood) ||
-    s(a.quarter) ||
-    s(a.suburb) ||
-    s(a.square) ||
-    s(a.hamlet) ||
-    s(a.village) ||
-    s(a.town) ||
-    s(a.city_district) ||
-    s(a.county);
-  // 只使用 Nominatim 真实返回的 house_number；没有就不编造门牌号
-  const houseNumber = s(a.house_number);
-  const streetLine = houseNumber ? `${houseNumber} ${road}` : road;
+  const road = pickNominatimRoad(a);
+  // 只使用反查源真实返回的 house_number：没有街道时不单独显示一个号码；没有就不编造门牌号
+  const houseNumber = road ? str(a.house_number) : "";
+  const streetLine = road ? (houseNumber ? `${houseNumber} ${road}` : road) : "";
+  const provider = str(a._provider) || "nominatim.openstreetmap.org";
   const city = s(a.city || a.town || a.village || a.municipality || a.county || fallback.city);
   const state = s(a.state || a.province || a.region || fallback.region);
   const postcode = s(a.postcode || fallback.postalCode);
@@ -183,6 +327,7 @@ function buildAddress(raw, fallback, coords) {
     postcode,
     country: s(a.country || fallback.country),
     countryCode: s(a.country_code || fallback.countryCode).toUpperCase(),
+    provider,
     displayName: "",
     raw: a,
     ...(coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lon))
@@ -231,7 +376,7 @@ function buildResult({ targetIp, ipSource, coords, coordsSource, user, address, 
     sources: {
       identity: "randomuser.me",
       coordinates: coordsSource,
-      address: "nominatim.openstreetmap.org",
+      address: address.provider || "photon.komoot.io",
       email: email.provider === "mail.tm" ? "api.mail.tm" : "synthetic",
     },
     generatedAt: new Date().toISOString(),
@@ -257,7 +402,7 @@ export async function onRequestGet({ request }) {
   if (cached && !fresh) return json(cached);
 
   try {
-    // 1) IP 模式：先走本站 intel() 拿 GeoIP 与坐标；地址模式：先按地址文本正地理编码
+    // 1) IP 模式：先走轻量坐标查询（只调 ip-api + ipwho）拿 GeoIP 与坐标；地址模式：先按地址文本正地理编码
     let geo = null;
     let coords = null;
     let coordsSource = "";
@@ -278,7 +423,7 @@ export async function onRequestGet({ request }) {
       const query = input || request.headers.get("cf-connecting-ip") || "";
       if (query) {
         try {
-          geo = await intel(query, lang);
+          geo = await intelCoords(query, lang);
         } catch (_) {
           geo = null;
         }
@@ -300,10 +445,13 @@ export async function onRequestGet({ request }) {
       }
     }
 
-    // 3) 逆地理编码（原站从坐标反查 road/city/state/postcode/country）
-    // 同一 IP 每次点击在坐标附近做小幅随机偏移 + 不同 zoom 级别，让生成的街道/邮编有变化。
+    // 3) 逆地理编码：并行查 Photon（多结果取带门牌号）、ArcGIS（补美/英）和 Nominatim；
+    //    同一 IP 每次在坐标附近做小幅随机偏移，让生成的街道有变化。
+    const geoNatHint = String(geo?.countryCode || "").toUpperCase();
+    const natHint = explicitNat || (/^[A-Z]{2}$/.test(geoNatHint) && DIAL_CODES[geoNatHint] ? geoNatHint : fallbackNat);
+    // 身份资料与逆地理并行取，省掉一次串行等待（地址模式没有 geo，仍按原顺序取）
+    const userPromise = mode !== "address" && geo ? fetchRandomUser(natHint).catch(() => null) : null;
     let addressRaw = null;
-    let reverseZoom = 18;
     if (coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lon))) {
       const rnd = (seed, salt) => {
         let h = 2166136261 ^ seed ^ salt;
@@ -316,16 +464,8 @@ export async function onRequestGet({ request }) {
       const radius = 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
       const rLat = Number(coords.lat) + Math.sin(angle) * radius;
       const rLon = Number(coords.lon) + Math.cos(angle) * radius * 1.3;
-      reverseZoom = [16, 17, 18][Math.floor(rnd(3, 19) * 3)];
-      try {
-        addressRaw = await reverseGeocode(rLat, rLon, reverseZoom);
-      } catch (_) {
-        try {
-          addressRaw = await reverseGeocode(coords.lat, coords.lon, reverseZoom);
-        } catch (_) {
-          addressRaw = null;
-        }
-      }
+      addressRaw = composeAddress(await reverseAll(rLat, rLon));
+      if (!addressRaw) addressRaw = composeAddress(await reverseAll(coords.lat, coords.lon));
     }
     const address = buildAddress(addressRaw, {
       city: geo?.city || "",
@@ -338,10 +478,15 @@ export async function onRequestGet({ request }) {
     // 4) 身份资料：优先按解析出的国家码取对应国家资料，确保电话国际区号与所在地一致
     const geoNat = String(address?.countryCode || geo?.countryCode || "").toUpperCase();
     const nat = explicitNat || (/^[A-Z]{2}$/.test(geoNat) && DIAL_CODES[geoNat] ? geoNat : fallbackNat);
-    let user = null;
-    try {
-      user = await fetchRandomUser(nat);
-    } catch (e) {
+    let user = userPromise ? await userPromise : null;
+    if (!user || (userPromise && nat !== natHint)) {
+      try {
+        user = await fetchRandomUser(nat);
+      } catch (e) {
+        user = null;
+      }
+    }
+    if (!user) {
       user = {
         firstName: FALLBACK_NAME.first,
         lastName: FALLBACK_NAME.last,
@@ -374,7 +519,7 @@ export async function onRequestGet({ request }) {
     if (!coords || !addressRaw) {
       result.warning = !coords
         ? "GeoIP 与 ipapi.co 均未提供坐标，地址未生成"
-        : "Nominatim 逆地理暂不可用，仅回退 GeoIP 城市信息";
+        : "逆地理服务暂不可用，仅回退 GeoIP 城市信息";
     }
     if (cacheKey) cacheSet(cacheKey, result);
     return json(result);
