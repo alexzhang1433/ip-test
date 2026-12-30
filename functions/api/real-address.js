@@ -95,11 +95,24 @@ async function reverseGeocode(lat, lon, zoom = 18) {
     "&format=json&zoom=" +
     encodeURIComponent(String(zoom)) +
     "&addressdetails=1&accept-language=en";
-  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 4000);
-  return d?.address || null;
+  const d = await fetchJson(url, { headers: { "user-agent": NOMINATIM_UA } }, 3000);
+  return nominatimAddress(d);
 }
 
 const str = (v) => (v == null ? "" : String(v)).trim();
+
+const RESIDENTIAL_BUILDINGS = new Set([
+  "house", "residential", "detached", "semidetached_house", "terrace",
+  "bungalow", "villa", "duplex", "dormitory", "cabin",
+]);
+const POI_CLASSES = new Set([
+  "amenity", "tourism", "shop", "office", "craft", "leisure",
+  "healthcare", "historic", "emergency", "education", "military",
+]);
+const POI_ADDRESS_KEYS = [
+  "amenity", "tourism", "shop", "office", "craft", "leisure",
+  "healthcare", "historic", "emergency", "education", "military",
+];
 
 const ISO3_TO_ISO2 = {
   USA: "US", GBR: "GB", DEU: "DE", FRA: "FR", CAN: "CA", SGP: "SG", CHN: "CN",
@@ -131,31 +144,91 @@ function pickNominatimRoad(a) {
   );
 }
 
-function usableHouse(addr) {
-  return Boolean(addr && str(addr.house_number) && pickNominatimRoad(addr));
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
 }
 
-// Photon（OSM）一次返回多个附近结果，优先取带门牌号且有街道的那条；
-// 都没有门牌号时退回第一条，仅作为 Nominatim 不可用时的地址底稿。
-function photonAddress(data) {
+// 统一分级：0 住宅，1 公寓，2 纯地址点，9 非住宅/POI（不采用其门牌号）
+function nominatimAddress(d) {
+  const a = d?.address;
+  if (!a) return null;
+  const cls = str(d.class);
+  const type = str(d.type);
+  let tier = 9;
+  const poi = POI_CLASSES.has(cls) || POI_ADDRESS_KEYS.some((k) => str(a[k]));
+  if (!poi) {
+    if (cls === "building") {
+      if (RESIDENTIAL_BUILDINGS.has(type)) tier = 0;
+      else if (type === "apartments") tier = 1;
+    } else if (cls === "place" && type === "house") {
+      tier = 2;
+    }
+  }
+  return {
+    ...a,
+    road: pickNominatimRoad(a),
+    house_number: tier <= 2 ? str(a.house_number) : "",
+    _tier: tier,
+    _provider: "nominatim.openstreetmap.org",
+    _name: str(d.name),
+    _class: cls,
+    _type: type,
+  };
+}
+
+function photonTier(p) {
+  if (!str(p.housenumber) || !str(p.street)) return 9;
+  const k = str(p.osm_key);
+  const v = str(p.osm_value);
+  if (k === "building") {
+    if (RESIDENTIAL_BUILDINGS.has(v)) return 0;
+    if (v === "apartments") return 1;
+    return 9;
+  }
+  if (k === "place" && v === "house") return 2;
+  return 9;
+}
+
+// Photon（OSM）一次返回多个附近结果：按住宅 > 公寓 > 地址点选最近的一个，
+// 酒店/餐厅/商店/办公等 POI 不用；没有可用的带门牌结果时，只取第一条做街道底稿。
+function photonAddress(data, lat, lon) {
   const feats = Array.isArray(data?.features) ? data.features : [];
   if (!feats.length) return null;
   const props = (f) => (f && f.properties) || {};
-  const withHouse = feats.find((f) => {
+  let best = null;
+  for (const f of feats) {
     const p = props(f);
-    return str(p.housenumber) && str(p.street);
-  });
-  const p = props(withHouse || feats[0]);
+    const tier = photonTier(p);
+    if (tier > 2) continue;
+    const coords = f.geometry?.coordinates;
+    if (Array.isArray(coords) && coords.length >= 2) {
+      const dist = haversineKm(Number(lat), Number(lon), Number(coords[1]), Number(coords[0]));
+      if (Number.isFinite(dist) && dist > 3) continue;
+    }
+    if (!best || tier < best.tier) best = { tier, p };
+  }
+  const p = best ? best.p : props(feats[0]);
   return {
     road: str(p.street),
-    house_number: withHouse ? str(p.housenumber) : "",
+    house_number: best ? str(p.housenumber) : "",
     suburb: str(p.district || p.locality),
     city: str(p.city),
     state: str(p.state),
     postcode: str(p.postcode),
     country: str(p.country),
     country_code: str(p.countrycode).toLowerCase(),
+    _tier: best ? best.tier : 9,
     _provider: "photon.komoot.io",
+    _preferPostcode: true,
+    _name: str(p.name),
+    _osm_key: str(p.osm_key),
+    _osm_value: str(p.osm_value),
   };
 }
 
@@ -166,33 +239,35 @@ async function reversePhoton(lat, lon) {
     "&lon=" +
     encodeURIComponent(String(lon)) +
     "&limit=40&lang=en";
-  const d = await fetchJson(url, {}, 4000);
-  return photonAddress(d);
+  const d = await fetchJson(url, {}, 2500);
+  return photonAddress(d, lat, lon);
 }
 
-// ArcGIS World Geocoding（免 key 公共端点）：美国/英国门牌覆盖比 OSM 好，作为兜底。
+// ArcGIS World Geocoding（免 key 公共端点）：只接受地址点/街道地址，不采用 POI 结果。
 function arcgisAddress(data) {
   const a = data?.address;
   if (!a) return null;
+  const addrType = str(a.Addr_type);
+  if (!["PointAddress", "Subaddress", "StreetAddress", "StreetInt"].includes(addrType)) return null;
   const num = str(a.AddNum);
   const full = str(a.Address);
+  if (!num || !full) return null;
   let road = full;
-  let houseNumber = num;
-  if (num && full) {
-    const prefix = new RegExp("^" + num.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+");
-    if (prefix.test(full)) road = full.replace(prefix, "").trim();
-    else houseNumber = "";
-  }
+  const esc = num.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (new RegExp("^" + esc + "\\s+").test(full)) road = full.replace(new RegExp("^" + esc + "\\s+"), "").trim();
+  else if (new RegExp("\\s+" + esc + "$").test(full)) road = full.replace(new RegExp("\\s+" + esc + "$"), "").trim();
   return {
     road,
-    house_number: houseNumber,
+    house_number: num,
     city: str(a.City),
     state: str(a.Region),
     postcode: str(a.Postal),
     country: str(a.CntryName),
     country_code: ISO3_TO_ISO2[str(a.CountryCode).toUpperCase()] || "",
     suburb: str(a.Neighborhood),
+    _tier: 2,
     _provider: "arcgis.com",
+    _name: str(a.PlaceName),
   };
 }
 
@@ -201,7 +276,7 @@ async function reverseArcGis(lat, lon) {
     "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location=" +
     encodeURIComponent(String(lon) + "," + String(lat)) +
     "&f=json&outFields=*&langCode=en";
-  const d = await fetchJson(url, {}, 4000);
+  const d = await fetchJson(url, {}, 3000);
   return arcgisAddress(d);
 }
 
@@ -218,6 +293,12 @@ async function reverseAll(lat, lon) {
   };
 }
 
+function providerRank(provider) {
+  if (provider === "nominatim.openstreetmap.org") return 0;
+  if (provider === "photon.komoot.io") return 1;
+  return 2;
+}
+
 function mergeHouseAddress(base, house) {
   if (!house) return base;
   if (!base) return house;
@@ -226,26 +307,74 @@ function mergeHouseAddress(base, house) {
   out.house_number = house.house_number;
   if (!str(out.city)) out.city = house.city;
   if (!str(out.state)) out.state = house.state;
-  if (!str(out.postcode)) out.postcode = house.postcode;
+  if (house._preferPostcode && str(house.postcode)) out.postcode = house.postcode;
+  else if (!str(out.postcode)) out.postcode = house.postcode;
   if (!str(out.country)) out.country = house.country;
   if (!str(out.country_code)) out.country_code = house.country_code;
   out._provider = house._provider;
+  out._tier = house._tier;
+  out._name = house._name || "";
   return out;
 }
 
-// 从三家结果里挑最终地址：Nominatim 带门牌优先，其次 Photon，再 ArcGIS；
-// 都没有门牌号时保留 Nominatim 的街道/町丁目结果。
+// 三家结果里按 住宅 > 公寓 > 地址点 取最低一级；同级优先 Nominatim、其次 Photon、再 ArcGIS。
 function composeAddress(results) {
-  const base = results.nom || results.photon || results.arc || null;
-  if (!base) return null;
-  const override = usableHouse(results.nom)
-    ? null
-    : usableHouse(results.photon)
-      ? results.photon
-      : usableHouse(results.arc)
-        ? results.arc
-        : null;
-  return mergeHouseAddress(base, override);
+  const all = [results.nom, results.photon, results.arc].filter(Boolean);
+  if (!all.length) return null;
+  const base = results.nom || results.photon || results.arc;
+  const candidates = all.filter((x) => x._tier <= 2 && str(x.house_number) && str(x.road));
+  candidates.sort((a, b) => a._tier - b._tier || providerRank(a._provider) - providerRank(b._provider));
+  return mergeHouseAddress(base, candidates[0] || null);
+}
+
+// 三家都没有住宅/公寓门牌时，用 Overpass 在 2 公里内找最近的住宅/公寓门牌兜底。
+async function reverseOverpassResidential(lat, lon) {
+  const la = Number(lat);
+  const lo = Number(lon);
+  if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
+  const query =
+    '[out:json][timeout:8];(nwr["building"~"^(residential|apartments|house|detached|terrace|semidetached_house|bungalow|villa|duplex|dormitory)$"]["addr:housenumber"]["addr:street"](around:2000,' +
+    la + "," + lo + "););out center tags 30;";
+  const d = await fetchJson("https://overpass-api.de/api/interpreter", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "data=" + encodeURIComponent(query),
+  }, 2500);
+  const els = Array.isArray(d?.elements) ? d.elements : [];
+  let best = null;
+  for (const el of els) {
+    const t = el.tags || {};
+    const hn = str(t["addr:housenumber"]);
+    const street = str(t["addr:street"]);
+    if (!hn || !street || !/\d/.test(hn) || hn === street) continue;
+    const bLat = Number(el.lat ?? el.center?.lat);
+    const bLon = Number(el.lon ?? el.center?.lon);
+    if (!Number.isFinite(bLat) || !Number.isFinite(bLon)) continue;
+    const dist = haversineKm(la, lo, bLat, bLon);
+    if (!Number.isFinite(dist) || dist > 2) continue;
+    const building = str(t.building);
+    const tier = building === "apartments" ? 1 : 0;
+    if (!best || tier < best.tier || (tier === best.tier && dist < best.dist)) {
+      best = {
+        tier,
+        dist,
+        raw: {
+          road: street,
+          house_number: hn,
+          city: str(t["addr:city"]),
+          state: str(t["addr:province"] || t["addr:state"]),
+          postcode: str(t["addr:postcode"]),
+          country: "",
+          country_code: "",
+          _tier: tier,
+          _provider: "overpass.openstreetmap.org",
+          _preferPostcode: true,
+          _name: str(t.name),
+        },
+      };
+    }
+  }
+  return best ? best.raw : null;
 }
 
 async function forwardGeocode(road, city, state, country) {
@@ -445,7 +574,8 @@ export async function onRequestGet({ request }) {
       }
     }
 
-    // 3) 逆地理编码：并行查 Photon（多结果取带门牌号）、ArcGIS（补美/英）和 Nominatim；
+    // 3) 逆地理编码：并行查 Photon（住宅 > 公寓 > 地址点，排除酒店/餐厅等 POI）、
+    //    ArcGIS（补美/英地址点）和 Nominatim；三家都没有可用门牌时，再用 Overpass 找附近住宅。
     //    同一 IP 每次在坐标附近做小幅随机偏移，让生成的街道有变化。
     const geoNatHint = String(geo?.countryCode || "").toUpperCase();
     const natHint = explicitNat || (/^[A-Z]{2}$/.test(geoNatHint) && DIAL_CODES[geoNatHint] ? geoNatHint : fallbackNat);
@@ -466,6 +596,10 @@ export async function onRequestGet({ request }) {
       const rLon = Number(coords.lon) + Math.cos(angle) * radius * 1.3;
       addressRaw = composeAddress(await reverseAll(rLat, rLon));
       if (!addressRaw) addressRaw = composeAddress(await reverseAll(coords.lat, coords.lon));
+      if (!(addressRaw && addressRaw._tier <= 2 && str(addressRaw.house_number) && str(addressRaw.road))) {
+        const ov = await reverseOverpassResidential(rLat, rLon).catch(() => null);
+        if (ov) addressRaw = mergeHouseAddress(addressRaw, ov);
+      }
     }
     const address = buildAddress(addressRaw, {
       city: geo?.city || "",
