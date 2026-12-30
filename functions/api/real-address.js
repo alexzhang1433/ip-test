@@ -114,6 +114,8 @@ const POI_ADDRESS_KEYS = [
   "healthcare", "historic", "emergency", "education", "military",
 ];
 
+const OVERPASS_COUNTRIES = new Set(["CN", "SG", "GB", "UK", "US", "DE", "FR", "CA"]);
+
 const ISO3_TO_ISO2 = {
   USA: "US", GBR: "GB", DEU: "DE", FRA: "FR", CAN: "CA", SGP: "SG", CHN: "CN",
   JPN: "JP", AUS: "AU", NZL: "NZ", NLD: "NL", IRL: "IE", ESP: "ES", ITA: "IT",
@@ -594,12 +596,18 @@ export async function onRequestGet({ request }) {
       const radius = 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
       const rLat = Number(coords.lat) + Math.sin(angle) * radius;
       const rLon = Number(coords.lon) + Math.cos(angle) * radius * 1.3;
-      addressRaw = composeAddress(await reverseAll(rLat, rLon));
-      if (!addressRaw) addressRaw = composeAddress(await reverseAll(coords.lat, coords.lon));
-      if (!(addressRaw && addressRaw._tier <= 2 && str(addressRaw.house_number) && str(addressRaw.road))) {
-        const ov = await reverseOverpassResidential(rLat, rLon).catch(() => null);
-        if (ov) addressRaw = mergeHouseAddress(addressRaw, ov);
+      const ccHint = String(geo?.countryCode || "").toUpperCase();
+      // 目标国家范围内并行发起 Overpass 住宅兜底；用到时才 await，能和主反查并行，不额外拖时间
+      const overpassPromise = mode !== "address" && OVERPASS_COUNTRIES.has(ccHint)
+        ? reverseOverpassResidential(rLat, rLon).catch(() => null)
+        : null;
+      let composed = composeAddress(await reverseAll(rLat, rLon));
+      if (!composed) composed = composeAddress(await reverseAll(coords.lat, coords.lon));
+      if (!(composed && composed._tier <= 2 && str(composed.house_number) && str(composed.road)) && overpassPromise) {
+        const ov = await overpassPromise;
+        if (ov) composed = mergeHouseAddress(composed, ov);
       }
+      addressRaw = composed;
     }
     const address = buildAddress(addressRaw, {
       city: geo?.city || "",
