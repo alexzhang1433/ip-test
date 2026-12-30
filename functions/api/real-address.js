@@ -101,6 +101,16 @@ async function reverseGeocode(lat, lon, zoom = 18) {
 
 const str = (v) => (v == null ? "" : String(v)).trim();
 
+function parseNear(raw) {
+  const parts = String(raw || "").split(",");
+  if (parts.length !== 2) return null;
+  const lat = Number(parts[0]);
+  const lon = Number(parts[1]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  return { lat, lon };
+}
+
 const RESIDENTIAL_BUILDINGS = new Set([
   "house", "residential", "detached", "semidetached_house", "terrace",
   "bungalow", "villa", "duplex", "dormitory", "cabin",
@@ -181,6 +191,8 @@ function nominatimAddress(d) {
     _name: str(d.name),
     _class: cls,
     _type: type,
+    _lat: Number.isFinite(Number(d.lat)) ? Number(d.lat) : undefined,
+    _lon: Number.isFinite(Number(d.lon)) ? Number(d.lon) : undefined,
   };
 }
 
@@ -209,13 +221,20 @@ function photonAddress(data, lat, lon) {
     const tier = photonTier(p);
     if (tier > 2) continue;
     const coords = f.geometry?.coordinates;
+    let fLat;
+    let fLon;
     if (Array.isArray(coords) && coords.length >= 2) {
-      const dist = haversineKm(Number(lat), Number(lon), Number(coords[1]), Number(coords[0]));
+      fLat = Number(coords[1]);
+      fLon = Number(coords[0]);
+      const dist = haversineKm(Number(lat), Number(lon), fLat, fLon);
       if (Number.isFinite(dist) && dist > 3) continue;
     }
-    if (!best || tier < best.tier) best = { tier, p };
+    if (!best || tier < best.tier) best = { tier, p, lat: fLat, lon: fLon };
   }
   const p = best ? best.p : props(feats[0]);
+  const firstCoords = feats[0]?.geometry?.coordinates;
+  const firstLat = Array.isArray(firstCoords) ? Number(firstCoords[1]) : undefined;
+  const firstLon = Array.isArray(firstCoords) ? Number(firstCoords[0]) : undefined;
   return {
     road: str(p.street),
     house_number: best ? str(p.housenumber) : "",
@@ -231,6 +250,8 @@ function photonAddress(data, lat, lon) {
     _name: str(p.name),
     _osm_key: str(p.osm_key),
     _osm_value: str(p.osm_value),
+    _lat: best ? best.lat : firstLat,
+    _lon: best ? best.lon : firstLon,
   };
 }
 
@@ -270,6 +291,8 @@ function arcgisAddress(data) {
     _tier: 2,
     _provider: "arcgis.com",
     _name: str(a.PlaceName),
+    _lat: Number.isFinite(Number(data?.location?.y)) ? Number(data.location.y) : undefined,
+    _lon: Number.isFinite(Number(data?.location?.x)) ? Number(data.location.x) : undefined,
   };
 }
 
@@ -316,6 +339,10 @@ function mergeHouseAddress(base, house) {
   out._provider = house._provider;
   out._tier = house._tier;
   out._name = house._name || "";
+  if (Number.isFinite(Number(house._lat)) && Number.isFinite(Number(house._lon))) {
+    out._lat = Number(house._lat);
+    out._lon = Number(house._lon);
+  }
   return out;
 }
 
@@ -343,7 +370,7 @@ async function fetchOverpassResidential(endpoint, lat, lon) {
     body: "data=" + encodeURIComponent(query),
   }, 2500);
   const els = Array.isArray(d?.elements) ? d.elements : [];
-  let best = null;
+  const candidates = [];
   for (const el of els) {
     const t = el.tags || {};
     const hn = str(t["addr:housenumber"]);
@@ -356,27 +383,33 @@ async function fetchOverpassResidential(endpoint, lat, lon) {
     if (!Number.isFinite(dist) || dist > 1) continue;
     const building = str(t.building);
     const tier = building === "apartments" ? 1 : 0;
-    if (!best || tier < best.tier || (tier === best.tier && dist < best.dist)) {
-      best = {
-        tier,
-        dist,
-        raw: {
-          road: street,
-          house_number: hn,
-          city: str(t["addr:city"]),
-          state: str(t["addr:province"] || t["addr:state"]),
-          postcode: str(t["addr:postcode"]),
-          country: "",
-          country_code: "",
-          _tier: tier,
-          _provider: "overpass.openstreetmap.org",
-          _preferPostcode: true,
-          _name: str(t.name),
-        },
-      };
-    }
+    candidates.push({
+      tier,
+      dist,
+      raw: {
+        road: street,
+        house_number: hn,
+        city: str(t["addr:city"]),
+        state: str(t["addr:province"] || t["addr:state"]),
+        postcode: str(t["addr:postcode"]),
+        country: "",
+        country_code: "",
+        _tier: tier,
+        _provider: "overpass.openstreetmap.org",
+        _preferPostcode: true,
+        _name: str(t.name),
+        _lat: bLat,
+        _lon: bLon,
+      },
+    });
   }
-  return best ? best.raw : null;
+  if (!candidates.length) return null;
+  const minTier = Math.min(...candidates.map((c) => c.tier));
+  const pool = candidates
+    .filter((c) => c.tier === minTier)
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 8);
+  return pool[Math.floor(Math.random() * pool.length)].raw;
 }
 
 // 两个 Overpass 端点并行竞速，哪个先给出住宅门牌就用哪个
@@ -469,6 +502,9 @@ function buildAddress(raw, fallback, coords) {
   const city = s(a.city || a.town || a.village || a.municipality || a.county || fallback.city);
   const state = s(a.state || a.province || a.region || fallback.region);
   const postcode = s(a.postcode || fallback.postalCode);
+  const point = Number.isFinite(Number(a._lat)) && Number.isFinite(Number(a._lon))
+    ? { lat: Number(a._lat), lon: Number(a._lon) }
+    : null;
   return {
     road: streetLine,
     houseNumber,
@@ -478,6 +514,7 @@ function buildAddress(raw, fallback, coords) {
     country: s(a.country || fallback.country),
     countryCode: s(a.country_code || fallback.countryCode).toUpperCase(),
     provider,
+    point,
     displayName: "",
     raw: a,
     ...(coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lon))
@@ -541,12 +578,13 @@ export async function onRequestGet({ request }) {
   const explicitNat = /^[A-Z]{2}$/.test(natParam) ? natParam : "";
   const lang = url.searchParams.get("lang") || "zh";
   const fresh = url.searchParams.get("fresh") === "1";
+  const near = parseNear(url.searchParams.get("near"));
 
-  // 每次生成允许不同地点：在 GeoIP 坐标周围做小范围随机偏移做逆地理，
-  // 缓存按本次坐标 hash，避免连续点击拿到完全相同的街道。
+  // 每次生成允许不同地点：在 GeoIP 坐标（或 near 锚点）周围做小范围随机偏移做逆地理。
   const jitterSeed = Math.random().toString(36).slice(2, 10);
   const fallbackNat = explicitNat || (input.includes("|") ? (input.split("|").pop() || "").trim().slice(0, 2).toUpperCase() : "US");
-  const cacheKey = fresh ? "" : `${mode}|${input}|${fallbackNat}`;
+  const nearKey = near ? `${near.lat},${near.lon}` : "";
+  const cacheKey = fresh ? "" : `${mode}|${input}|${fallbackNat}|${nearKey}`;
 
   const cached = cacheKey ? cacheGet(cacheKey) : null;
   if (cached && !fresh) return json(cached);
@@ -611,18 +649,26 @@ export async function onRequestGet({ request }) {
         }
         return ((h >>> 0) % 10000) / 10000;
       };
+      const nearAnchor =
+        near && haversineKm(Number(coords.lat), Number(coords.lon), near.lat, near.lon) <= 10
+          ? near
+          : null;
+      const centerLat = nearAnchor ? nearAnchor.lat : Number(coords.lat);
+      const centerLon = nearAnchor ? nearAnchor.lon : Number(coords.lon);
       const angle = rnd(1, 7) * Math.PI * 2;
-      const radius = 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
-      const rLat = Number(coords.lat) + Math.sin(angle) * radius;
-      const rLon = Number(coords.lon) + Math.cos(angle) * radius * 1.3;
+      const radius = nearAnchor
+        ? 0.001 + rnd(2, 13) * 0.004 // 约 0.1–0.55 km：锚定首次街道附近
+        : 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
+      const rLat = centerLat + Math.sin(angle) * radius;
+      const rLon = centerLon + Math.cos(angle) * radius * 1.3;
       const ccHint = String(geo?.countryCode || "").toUpperCase();
-      // 目标国家范围内并行发起 Overpass 住宅兜底（按 IP 原始坐标，而不是随机偏移点；
+      // 目标国家范围内并行发起 Overpass 住宅兜底（按中心坐标，不按随机偏移点；
       // 偏移点可能落进公园/林地，1 公里内没有住宅）。用到时才 await，不额外拖时间。
       const overpassPromise = mode !== "address" && OVERPASS_COUNTRIES.has(ccHint)
-        ? reverseOverpassResidential(coords.lat, coords.lon).catch(() => null)
+        ? reverseOverpassResidential(centerLat, centerLon).catch(() => null)
         : null;
       let composed = composeAddress(await reverseAll(rLat, rLon));
-      if (!composed) composed = composeAddress(await reverseAll(coords.lat, coords.lon));
+      if (!composed) composed = composeAddress(await reverseAll(centerLat, centerLon));
       if (!(composed && composed._tier <= 2 && str(composed.house_number) && str(composed.road)) && overpassPromise) {
         const ov = await overpassPromise;
         if (ov) composed = mergeHouseAddress(composed, ov);

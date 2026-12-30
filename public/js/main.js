@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=7bfaedab1d";
+} from "./ai-cf.js?v=f203a276c5";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=7bfaedab1d";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=7bfaedab1d";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=7bfaedab1d";
-import { runDnsChecks } from "./dns.js?v=7bfaedab1d";
+} from "./card-export.js?v=f203a276c5";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=f203a276c5";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=f203a276c5";
+import { runDnsChecks } from "./dns.js?v=f203a276c5";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=7bfaedab1d";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=7bfaedab1d";
+} from "./i18n.js?v=f203a276c5";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=f203a276c5";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=7bfaedab1d";
-import { renderSiteIcon } from "./site-icons.js?v=7bfaedab1d";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=7bfaedab1d";
+} from "./probe.js?v=f203a276c5";
+import { renderSiteIcon } from "./site-icons.js?v=f203a276c5";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=f203a276c5";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=7bfaedab1d";
+} from "./utils.js?v=f203a276c5";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=7bfaedab1d";
-import { runWebRtcCheck } from "./webrtc.js?v=7bfaedab1d";
+} from "./blockcheck.js?v=f203a276c5";
+import { runWebRtcCheck } from "./webrtc.js?v=f203a276c5";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=7bfaedab1d";
+} from "./whoami.js?v=f203a276c5";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,16 +96,16 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=7bfaedab1d";
+} from "./trace.js?v=f203a276c5";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=7bfaedab1d";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=7bfaedab1d";
-import { initSocks5Ref, rerenderSocks5Ref } from "./socks5.js?v=7bfaedab1d";
+} from "./real-address.js?v=f203a276c5";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=f203a276c5";
+import { initSocks5Ref, rerenderSocks5Ref } from "./socks5.js?v=f203a276c5";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -7101,6 +7101,8 @@ function setRealAddressButtonLoading(loading) {
 	}
 }
 
+const REAL_ADDRESS_ANCHORS = new Map();
+
 async function runRealAddressGenerate() {
 	if (state.realAddressLoading) return;
 	const mode = state.realAddressMode;
@@ -7112,17 +7114,25 @@ async function runRealAddressGenerate() {
 	renderRealAddressResultPanel();
 	try {
 		const qs = new URLSearchParams({ mode, lang: getLang() });
+		let anchorTarget = "";
 		if (mode === "address") {
 			const cc = document.getElementById("ra-country-search")?.dataset.value || "";
 			const st = document.getElementById("ra-state-search")?.dataset.value || "";
 			const city = document.getElementById("ra-city-search")?.dataset.value || "";
 			const countryName = state.geoLocations?.[cc]?.n || cc;
-			qs.set("target", [city, st, countryName].filter(Boolean).join("|"));
+			anchorTarget = [city, st, countryName].filter(Boolean).join("|");
+			qs.set("target", anchorTarget);
 			if (cc) qs.set("nat", cc);
 		} else if (input) {
 			qs.set("target", input);
+			anchorTarget = input;
 		}
-		if (mode === "ip" && !input) qs.set("fresh", "1");
+		// 首次生成地址后记住街道位置；后续点击在同一片街区附近换新的门牌
+		const anchorKey = anchorTarget ? `${mode}|${anchorTarget}` : "";
+		const anchor = anchorKey ? REAL_ADDRESS_ANCHORS.get(anchorKey) : null;
+		if (anchor) qs.set("near", `${anchor.lat},${anchor.lon}`);
+		// 每次点击生成都重新请求，不复用 5 分钟缓存
+		qs.set("fresh", "1");
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), 25000);
 		let res;
@@ -7135,6 +7145,23 @@ async function runRealAddressGenerate() {
 			if (data?.ok) {
 				const raInput = document.getElementById("ra-input");
 				if (mode === "ip" && raInput && data.target && !input) raInput.value = data.target;
+				const anchorPoint = data.address?.point;
+				const validPoint = anchorPoint && Number.isFinite(Number(anchorPoint.lat)) && Number.isFinite(Number(anchorPoint.lon))
+					? { lat: Number(anchorPoint.lat), lon: Number(anchorPoint.lon) }
+					: null;
+				const hasHouseNumber = Boolean(String(data.address?.houseNumber || "").trim());
+				if (validPoint && hasHouseNumber) {
+					if (mode === "address") {
+						if (anchorKey && !REAL_ADDRESS_ANCHORS.has(anchorKey)) REAL_ADDRESS_ANCHORS.set(anchorKey, validPoint);
+					} else {
+						const storeKey = `ip|${input || data.target || ""}`;
+						if (storeKey !== "ip|" && !REAL_ADDRESS_ANCHORS.has(storeKey)) REAL_ADDRESS_ANCHORS.set(storeKey, validPoint);
+						if (input && data.target && data.target !== input) {
+							const resolvedKey = `ip|${data.target}`;
+							if (!REAL_ADDRESS_ANCHORS.has(resolvedKey)) REAL_ADDRESS_ANCHORS.set(resolvedKey, validPoint);
+						}
+					}
+				}
 				const historyKey = `${data.mode || mode}|${data.target || input || ""}`;
 				state.realAddressHistory = [
 					data,
