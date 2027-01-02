@@ -522,9 +522,9 @@ async function fetchAsnBotClass(asnNumber) {
 const DNSBL_ZONES = [
   { name: "Spamhaus ZEN", zone: "zen.spamhaus.org", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
   { name: "SpamCop", zone: "bl.spamcop.net", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
-  { name: "SORBS", zone: "dnsbl.sorbs.net", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "PSBL", zone: "psbl.surriel.com", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
   { name: "Barracuda", zone: "b.barracudacentral.org", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
-  { name: "CBL", zone: "cbl.anti-spam.org.cn", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
+  { name: "CBL", zone: "cbl.abuseat.org", category: "spam", categoryEn: "Spam", categoryKey: "spam", mail: true },
 ];
 
 function reverseIpv4(ip) {
@@ -543,6 +543,7 @@ async function fetchDnsbl(ip, version) {
   await Promise.allSettled(
     DNSBL_ZONES.map(async (z) => {
       const fqdn = rev + "." + z.zone;
+      let restrictedRtt = null;
       for (const build of resolvers) {
         const t0 = Date.now();
         try {
@@ -550,17 +551,30 @@ async function fetchDnsbl(ip, version) {
           const rtt = Date.now() - t0;
           if (!d || typeof d.Status !== "number") continue;
           const answers = (d.Answer || []).map((a) => a.data).filter(Boolean);
-          const listed = d.Status === 0 && Array.isArray(d.Answer) && d.Answer.length > 0
-            && !answers.some((data) => /need\.to\.know\.only|not\.listed|127\.0\.0\.1|127\.0\.0\.2|127\.0\.0\.3|127\.0\.0\.9/.test(String(data)));
-          const code = listed ? (answers.find((data) => /^127\./.test(String(data))) || "127.0.0.x") : "";
-          results.push({ ...z, query: fqdn, listed, code, rtt, answers, error: "" });
+          // DNSBL 命中只认 127.0.0.0/8 返回码；非 127 的应答（如停放域名泛解析）不算命中
+          const codes = d.Status === 0 ? answers.filter((data) => /^127\./.test(String(data))) : [];
+          // Spamhaus 127.255.255.252-255 是查询受限错误码（公共解析器/超量），不是命中，换解析器再试
+          if (codes.some((data) => /^127\.255\.255\.25[2-5]$/.test(String(data)))) {
+            restrictedRtt = rtt;
+            continue;
+          }
+          // Spamhaus PBL（127.0.0.10/11）是动态/住宅段策略名单，不算垃圾邮件黑名单命中
+          const hitCodes = codes.filter((data) => !(z.zone === "zen.spamhaus.org" && /^127\.0\.0\.1[01]$/.test(String(data))));
+          const policy = hitCodes.length === 0 && codes.length > 0;
+          const listed = hitCodes.length > 0;
+          const code = listed ? hitCodes[0] : policy ? codes[0] : "";
+          results.push({ ...z, query: fqdn, listed, code, policy, rtt, answers, error: "" });
           okCount += 1;
           return;
         } catch (e) {
           // 换下一个 DoH 解析器
         }
       }
-      results.push({ ...z, query: fqdn, listed: false, code: "", rtt: null, answers: [], error: "resolver unavailable" });
+      if (restrictedRtt !== null) {
+        results.push({ ...z, query: fqdn, listed: false, code: "", policy: false, rtt: restrictedRtt, answers: [], error: "restricted" });
+      } else {
+        results.push({ ...z, query: fqdn, listed: false, code: "", policy: false, rtt: null, answers: [], error: "resolver unavailable" });
+      }
     }),
   );
   results.sort((x, y) => DNSBL_ZONES.findIndex((z) => z.zone === x.zone) - DNSBL_ZONES.findIndex((z) => z.zone === y.zone));
