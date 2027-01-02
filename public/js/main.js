@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=89a96d20f2";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=89a96d20f2";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=89a96d20f2";
-import { runDnsChecks } from "./dns.js?v=89a96d20f2";
+} from "./ai-cf.js?v=7dc13b6ad3";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=7dc13b6ad3";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=7dc13b6ad3";
+import { runDnsChecks } from "./dns.js?v=7dc13b6ad3";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=89a96d20f2";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=89a96d20f2";
+} from "./i18n.js?v=7dc13b6ad3";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=7dc13b6ad3";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=89a96d20f2";
-import { renderSiteIcon } from "./site-icons.js?v=89a96d20f2";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=89a96d20f2";
+} from "./probe.js?v=7dc13b6ad3";
+import { renderSiteIcon } from "./site-icons.js?v=7dc13b6ad3";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=7dc13b6ad3";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=89a96d20f2";
-import { runWebRtcCheck } from "./webrtc.js?v=89a96d20f2";
+} from "./utils.js?v=7dc13b6ad3";
+import { runWebRtcCheck } from "./webrtc.js?v=7dc13b6ad3";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=89a96d20f2";
+} from "./trace.js?v=7dc13b6ad3";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=89a96d20f2";
+} from "./real-address.js?v=7dc13b6ad3";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=89a96d20f2").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=7dc13b6ad3").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=89a96d20f2").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=7dc13b6ad3").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=89a96d20f2").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=7dc13b6ad3").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=89a96d20f2").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=7dc13b6ad3").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=89a96d20f2").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=7dc13b6ad3").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -329,6 +329,7 @@ function getRoutingLabel(mode) {
 	}
 	if (mode === "direct") return t("statusDirect");
 	if (mode === "global") return t("statusGlobal");
+	if (mode === "overseas") return t("statusOverseasNoDomestic");
 	if (mode === "unknown") return t("statusUnknown");
 	return t("statusDetecting");
 }
@@ -1660,7 +1661,7 @@ function renderSummaryCards() {
 
 	if (pill && pillText) {
 		pill.classList.remove("is-blue", "is-warn");
-		if (s.routingMode === "global") pill.classList.add("is-blue");
+		if (s.routingMode === "global" || s.routingMode === "overseas") pill.classList.add("is-blue");
 		if (s.routingMode === "direct") pill.classList.add("is-warn");
 		const coloSuffix =
 			state.edgeProfile?.colo && state.edgeProfile.colo !== "-"
@@ -6073,7 +6074,8 @@ function updateRoutingModeFromSplit(final = false) {
 	}
 	// 国内对照站全超时/失败、没有国内出口实测时，不直接报未知：
 	// 本站边缘出口或海外出口归属地已确认在海外、且无任何国内直连证据，
-	// 说明流量被代理带出（国内站连不上正是全局/海外代理的表现），判全局。
+	// 只说明海外代理已确认、国内直连没检出，不下全局结论
+	// （规则模式下国内站也可能只是超时），显示「海外代理 · 国内直连未检出」。
 	// 有国内证据（探针归属地 CN）则仍是分流；出口在国内或归属地不明
 	// 时证据真不足，才落未知。
 	if (final && state.summary.routingMode === "detecting") {
@@ -6098,7 +6100,7 @@ function updateRoutingModeFromSplit(final = false) {
 		if (hasDomesticEvidence && hasOverseasEvidence) {
 			state.summary.routingMode = "split";
 		} else if (domesticSitesFailed && hasOverseasEvidence && !hasDomesticEvidence) {
-			state.summary.routingMode = "global";
+			state.summary.routingMode = "overseas";
 		} else {
 			state.summary.routingMode = "unknown";
 		}
