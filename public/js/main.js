@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=4ecbdff5a2";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=4ecbdff5a2";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=4ecbdff5a2";
-import { runDnsChecks } from "./dns.js?v=4ecbdff5a2";
+} from "./ai-cf.js?v=75d0844c38";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=75d0844c38";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=75d0844c38";
+import { runDnsChecks } from "./dns.js?v=75d0844c38";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=4ecbdff5a2";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=4ecbdff5a2";
+} from "./i18n.js?v=75d0844c38";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=75d0844c38";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=4ecbdff5a2";
-import { renderSiteIcon } from "./site-icons.js?v=4ecbdff5a2";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=4ecbdff5a2";
+} from "./probe.js?v=75d0844c38";
+import { renderSiteIcon } from "./site-icons.js?v=75d0844c38";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=75d0844c38";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=4ecbdff5a2";
-import { runWebRtcCheck } from "./webrtc.js?v=4ecbdff5a2";
+} from "./utils.js?v=75d0844c38";
+import { runWebRtcCheck } from "./webrtc.js?v=75d0844c38";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=4ecbdff5a2";
+} from "./trace.js?v=75d0844c38";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=4ecbdff5a2";
+} from "./real-address.js?v=75d0844c38";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=4ecbdff5a2").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=75d0844c38").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=4ecbdff5a2").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=75d0844c38").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=4ecbdff5a2").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=75d0844c38").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=4ecbdff5a2").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=75d0844c38").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=4ecbdff5a2").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=75d0844c38").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -305,6 +305,8 @@ const state = {
 	cardModalContext: null,
 	cardModalSeq: 0,
 	isRunningCore: false,
+	coreProbesStartedAt: 0, // 右卡「检测中」等待上限计时，超时落终态不等慢探针
+	corePendingTimer: null,
 };
 
 /* ==========================================================================
@@ -1593,7 +1595,18 @@ function renderSummaryCards() {
 			: edgeV6?.countryCode || state.splitGeoMap[splitV6?.ip]?.countryCode || splitV6?.loc || "";
 	const bestV6IsDomestic = !s.overseasV6 && (Boolean(s.domesticV6) || bestV6Code === "CN");
 
-	const probesPending = state.isRunningCore || state.splitStatus === "running";
+	// 右卡等待有上限：分流表慢站重试可拖几十秒（手机无 IPv6 时 v6 探针全超时），
+	// 超过 20 秒还没检出就落终态「无 IPv6 出口」，迟到结果到达仍会覆盖终态
+	const PENDING_CAP_MS = 20000;
+	const probesRunning = state.isRunningCore || state.splitStatus === "running";
+	const pendingElapsed = state.coreProbesStartedAt ? Date.now() - state.coreProbesStartedAt : 0;
+	const probesPending = probesRunning && pendingElapsed < PENDING_CAP_MS;
+	if (probesRunning && !state.corePendingTimer && state.coreProbesStartedAt) {
+		state.corePendingTimer = setTimeout(() => {
+			state.corePendingTimer = null;
+			renderSummaryCards();
+		}, Math.max(0, PENDING_CAP_MS - pendingElapsed) + 50);
+	}
 	if (overIpEl) {
 		overIpEl.classList.toggle("is-loading-pulse", !cardV4 && probesPending);
 		overIpEl.textContent = cardV4 ? fmtIpPrivacy(cardV4) : probesPending ? t("loading") : t("notDetected");
@@ -6035,6 +6048,7 @@ async function runSplitChecks(fromCore = false) {
 	const controller = new AbortController();
 	state.splitAbort = controller;
 	state.splitStatus = "running";
+	if (!fromCore) state.coreProbesStartedAt = Date.now();
 	state.splitResults.clear();
 	renderSplitMatrixRows();
 	renderSummaryCards();
@@ -6173,6 +6187,7 @@ async function runCdnOnly() {
 async function runCoreHomeDiagnostics(full = false) {
 	if (state.isRunningCore) return;
 	state.isRunningCore = true;
+	state.coreProbesStartedAt = Date.now();
 
 	const refreshBtn = document.getElementById("btn-refresh-all");
 	refreshBtn?.classList.add("is-spinning");
@@ -6257,9 +6272,15 @@ async function runCoreHomeDiagnostics(full = false) {
 	]);
 		renderDiagnosticReport();
 	} finally {
+		// 先清运行标志再渲染：旧顺序渲染时 probesPending 仍为真，
+		// 之后无人重绘，无 IPv6 时右卡永久卡「检测中…等待 IPv6 探针返回」
+		state.isRunningCore = false;
+		if (state.corePendingTimer) {
+			clearTimeout(state.corePendingTimer);
+			state.corePendingTimer = null;
+		}
 		updateRoutingModeFromSplit(true);
 		renderSummaryCards();
-		state.isRunningCore = false;
 		refreshBtn?.classList.remove("is-spinning");
 	}
 }
