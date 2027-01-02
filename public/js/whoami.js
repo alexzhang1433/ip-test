@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=49afc406f4";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=fc937863b3";
 import {
 	enrichGeoWithClientRgeo,
 	localizeGeoPart,
@@ -10,7 +10,7 @@ import {
 	relocalizeGeoObject,
 	renderCountryFlagSvg,
 	renderOsIconSvg,
-} from "./utils.js?v=49afc406f4";
+} from "./utils.js?v=fc937863b3";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [
