@@ -43,9 +43,6 @@ export function initSocks5Ref(initialParam = "") {
 		const countryFilterGroup = document.getElementById('countryFilterGroup');
 		const exportGroup = document.getElementById('exportGroup');
 		const filterEmpty = document.getElementById('filterEmpty');
-		const themeToggle = document.getElementById('themeToggle');
-		const THEME_STORAGE_KEY = 's5-ref-theme';
-		const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 		const BASE_MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 		const BASE_MAP_TILE_OPTIONS = {
 			maxZoom: 19,
@@ -157,46 +154,11 @@ export function initSocks5Ref(initialParam = "") {
 		let isCreatingResultBatch = false;
 		let exportToastTimer = null;
 
-		function getStoredTheme() {
-			try {
-				const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-				return storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : '';
-			} catch {
-				return '';
-			}
+		// 全站强制浅色，SOCKS5 页跟随，不再有自己的主题切换
+		if (refRoot) {
+			refRoot.dataset.theme = 'light';
+			refRoot.style.colorScheme = 'light';
 		}
-
-		function getSystemTheme() {
-			return systemThemeQuery.matches ? 'dark' : 'light';
-		}
-
-		function applyTheme(theme, source) {
-			const nextTheme = theme === 'light' ? 'light' : 'dark';
-			const isDark = nextTheme === 'dark';
-
-			refRoot.dataset.theme = nextTheme;
-			refRoot.style.colorScheme = nextTheme;
-
-			if (!themeToggle) return;
-
-			themeToggle.setAttribute('aria-pressed', String(isDark));
-			themeToggle.setAttribute(
-				'aria-label',
-				isDark
-					? '当前为夜间模式，点击切换到日间模式。'
-					: '当前为日间模式，点击切换到夜间模式。'
-			);
-			themeToggle.title = source === 'stored'
-				? (isDark ? '夜间模式，已保存到本地' : '日间模式，已保存到本地')
-				: (isDark ? '夜间模式，当前跟随系统' : '日间模式，当前跟随系统');
-		}
-
-		function initializeTheme() {
-			const storedTheme = getStoredTheme();
-			applyTheme(storedTheme || getSystemTheme(), storedTheme ? 'stored' : 'system');
-		}
-
-		applyTheme('light', 'system');
 
 		function initMap() {
 			if (map) return;

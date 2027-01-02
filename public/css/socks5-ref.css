@@ -21,7 +21,7 @@
 			--radius-md: 20px;
 		}
 #s5-ref {
-			color-scheme: dark;
+			color-scheme: light;
 		}
 #s5-ref[data-theme='light'] {
 			color-scheme: light;
@@ -2314,36 +2314,3 @@
 			border-color: var(--accent-bg);
 			color: #ffffff;
 		}
-
-/* 深色模式跟随系统：容器仍带 data-theme='light'（结构/布局规则不变），
-   只把本容器自有变量翻成站点深色调（与 style.css 深色 :root 同色值；
-   --line/--text 等与站点同名变量在本容器内被遮蔽，不能写 var(--line) 自引用，故写色值）。
-   其余卡片/徽章规则走站点变量（--surface/--surface-soft/--good-soft 等），随 style.css 自动翻深。 */
-@media (prefers-color-scheme: dark) {
-#s5-ref,
-#s5-ref[data-theme='light'] {
-			color-scheme: dark;
-			--bg-base: transparent;
-			--bg-deep: #211f1b;
-			--panel: #211f1b;
-			--panel-strong: #26241f;
-			--line: #37342c;
-			--text: #ece8df;
-			--text-soft: #b8b2a4;
-			--muted: #8f897b;
-			--accent: #e08a63;
-			--accent-strong: #d97e57;
-			--accent-warm: #f0b294;
-			--success: #b5d98c;
-			--error: #f0957f;
-			--warning: #f2c078;
-			--shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 28px -22px rgba(0, 0, 0, 0.7);
-			--shadow-soft: 0 12px 26px -16px rgba(0, 0, 0, 0.65);
-			background: transparent;
-		}
-/* 同上：--accent-bg 深色翻浅底，这两处写死白字需跟随 */
-#s5-ref[data-theme='light'] .filter-chip.is-active,
-#s5-ref[data-theme='light'] .export-toast {
-			color: var(--accent-text);
-		}
-}
