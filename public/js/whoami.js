@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=8855aa1ff2";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=63a0effb43";
 
 const COMMON_TEST_FONTS = [
 	"Arial",

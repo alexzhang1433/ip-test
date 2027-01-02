@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=8855aa1ff2";
+} from "./ai-cf.js?v=63a0effb43";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=8855aa1ff2";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=8855aa1ff2";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=8855aa1ff2";
-import { runDnsChecks } from "./dns.js?v=8855aa1ff2";
+} from "./card-export.js?v=63a0effb43";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=63a0effb43";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=63a0effb43";
+import { runDnsChecks } from "./dns.js?v=63a0effb43";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=8855aa1ff2";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=8855aa1ff2";
+} from "./i18n.js?v=63a0effb43";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=63a0effb43";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=8855aa1ff2";
-import { renderSiteIcon } from "./site-icons.js?v=8855aa1ff2";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=8855aa1ff2";
+} from "./probe.js?v=63a0effb43";
+import { renderSiteIcon } from "./site-icons.js?v=63a0effb43";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=63a0effb43";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=8855aa1ff2";
+} from "./utils.js?v=63a0effb43";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=8855aa1ff2";
-import { runWebRtcCheck } from "./webrtc.js?v=8855aa1ff2";
+} from "./blockcheck.js?v=63a0effb43";
+import { runWebRtcCheck } from "./webrtc.js?v=63a0effb43";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=8855aa1ff2";
+} from "./whoami.js?v=63a0effb43";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,18 +96,18 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=8855aa1ff2";
+} from "./trace.js?v=63a0effb43";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=8855aa1ff2";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=8855aa1ff2";
+} from "./real-address.js?v=63a0effb43";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=63a0effb43";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=8855aa1ff2").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=63a0effb43").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 
@@ -236,7 +236,6 @@ const state = {
 	intelLeafletMap: null,
 	intelLeafletTileLayer: null,
 	intelMapBoundsMode: "focus",
-	homeIntelMode: "overseas",
 	homeAutoIntelIp: "",
 	deepIntelReqId: 0,
 	userCustomLookupActive: false,
@@ -2188,9 +2187,6 @@ function buildNqTextReport(data, rdap) {
 }
 
 function getActiveHomePurityTarget() {
-	if (state.homeIntelMode === "domestic") {
-		return state.summary.domesticIp || "";
-	}
 	const edgeIp = state.edgeProfile && !state.edgeProfile.isLocalPreviewFallback && !state.edgeProfile.failed
 		? state.edgeProfile.ip
 		: "";
@@ -2300,13 +2296,8 @@ function renderHomePurityCard(activeIp = "") {
 		state.summary.overseasV4 ||
 		(state.edgeProfile && !state.edgeProfile.isLocalPreviewFallback && !state.edgeProfile.failed ? state.edgeProfile.ip : "") ||
 		"";
-	const domTarget = state.summary.domesticIp || "";
 	document.querySelectorAll("[data-home-intel]").forEach((btn) => {
-		const mode = btn.dataset.homeIntel;
-		const isActive = curIp
-			? (mode === "domestic" ? Boolean(domTarget && curIp === domTarget) : Boolean(overTarget && curIp === overTarget))
-			: mode === state.homeIntelMode;
-		btn.classList.toggle("is-active", isActive);
+		btn.classList.toggle("is-active", !curIp || Boolean(overTarget && curIp === overTarget));
 	});
 }
 
@@ -5745,7 +5736,6 @@ function bindStaticClickHandlers() {
 
 	document.querySelectorAll("[data-home-intel]").forEach((btn) => {
 		btn.addEventListener("click", () => {
-			state.homeIntelMode = btn.dataset.homeIntel === "domestic" ? "domestic" : "overseas";
 			state.userCustomLookupActive = false;
 			state.userEditingLookup = false;
 			const target = getActiveHomePurityTarget();
