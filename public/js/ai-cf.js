@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 9 路调度对比（7 类套餐/入口） + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=b58b32d1c7";
-import { fetchWithTimeout, median } from "./utils.js?v=b58b32d1c7";
+import { parseTraceText } from "./split-matrix.js?v=b9c8154bbe";
+import { fetchWithTimeout, isEnglishUi, median, localizeErrorText } from "./utils.js?v=b9c8154bbe";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -1674,8 +1674,8 @@ export async function fetchOfficialStatuses(fresh = false) {
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const json = await res.json();
 		if (json?.ok && Array.isArray(json.items) && json.items.length) return json;
-		return { ok: false, error: json?.error || "官方状态接口无数据", items: [], fetchedAt: "" };
+		return { ok: false, error: localizeErrorText(json?.error || "官方状态接口无数据", isEnglishUi()), items: [], fetchedAt: "" };
 	} catch (e) {
-		return { ok: false, error: String(e?.message || e || "网络错误"), items: [], fetchedAt: "" };
+		return { ok: false, error: localizeErrorText(String(e?.message || e || "网络错误"), isEnglishUi()), items: [], fetchedAt: "" };
 	}
 }

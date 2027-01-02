@@ -2,7 +2,7 @@
  * 通用工具库：安全请求、超时重试、JSONP、隐私脱敏、剪贴板与 Toast 提示
  */
 
-import { localizePlaceName } from "./node-locale.js?v=b58b32d1c7";
+import { localizePlaceName } from "./node-locale.js?v=b9c8154bbe";
 
 // 严格对齐 IPPure 6 段风险刻度 (0/15/25/40/50/70/100 => 100-risk: 86/76/61/51/31/0)
 const PURITY_SCORE_TIERS = [
@@ -732,4 +732,150 @@ export async function relocalizeGeoObject(geo, isEn) {
 		geo.subdivisions = geo.subdivisions.map((x) => localizeGeoPart(x, isEn)).filter(Boolean);
 	}
 	return geo;
+}
+
+/**
+ * 后端错误文案本地化：后端统一返回中文 error，英文界面展示前按已知文案/模式翻译，
+ * 未知文案若含汉字则降级为通用英文提示，英文模式不残留中文。
+ */
+const BACKEND_ERROR_EN = {
+	"上游响应过大": "Upstream response too large",
+	"ipquery.io 查询失败": "ipquery.io lookup failed",
+	"ip.sb 查询失败": "ip.sb lookup failed",
+	"ipinfo.io 查询失败": "ipinfo.io lookup failed",
+	"proxycheck.io 查询失败": "proxycheck.io lookup failed",
+	"Scamalytics 评分不可用": "Scamalytics score unavailable",
+	"Scamalytics 评分无效": "Scamalytics score invalid",
+	"net.coffee 评分不可用": "net.coffee score unavailable",
+	"缺少 target": "Missing target",
+	"无效的 IP 或域名": "Invalid IP or domain",
+	"域名解析失败": "Domain resolution failed",
+	"查询失败": "Lookup failed",
+	"请求 URL 过长": "Request URL too long",
+	"请求体过大": "Request body too large",
+	"未知的 API 路径": "Unknown API path",
+	"方法不允许": "Method not allowed",
+	"代理地址不能为空": "Proxy address is empty",
+	"代理认证格式应为 username:password": "Proxy auth must be username:password",
+	"IPv6 地址缺少右括号": "IPv6 address missing closing bracket",
+	"缺少代理主机名": "Missing proxy hostname",
+	"代理主机名包含空白字符": "Proxy hostname contains whitespace",
+	"端口需为 1–65535": "Port must be 1-65535",
+	"代理主机为私网/保留地址，已拦截": "Proxy host is a private/reserved address (blocked)",
+	"SOCKS5 握手响应超时": "SOCKS5 handshake timed out",
+	"SOCKS5 代理提前关闭了连接": "SOCKS5 proxy closed the connection early",
+	"连接 SOCKS5 代理超时": "Timed out connecting to SOCKS5 proxy",
+	"目标不是 SOCKS5 代理（版本标识不匹配）": "Target is not a SOCKS5 proxy (version mismatch)",
+	"SOCKS5 代理拒绝了提供的认证方式": "SOCKS5 proxy rejected the offered auth methods",
+	"SOCKS5 代理要求用户名/密码认证": "SOCKS5 proxy requires username/password auth",
+	"SOCKS5 用户名或密码过长": "SOCKS5 username or password too long",
+	"SOCKS5 用户名/密码认证失败": "SOCKS5 username/password auth failed",
+	"目标主机名过长": "Target hostname too long",
+	"SOCKS5 CONNECT 响应格式错误": "Malformed SOCKS5 CONNECT response",
+	"SOCKS5 CONNECT 响应包含未知地址类型": "SOCKS5 CONNECT response has unknown address type",
+	"读取代理隧道数据超时": "Timed out reading proxy tunnel data",
+	"当前环境不支持 TLS 密钥交换算法": "TLS key exchange not supported in this environment",
+	"等待 TLS ServerHello 时连接被关闭": "Connection closed while waiting for TLS ServerHello",
+	"目标服务要求 HelloRetryRequest，当前客户端不支持": "Target requires HelloRetryRequest (unsupported)",
+	"目标服务未协商 TLS 1.3": "Target did not negotiate TLS 1.3",
+	"TLS ServerHello 缺少 key_share": "TLS ServerHello missing key_share",
+	"TLS ServerHello 选择了未提供的密钥交换组": "TLS ServerHello picked an unoffered key group",
+	"TLS 握手解密失败（记录校验不通过）": "TLS handshake decryption failed (record check)",
+	"TLS 握手校验失败（server Finished 不匹配）": "TLS handshake verification failed (server Finished mismatch)",
+	"TLS 数据解密失败": "TLS data decryption failed",
+	"出口检测服务未返回数据": "Exit check service returned no data",
+	"出口检测服务响应格式错误": "Exit check service response malformed",
+	"出口检测服务返回的不是有效 JSON": "Exit check service did not return valid JSON",
+	"目标不能为空": "Target is empty",
+	"缺少主机名": "Missing hostname",
+	"无法解析该域名（或解析结果为私网地址）": "Could not resolve domain (or it resolves to a private address)",
+	"SOCKS5 检测失败": "SOCKS5 check failed",
+	"SOCKS5 握手超时": "SOCKS5 handshake timed out",
+	"通过代理访问出口检测服务超时": "Timed out reaching exit check service via proxy",
+	"出口检测服务未返回出口 IP": "Exit check service returned no exit IP",
+	"未能从 ping.pe 获取访问 Cookie": "Could not get ping.pe access cookie",
+	"缺少 target 参数": "Missing target",
+	"不支持的命令": "Unsupported command",
+	"无效的 IP / 域名 / 网段": "Invalid IP / domain / CIDR",
+	"无效的 dig 主机名": "Invalid dig hostname",
+	"无效的 DNS 服务器": "Invalid DNS server",
+	"ping.pe 页面未返回检测令牌": "ping.pe page returned no check token",
+	"ping.pe 未返回 MTR stream_id": "ping.pe returned no MTR stream_id",
+	"ping.pe 未返回 stream_id": "ping.pe returned no stream_id",
+	"无效的 stream": "Invalid stream",
+	"无效的 origin": "Invalid origin",
+	"无效的 MTR stream": "Invalid MTR stream",
+	"无效的 MTR origin": "Invalid MTR origin",
+	"轮询失败": "Polling failed",
+	"MTR 轮询失败": "MTR polling failed",
+	"检测任务繁忙，请稍后再试": "Check service busy; retry later",
+	"MTR 启动失败": "MTR failed to start",
+	"启动失败": "Failed to start",
+	"检测失败": "Check failed",
+	"缺少 proxyip 参数": "Missing proxyip parameter",
+	"请用 POST body 传 proxy，避免密码进 URL 日志": "Send proxy via POST body so the password stays out of URL logs",
+	"缺少 action 或请用 POST 检测": "Missing action; use POST to check",
+	"无效的 JSON 请求体": "Invalid JSON request body",
+	"缺少 proxy": "Missing proxy",
+	"不支持的 action": "Unsupported action",
+	"缺少 targets": "Missing targets",
+	"解析超时": "Resolve timed out",
+	"lang 仅支持 zh/en": "lang must be zh/en",
+	"缺少 ips": "Missing ips",
+	"ips 无合法 IP": "No valid IP in ips",
+	"target 需为合法 IP 或域名": "target must be a valid IP or domain",
+	"仅支持 IP 或域名": "Only IP or domain supported",
+	"RDAP 查询失败": "RDAP lookup failed",
+	"randomuser 资料不可用": "randomuser profile unavailable",
+	"ipapi.co 坐标不可用": "ipapi.co coordinates unavailable",
+	"缺少地址文本": "Missing address text",
+	"地址坐标解析失败": "Address geocoding failed",
+	"GeoIP 与 ipapi.co 均未提供坐标，地址未生成": "No coordinates from GeoIP or ipapi.co; address not generated",
+	"逆地理服务暂不可用，仅回退 GeoIP 城市信息": "Reverse geocoding unavailable; fell back to GeoIP city info",
+	"mode 仅支持 ip/address": "mode must be ip/address",
+	"nat 需为两位国家码": "nat must be a 2-letter country code",
+	"near 需为 lat,lon": "near must be lat,lon",
+	"target 过长": "target too long",
+	"缺少 address": "Missing address",
+	"生成任务繁忙，请稍后再试": "Generator busy; retry later",
+	"状态查询失败": "Status lookup failed",
+	"官方状态接口无数据": "Official status API returned no data",
+	"网络错误": "Network error",
+};
+
+export function localizeErrorText(message, isEn) {
+	const raw = String(message || "").trim();
+	if (!raw || !isEn) return raw;
+	if (BACKEND_ERROR_EN[raw]) return BACKEND_ERROR_EN[raw];
+	let out = raw
+		.replace(/^只支持 socks5:\/\/（或 socks:\/\/）代理（收到 (.+):\/\/）$/, "Only socks5:// (or socks://) proxies supported (got $1://)")
+		.replace(/^IPv6 地址需用方括号包裹，例如 (.+)$/, "IPv6 address must be bracketed, e.g. $1")
+		.replace(/^SOCKS5 代理选择了不支持的认证方式：(.+)$/, "SOCKS5 proxy picked unsupported auth method: $1")
+		.replace(/^SOCKS5 连接目标失败：(.+)$/, (m, reason) => `SOCKS5 connect failed: ${localizeErrorText(reason, true)}`)
+		.replace(/^错误码 (.+)$/, "error code $1")
+		.replace(/^代理返回一般性失败$/, "proxy general failure")
+		.replace(/^代理规则不允许该连接$/, "proxy rules deny this connection")
+		.replace(/^网络不可达$/, "network unreachable")
+		.replace(/^主机不可达$/, "host unreachable")
+		.replace(/^连接被拒绝$/, "connection refused")
+		.replace(/^TTL 过期$/, "TTL expired")
+		.replace(/^代理不支持 CONNECT 命令$/, "proxy does not support CONNECT")
+		.replace(/^代理不支持该地址类型$/, "proxy does not support this address type")
+		.replace(/^HKDF 扩展次数超出限制$/, "HKDF expansion limit exceeded")
+		.replace(/^TLS 握手失败：(.+)$/, "TLS handshake failed: $1")
+		.replace(/^TLS 告警：(.+)$/, "TLS alert: $1")
+		.replace(/^不支持的 TLS 加密套件：(.+)$/, "Unsupported TLS cipher suite: $1")
+		.replace(/^出口检测服务返回异常状态：(.+)$/, "Exit check service returned error status: $1")
+		.replace(/^无效响应$/, "invalid response")
+		.replace(/^ping\.pe 返回 HTTP (.+)$/, "ping.pe returned HTTP $1")
+		.replace(/^ping\.pe 创建检测任务失败（HTTP (.+)）$/, "ping.pe failed to create check task (HTTP $1)")
+		.replace(/^不支持的 DNS 类型（支持 (.+)）$/, "Unsupported DNS type (supported: $1)")
+		.replace(/^locations 上游 HTTP (.+)$/, "locations upstream HTTP $1")
+		.replace(/^批量解析上限为 (.+)$/, "Batch resolve limit is $1");
+	if (/[\u3400-\u9fff]/.test(out)) {
+		// 未知中文错误：保留其中的英文/数字片段，无则通用提示
+		const ascii = out.replace(/[\u3400-\u9fff，。：；、（）【】「」]/g, " ").replace(/\s+/g, " ").trim();
+		return ascii.length >= 3 ? ascii : "Request failed; please retry later";
+	}
+	return out;
 }

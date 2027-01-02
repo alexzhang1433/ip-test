@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=b58b32d1c7";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=b58b32d1c7";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=b58b32d1c7";
-import { runDnsChecks } from "./dns.js?v=b58b32d1c7";
+} from "./ai-cf.js?v=b9c8154bbe";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=b9c8154bbe";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=b9c8154bbe";
+import { runDnsChecks } from "./dns.js?v=b9c8154bbe";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=b58b32d1c7";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=b58b32d1c7";
+} from "./i18n.js?v=b9c8154bbe";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=b9c8154bbe";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=b58b32d1c7";
-import { renderSiteIcon } from "./site-icons.js?v=b58b32d1c7";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=b58b32d1c7";
+} from "./probe.js?v=b9c8154bbe";
+import { renderSiteIcon } from "./site-icons.js?v=b9c8154bbe";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=b9c8154bbe";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -58,6 +58,7 @@ import {
 	localizeGeoDisplay,
 	localizeGeoPart,
 	localizeGeoText,
+	localizeErrorText,
 	relocalizeGeoObject,
 	countryNameForLang,
 	maskLocation,
@@ -65,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=b58b32d1c7";
-import { runWebRtcCheck } from "./webrtc.js?v=b58b32d1c7";
+} from "./utils.js?v=b9c8154bbe";
+import { runWebRtcCheck } from "./webrtc.js?v=b9c8154bbe";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -74,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=b58b32d1c7";
+} from "./trace.js?v=b9c8154bbe";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=b58b32d1c7";
+} from "./real-address.js?v=b9c8154bbe";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=b58b32d1c7").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=b9c8154bbe").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -105,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=b58b32d1c7").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=b9c8154bbe").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=b58b32d1c7").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=b9c8154bbe").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=b58b32d1c7").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=b9c8154bbe").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=b58b32d1c7").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=b9c8154bbe").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -993,7 +994,17 @@ function rerenderDynamicLanguageViews() {
 		});
 	}
 	updateProbeCountLabels();
-	if (state.traceStarted) renderTraceView();
+	if (state.traceStarted) {
+		renderTraceProbeSummary();
+		renderTraceProbeDrawerList();
+		const quotaPill = document.getElementById("trace-quota-pill");
+		if (quotaPill && state.traceQuota) {
+			quotaPill.textContent = getLang() === "en" ? `Globalping: ${state.traceQuota.remaining}/${state.traceQuota.limit} left this hour` : `Globalping 剩余 ${state.traceQuota.remaining}/${state.traceQuota.limit} 次/小时`;
+		}
+		const traceStartBtn = document.getElementById("btn-trace-start");
+		if (traceStartBtn && !state.traceRunning) traceStartBtn.textContent = t("traceStartBtn");
+		renderTraceView();
+	}
 	rerenderBlockcheck();
 	rerenderSocks5Ref();
 	renderDiagnosticReport();
@@ -2945,7 +2956,7 @@ function renderBatchIntelResult(results) {
 									return `
 										<tr>
 											<td class="mono">${escapeHtml(d.target || "-")}</td>
-											<td colspan="4" class="card-subtitle">${escapeHtml(d.error || t("error"))}</td>
+											<td colspan="4" class="card-subtitle">${escapeHtml(localizeErrorText(d.error || t("error"), isEn))}</td>
 										</tr>
 									`;
 								}
@@ -3084,7 +3095,7 @@ async function runDeepIntel(rawTarget, opts = {}) {
 	} catch (err) {
 		if (reqId !== state.deepIntelReqId) return;
 		resultBox.className = "lookup-result is-error";
-		resultBox.textContent = err?.message || t("error");
+		resultBox.textContent = localizeErrorText(err?.message || t("error"), getLang() === "en");
 	}
 }
 
@@ -5176,7 +5187,7 @@ function renderOfficialStatusBoard() {
 
 	if (!state.officialStatuses.length) {
 		if (state.officialStatusState === "failed") {
-			board.innerHTML = `<div class="ai-env-card" style="margin-top:14px"><div class="ai-env-value">${escapeHtml(isEn ? "Official status fetch failed" : "官方状态拉取失败")}${state.officialStatusError ? `：${escapeHtml(state.officialStatusError)}` : ""}。${escapeHtml(isEn ? "Please retry with the refresh button." : "请点上方刷新重试。")}</div></div>`;
+			board.innerHTML = `<div class="ai-env-card" style="margin-top:14px"><div class="ai-env-value">${escapeHtml(isEn ? "Official status fetch failed" : "官方状态拉取失败")}${state.officialStatusError ? `：${escapeHtml(localizeErrorText(state.officialStatusError, isEn))}` : ""}。${escapeHtml(isEn ? "Please retry with the refresh button." : "请点上方刷新重试。")}</div></div>`;
 		} else {
 			board.innerHTML = `<div class="ai-env-card" style="margin-top:14px"><div class="ai-env-value is-loading-pulse">${escapeHtml(t("loading"))}</div></div>`;
 		}
@@ -5361,7 +5372,7 @@ async function runWhoisLookup(rawTarget) {
 	} catch (err) {
 		if (seq !== state.whoisRunSeq) return;
 		box.className = "lookup-result is-error";
-		box.textContent = err?.message || t("error");
+		box.textContent = localizeErrorText(err?.message || t("error"), getLang() === "en");
 	} finally {
 		if (btn && seq === state.whoisRunSeq) btn.disabled = false;
 	}
@@ -7492,7 +7503,7 @@ async function startTraceAction() {
 		});
 	} catch (err) {
 		if (bodyEl) {
-			bodyEl.innerHTML = `<div class="lookup-result is-error">${escapeHtml(err?.message || (getLang() === "en" ? "Trace failed" : "追踪失败"))}</div>`;
+			bodyEl.innerHTML = `<div class="lookup-result is-error">${escapeHtml(localizeErrorText(err?.message || (getLang() === "en" ? "Trace failed" : "追踪失败"), getLang() === "en"))}</div>`;
 		}
 	} finally {
 		state.traceRunning = false;

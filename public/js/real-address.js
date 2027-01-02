@@ -1,7 +1,7 @@
 // VIEW 14：真实地址生成器（按 GuooGaii/ip-geoaddress-generator 开源流程自行实现）
 // 后端 /api/real-address 聚合 randomuser.me + GeoIP + Nominatim；邮箱为合成 example.com（emailTemporary:false，不可收信）
 
-import { escapeHtml } from "./utils.js?v=b58b32d1c7";
+import { escapeHtml, localizeErrorText } from "./utils.js?v=b9c8154bbe";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [
@@ -59,7 +59,7 @@ export function renderRealAddressResult(data, isEn = false) {
 		return `<div class="is-loading-pulse">${isEn ? "Generating..." : "生成中..."}</div>`;
 	}
 	if (!data.ok) {
-		return `<div class="ra-error">${isEn ? "Error" : "生成失败"}：${escapeHtml(data.error || "unknown")}</div>`;
+		return `<div class="ra-error">${isEn ? "Error" : "生成失败"}：${escapeHtml(localizeErrorText(data.error || "unknown", isEn))}</div>`;
 	}
 	const row = (label, value, copyVal, extra = "") => `
 		<div class="ra-row">

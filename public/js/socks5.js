@@ -4,7 +4,7 @@
  * 差异：去掉历史记录与出口地图；检测/解析接口指向本站 /api/check-socks5。
  */
 
-import { localizeGeoPart } from "./utils.js?v=b58b32d1c7";
+import { localizeErrorText, localizeGeoPart } from "./utils.js?v=b9c8154bbe";
 
 let s5RefInited = false;
 let s5RefAutoParam = "";
@@ -347,7 +347,7 @@ export function initSocks5Ref(initialParam = "") {
 				};
 			}).catch(function (error) {
 				console.error('Failed to load backend service info', error);
-				setSummaryBackendStatus(T('验证服务定位失败', 'Check service location failed'), 'error', error?.message || '');
+				setSummaryBackendStatus(T('验证服务定位失败', 'Check service location failed'), 'error', localizeErrorText(error?.message || '', document.documentElement.lang === 'en'));
 				updateSummaryBackendFlag('');
 				return null;
 			});
@@ -2532,7 +2532,7 @@ export function initSocks5Ref(initialParam = "") {
 						'<span class="result-detail">' + T('无法通过该代理访问 www.iplocate.io，请更换目标后重试。', 'Could not reach www.iplocate.io through this proxy; try another target.') + '</span>';
 					itemObj.meta.innerHTML =
 						buildMetaChip(T('检测未通过', 'Check failed'), 'error', 'meta-chip-danger') +
-						buildMetaChip(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), 'info');
+						buildMetaChip(localizeErrorText(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), document.documentElement.lang === 'en'), 'info');
 					itemObj.exitList.innerHTML = '';
 				}
 			} catch (error) {
@@ -2823,7 +2823,7 @@ export function initSocks5Ref(initialParam = "") {
 							: T('检测请求执行失败，可能是接口异常或网络中断。', 'Check request failed; API error or network interruption.')) + '</span>';
 					if (meta) meta.innerHTML = data
 						? buildMetaChip(T('检测未通过', 'Check failed'), 'error', 'meta-chip-danger') +
-							buildMetaChip(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), 'info')
+							buildMetaChip(localizeErrorText(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), document.documentElement.lang === 'en'), 'info')
 						: buildMetaChip(T('请求异常', 'Request error'), 'error', 'meta-chip-danger') +
 							buildMetaChip(T('请稍后重试', 'Please retry later'), 'retry');
 				} else {

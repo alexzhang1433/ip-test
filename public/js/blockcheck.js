@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=b58b32d1c7";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=b58b32d1c7";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=b58b32d1c7";
+import { getLang, t } from "./i18n.js?v=b9c8154bbe";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=b9c8154bbe";
+import { escapeHtml, fetchWithTimeout, localizeErrorText, showToast } from "./utils.js?v=b9c8154bbe";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -1653,7 +1653,7 @@ async function syncMtrInlinePolling() {
     st = await ensureMtrSession(target, six, true);
   } catch (e) {
     if (seq !== mtrInlineSeq) return;
-    showToast(`${t("blockMtrFailed")}${String((e && e.message) || e || "")}`);
+    showToast(`${t("blockMtrFailed")}${localizeErrorText(String((e && e.message) || e || ""), isEn())}`);
     mtrInlineOpen.clear();
     applyMtrInlineToDom();
     return;
@@ -2230,7 +2230,7 @@ export async function runBlockcheckCurrent(fresh = false, opts = {}) {
       e && (e.name === "AbortError" || /aborted|timeout/i.test(String(e.message || "")));
     const message = isTimeout
       ? t("blockTimeout")
-      : `${t("blockError")}${String((e && e.message) || e || "")}`;
+      : `${t("blockError")}${localizeErrorText(String((e && e.message) || e || ""), isEn())}`;
     if (silent) {
       showToast(message);
     } else {

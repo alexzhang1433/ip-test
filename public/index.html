@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=b58b32d1c7" />
+    <link rel="stylesheet" href="/css/style.css?v=b9c8154bbe" />
     <!-- socks5-ref.css 仅进入 #/socks5 时由 main.js 懒加载，首屏不拉 -->
   </head>
   <body>
@@ -28,7 +28,7 @@
           </div>
         </a>
 
-        <nav class="top-nav" aria-label="主功能导航">
+        <nav class="top-nav" aria-label="主功能导航" data-i18n-aria="ariaMainNav">
           <div class="nav-group-row">
             <a href="#/" class="nav-link nav-top-pill is-active" data-route="/" data-nav-group="home">
               <span data-i18n="navHome">我的 IP</span>
@@ -132,8 +132,8 @@
             class="icon-btn"
             type="button"
             data-i18n-title="backPrev"
-            title="返回上一页"
-            aria-label="返回上一页"
+            title="返回上一页" data-i18n-title="ariaBack"
+            aria-label="返回上一页" data-i18n-aria="ariaBack"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 12H5" />
@@ -146,8 +146,8 @@
             class="icon-btn"
             type="button"
             data-i18n-title="refreshCurrent"
-            title="刷新当前页探测"
-            aria-label="刷新当前页探测"
+            title="刷新当前页探测" data-i18n-title="ariaRefresh"
+            aria-label="刷新当前页探测" data-i18n-aria="ariaRefresh"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -161,8 +161,8 @@
               class="icon-btn"
               type="button"
               data-i18n-title="privacyMenuTitle"
-              title="隐私截图保护"
-              aria-label="隐私截图保护"
+              title="隐私截图保护" data-i18n-title="ariaPrivacy"
+              aria-label="隐私截图保护" data-i18n-aria="ariaPrivacy"
               aria-expanded="false"
               aria-controls="privacy-menu"
             >
@@ -197,8 +197,8 @@
             class="icon-btn"
             type="button"
             data-i18n-title="langSwitchTitle"
-            title="切换语言 (中/EN)"
-            aria-label="切换语言 (中/EN)"
+            title="切换语言 (中/EN)" data-i18n-title="ariaLangSwitch"
+            aria-label="切换语言 (中/EN)" data-i18n-aria="ariaLangSwitch"
           >
             <span id="lang-btn-label" class="lang-badge-text">EN</span>
           </button>
@@ -215,7 +215,7 @@
       <!-- ================================================================
            VIEW 1: 我的 IP (#/) — Hero + 两路出口 + 快捷接驳栏 + 分流去重 + 20 站分流透视
            ================================================================ -->
-      <section id="view-home" class="page-view is-active" aria-label="我的 IP 与实时分流">
+      <section id="view-home" class="page-view is-active" aria-label="我的 IP 与实时分流" data-i18n-aria="navHome">
         <!-- Hero 与两路对比（海外 IPv4 + 双栈 IPv6 两张卡） -->
         <div class="content-card hero-card stagger-item" style="--stagger: 0">
           <div class="hero-top-strip">
@@ -239,7 +239,7 @@
                 </div>
               </div>
               <div class="hero-ip-row">
-                <span id="hero-ip" class="hero-ip is-loading-pulse" title="点击复制本站边缘出口 IP">检测中...</span>
+                <span id="hero-ip" class="hero-ip is-loading-pulse" title="点击复制本站边缘出口 IP" data-i18n-title="ariaHeroIpCopy">检测中...</span>
                 <div class="hero-actions">
                   <button id="btn-copy-hero-ip" class="copy-pill-btn" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -328,7 +328,7 @@
           </div>
 
           <div class="split-toolbar">
-            <div id="split-filter-bar" class="filter-bar" role="group" aria-label="网站分类筛选"></div>
+            <div id="split-filter-bar" class="filter-bar" role="group" aria-label="网站分类筛选" data-i18n-aria="ariaSplitFilter"></div>
             <div class="split-search-wrap">
               <input
                 id="split-search-input"
@@ -360,7 +360,7 @@
       <!-- ================================================================
            VIEW 2: IP 体检 (#/ip) — 多库纯净度评分 / IPQuality 矩阵 / 解锁 / 地图 / BGP
            ================================================================ -->
-      <section id="view-intel" class="page-view" hidden aria-label="IP 体检与深度情报">
+      <section id="view-intel" class="page-view" hidden aria-label="IP 体检与深度情报" data-i18n-aria="navIpFull">
         <div id="intel-bridge-strip" class="module-bridge-strip stagger-item" style="--stagger: 0">
           <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
           <div class="module-bridge-right">
@@ -379,7 +379,7 @@
               </div>
             </div>
             <div class="header-actions">
-              <div class="home-purity-switcher" role="group" aria-label="出口快速切换">
+              <div class="home-purity-switcher" role="group" aria-label="出口快速切换" data-i18n-aria="ariaExitSwitch">
                 <button type="button" class="filter-chip is-active" data-home-intel="overseas" data-i18n="homePurityOver">用我的海外出口IP体检</button>
               </div>
             </div>
@@ -399,8 +399,8 @@
                 id="btn-lookup-clear"
                 class="lookup-clear-btn"
                 type="button"
-                aria-label="清空"
-                title="清空输入"
+                aria-label="清空" data-i18n-aria="ariaClear"
+                title="清空输入" data-i18n-title="ariaClearInput"
                 hidden
               >×</button>
             </div>
@@ -408,7 +408,7 @@
           </form>
 
           <div class="lookup-presets">
-            <span>快捷示例：</span>
+            <span data-i18n="blockPresets">快捷示例：</span>
             <button type="button" class="preset-btn" data-lookup-preset="1.1.1.1">1.1.1.1</button>
             <button type="button" class="preset-btn" data-lookup-preset="8.8.8.8">8.8.8.8</button>
             <button type="button" class="preset-btn" data-lookup-preset="github.com">github.com</button>
@@ -431,7 +431,7 @@
       <!-- ================================================================
            VIEW: IP 墙了没 (#/gfw) — ping.pe 中国节点 ICMP 被墙初筛
            ================================================================ -->
-      <section id="view-gfw" class="page-view" hidden aria-label="IP 墙了没">
+      <section id="view-gfw" class="page-view" hidden aria-label="IP 墙了没" data-i18n-aria="blockPageTitle">
         <div class="module-bridge-strip stagger-item" style="--stagger: 0">
           <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
           <div class="module-bridge-right">
@@ -570,7 +570,7 @@
       <!-- ================================================================
            VIEW 3: AI 专项检测 (#/ai) — Net.Coffee 风格 Claude / ChatGPT 信任评分与风控
            ================================================================ -->
-      <section id="view-ai" class="page-view" hidden aria-label="AI 出口与风控深度检测">
+      <section id="view-ai" class="page-view" hidden aria-label="AI 出口与风控深度检测" data-i18n-aria="navAi">
         <div class="content-card accent-terra stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -592,7 +592,7 @@
             </div>
           </div>
 
-          <div class="ai-mode-bar" role="tablist" aria-label="AI 服务切换">
+          <div class="ai-mode-bar" role="tablist" aria-label="AI 服务切换" data-i18n-aria="ariaAiSwitch">
             <button type="button" class="ai-mode-btn is-active" data-ai-mode="claude">
               <img class="site-icon" src="/site-icons/claude.svg" alt="" width="20" height="20" />
               <span data-i18n="aiModeClaude">Claude AI 专项检测</span>
@@ -675,10 +675,10 @@
       <!-- ================================================================
            VIEW 4: 连通测试中心 (#/link) — 3 站极速预览 + 35 站连通点阵 + 11 家 CDN + 9 路探针
            ================================================================ -->
-      <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速">
+      <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速" data-i18n-aria="navLink">
         <div class="module-bridge-strip stagger-item" style="--stagger: 0">
           <a href="#/" class="action-chip-btn" data-route="/" data-i18n="backToMyIp">← 返回我的 IP 查看分流</a>
-          <div class="section-jump-bar" style="margin-bottom: 0" role="navigation" aria-label="页内区块跳转">
+          <div class="section-jump-bar" style="margin-bottom: 0" role="navigation" aria-label="页内区块跳转" data-i18n-aria="ariaSectionJump">
             <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 3 站快览</button>
             <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes33">35 站连通点阵</button>
             <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">11 家全球 CDN</button>
@@ -735,7 +735,7 @@
             </div>
           </div>
 
-          <div class="dist-bar-box" aria-label="延迟分布摘要">
+          <div class="dist-bar-box" aria-label="延迟分布摘要" data-i18n-aria="ariaLatencyDist">
             <div class="dist-bar-head">
               <span class="dist-bar-title" data-i18n="distTitle">延迟健康分布摘要</span>
               <div class="dist-legend">
@@ -751,7 +751,7 @@
             </div>
           </div>
 
-          <div id="link-status-filter-bar" class="filter-bar" role="group" aria-label="连通性状态筛选" style="margin-bottom: 12px"></div>
+          <div id="link-status-filter-bar" class="filter-bar" role="group" aria-label="连通性状态筛选" data-i18n-aria="ariaLinkFilter" style="margin-bottom: 12px"></div>
 
           <form id="custom-site-form" class="custom-site-form" novalidate>
             <input
@@ -810,7 +810,7 @@
       <!-- ================================================================
            VIEW 5: DNS & WebRTC 泄露综合排查 (#/leak)
            ================================================================ -->
-      <section id="view-leak" class="page-view" hidden aria-label="DNS 与 WebRTC 泄露综合检测">
+      <section id="view-leak" class="page-view" hidden aria-label="DNS 与 WebRTC 泄露综合检测" data-i18n-aria="navLeak">
         <div id="leak-overview-card" class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -923,7 +923,7 @@
       <!-- ================================================================
            VIEW 7: Cloudflare 全景诊断与边缘测速 (#/cloudflare)
            ================================================================ -->
-      <section id="view-cloudflare" class="page-view" hidden aria-label="Cloudflare 调度与边缘测速">
+      <section id="view-cloudflare" class="page-view" hidden aria-label="Cloudflare 调度与边缘测速" data-i18n-aria="navCf">
         <div class="content-card accent-blue stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1004,7 +1004,7 @@
       <!-- ================================================================
            VIEW 8: 云机房选区 (#/cloud) — GCP 42 + OCI 34
            ================================================================ -->
-      <section id="view-cloud" class="page-view" hidden aria-label="GCP 与 OCI 云机房延迟选区">
+      <section id="view-cloud" class="page-view" hidden aria-label="GCP 与 OCI 云机房延迟选区" data-i18n-aria="navCloud">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1023,12 +1023,12 @@
           </div>
 
           <div class="cloud-controls-row">
-            <div class="filter-bar" id="cloud-provider-bar" role="group" aria-label="云服务商筛选">
+            <div class="filter-bar" id="cloud-provider-bar" role="group" aria-label="云服务商筛选" data-i18n-aria="ariaCloudProvider">
               <button type="button" class="filter-chip is-active" data-cloud-provider="all" data-i18n="cloudScopeAll">双云合并榜 (76)</button>
               <button type="button" class="filter-chip" data-cloud-provider="gcp" data-i18n="cloudScopeGcp">Google Cloud (42)</button>
               <button type="button" class="filter-chip" data-cloud-provider="oci" data-i18n="cloudScopeOci">Oracle Cloud (34)</button>
             </div>
-            <div class="filter-bar" id="cloud-continent-bar" role="group" aria-label="大洲筛选">
+            <div class="filter-bar" id="cloud-continent-bar" role="group" aria-label="大洲筛选" data-i18n-aria="ariaCloudContinent">
               <button type="button" class="filter-chip is-active" data-cloud-cont="all" data-i18n="cloudContAll">全部大洲</button>
               <button type="button" class="filter-chip" data-cloud-cont="apac" data-i18n="cloudContApac">亚太推荐</button>
               <button type="button" class="filter-chip" data-cloud-cont="na" data-i18n="cloudContNa">北美</button>
@@ -1064,7 +1064,7 @@
       <!-- ================================================================
            VIEW 9: 服务状态大盘 (#/status) — 26 项官方服务状态
            ================================================================ -->
-      <section id="view-status" class="page-view" hidden aria-label="官方服务状态大盘">
+      <section id="view-status" class="page-view" hidden aria-label="官方服务状态大盘" data-i18n-aria="navStatus">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1077,7 +1077,7 @@
             <button id="btn-refresh-status" class="copy-pill-btn" type="button" data-i18n="btnRefreshStatus">刷新官方状态</button>
           </div>
 
-          <div id="status-cat-bar" class="filter-bar" role="group" aria-label="服务分类筛选"></div>
+          <div id="status-cat-bar" class="filter-bar" role="group" aria-label="服务分类筛选" data-i18n-aria="ariaStatusCat"></div>
           <div id="official-status-board"></div>
         </div>
       </section>
@@ -1085,7 +1085,7 @@
       <!-- ================================================================
            VIEW 10: Whois / RDAP 查询 (#/whois)
            ================================================================ -->
-      <section id="view-whois" class="page-view" hidden aria-label="Whois 与 RDAP 查询">
+      <section id="view-whois" class="page-view" hidden aria-label="Whois 与 RDAP 查询" data-i18n-aria="navWhois">
         <div class="content-card accent-blue stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1110,7 +1110,7 @@
           </form>
 
           <div class="lookup-presets">
-            <span>常用示例：</span>
+            <span data-i18n="commonExamples">常用示例：</span>
             <button type="button" class="preset-btn" data-whois-preset="cloudflare.com">cloudflare.com</button>
             <button type="button" class="preset-btn" data-whois-preset="github.com">github.com</button>
             <button type="button" class="preset-btn" data-whois-preset="1.1.1.1">1.1.1.1</button>
@@ -1126,7 +1126,7 @@
       <!-- ================================================================
            VIEW 12: 脚本与命令库、对比基准 (#/tools)
            ================================================================ -->
-      <section id="view-tools" class="page-view" hidden aria-label="脚本与命令库">
+      <section id="view-tools" class="page-view" hidden aria-label="脚本与命令库" data-i18n-aria="navTools">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1142,7 +1142,7 @@
             <span class="card-pill tone-olive" data-i18n="cliPill">一键复制开箱即用</span>
           </div>
 
-          <div class="filter-bar" id="script-cat-bar" role="tablist" aria-label="命令分类筛选" style="margin-bottom: 14px">
+          <div class="filter-bar" id="script-cat-bar" role="tablist" aria-label="命令分类筛选" data-i18n-aria="ariaScriptCat" style="margin-bottom: 14px">
             <button type="button" class="filter-chip is-active" data-script-cat="all" data-i18n="scriptCatAll">全部命令 (20)</button>
             <button type="button" class="filter-chip" data-script-cat="benchmark" data-i18n="scriptCatBench">VPS 体检神器 (8)</button>
             <button type="button" class="filter-chip" data-script-cat="sys" data-i18n="scriptCatSys">系统与节点 (6)</button>
@@ -1515,7 +1515,7 @@ bash traffic_ctrl.sh req</code>
       <!-- ================================================================
            VIEW 12: 你是谁 · 浏览器指纹与隐私伪装检测 (#/whoami)
            ================================================================ -->
-      <section id="view-whoami" class="page-view" hidden aria-label="浏览器指纹与隐私检测">
+      <section id="view-whoami" class="page-view" hidden aria-label="浏览器指纹与隐私检测" data-i18n-aria="navWhoami">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1540,7 +1540,7 @@ bash traffic_ctrl.sh req</code>
             <div id="whoami-disguise-card" class="whoami-panel">
               <div class="whoami-panel-head">
                 <span class="intel-subtitle" data-i18n="whoamiDisguiseTitle">伪装与隐私评估</span>
-                <div class="home-purity-switcher" role="group" aria-label="评估视角切换">
+                <div class="home-purity-switcher" role="group" aria-label="评估视角切换" data-i18n-aria="ariaWhoamiMode">
                   <button type="button" class="filter-pill is-active" data-whoami-mode="disguise" data-i18n="whoamiModeDisguise">真人可信度</button>
                   <button type="button" class="filter-pill" data-whoami-mode="privacy" data-i18n="whoamiModePrivacy">抗追踪隐私</button>
                 </div>
@@ -1554,7 +1554,7 @@ bash traffic_ctrl.sh req</code>
           <div id="whoami-sim-bar" class="whoami-sim-bar">
             <div class="whoami-sim-head">
               <span class="intel-subtitle" data-i18n="whoamiSimTitle">想装成在哪儿上网？</span>
-              <select id="whoami-sim-select" class="text-input compact-select" aria-label="目标地区模拟">
+              <select id="whoami-sim-select" class="text-input compact-select" aria-label="目标地区模拟" data-i18n-aria="ariaWhoamiSim">
                 <option value="AUTO" data-i18n="whoamiSimIpDefault">IP 所在地 (自动)</option>
                 <option value="US" data-i18n="whoamiSimUs">🇺🇸 美国 (US · America/New_York)</option>
                 <option value="SG" data-i18n="whoamiSimSg">🇸🇬 新加坡 (SG · Asia/Singapore)</option>
@@ -1827,7 +1827,7 @@ bash traffic_ctrl.sh req</code>
       <!-- ================================================================
            VIEW 13: 全球多节点路由追踪 (#/trace) — Globalping MTR + Leaflet
            ================================================================ -->
-      <section id="view-trace" class="page-view" hidden aria-label="全球多节点路由追踪">
+      <section id="view-trace" class="page-view" hidden aria-label="全球多节点路由追踪" data-i18n-aria="navTrace">
         <div class="content-card accent-blue stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1843,7 +1843,7 @@ bash traffic_ctrl.sh req</code>
           </div>
 
           <div class="trace-controls-top">
-            <div class="home-purity-switcher" role="tablist" aria-label="追踪方向">
+            <div class="home-purity-switcher" role="tablist" aria-label="追踪方向" data-i18n-aria="ariaTraceDirection">
               <button type="button" class="filter-pill is-active" data-trace-dir="outbound" data-i18n="traceDirOut">去程 (探针 → 目标)</button>
               <button type="button" class="filter-pill" data-trace-dir="inbound" data-i18n="traceDirIn">回程 (选点 → 我)</button>
             </div>
@@ -1871,7 +1871,7 @@ bash traffic_ctrl.sh req</code>
             <div class="trace-probe-box">
               <span class="trace-box-k" data-i18n="traceProbeLabel">发起探针</span>
               <div class="trace-probe-row">
-                <span id="trace-probe-summary" class="trace-probe-val">🇸🇬 Singapore · AS59253 (推荐)</span>
+                <span id="trace-probe-summary" class="trace-probe-val">Singapore · AS59253</span>
                 <button type="button" id="btn-trace-toggle-probes" class="action-chip-btn" data-i18n="traceSwitchProbe">更换 / 搜探针</button>
               </div>
             </div>
@@ -1931,7 +1931,7 @@ bash traffic_ctrl.sh req</code>
             </div>
           </div>
           <div class="geo-map-wrap">
-            <div id="trace-leaflet-map" class="intel-leaflet-map trace-leaflet-map" role="region" aria-label="路由追踪地图"></div>
+            <div id="trace-leaflet-map" class="intel-leaflet-map trace-leaflet-map" role="region" aria-label="路由追踪地图" data-i18n-aria="ariaTraceMap"></div>
           </div>
         </div>
 
@@ -1980,7 +1980,7 @@ bash traffic_ctrl.sh req</code>
               target="_blank"
               rel="noopener noreferrer"
               data-i18n-title="modalNsHostTip"
-              title="在新标签页打开 NodeSeek 官方图床 (NodeImage)"
+              title="在新标签页打开 NodeSeek 官方图床 (NodeImage)" data-i18n-title="ariaNodeImage"
             >
               <span data-i18n="modalNsHostBtn">打开 NS 图床</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1989,7 +1989,7 @@ bash traffic_ctrl.sh req</code>
                 <line x1="10" y1="14" x2="21" y2="3" />
               </svg>
             </a>
-            <button id="btn-close-modal" class="modal-close-icon-btn" type="button" aria-label="关闭">×</button>
+            <button id="btn-close-modal" class="modal-close-icon-btn" type="button" aria-label="关闭" data-i18n-aria="ariaClose">×</button>
           </div>
         </div>
 
@@ -2002,16 +2002,16 @@ bash traffic_ctrl.sh req</code>
             <span class="modal-privacy-label-text" data-i18n="cardMaskShort">隐私打码分享（IPv4前两段 / IPv6前三段）</span>
           </label>
 
-          <div class="modal-zoom-controls" aria-label="图片缩放控制">
-            <button id="btn-zoom-out" class="zoom-step-btn" type="button" title="缩小 (−25%)" aria-label="缩小">−</button>
-            <button id="btn-zoom-reset" class="zoom-pct-btn num" type="button" title="重置为 100%">100%</button>
-            <button id="btn-zoom-in" class="zoom-step-btn" type="button" title="放大 (+25%)" aria-label="放大">+</button>
+          <div class="modal-zoom-controls" aria-label="图片缩放控制" data-i18n-aria="ariaZoomControls">
+            <button id="btn-zoom-out" class="zoom-step-btn" type="button" title="缩小 (−25%)" data-i18n-title="ariaZoomOut" aria-label="缩小" data-i18n-aria="ariaZoomOut">−</button>
+            <button id="btn-zoom-reset" class="zoom-pct-btn num" type="button" title="重置为 100%" data-i18n-title="ariaZoomReset">100%</button>
+            <button id="btn-zoom-in" class="zoom-step-btn" type="button" title="放大 (+25%)" data-i18n-title="ariaZoomIn" aria-label="放大" data-i18n-aria="ariaZoomIn">+</button>
             <button id="btn-zoom-actual" class="zoom-fit-btn" type="button" data-i18n="btnZoomClear">放大看清</button>
           </div>
         </div>
 
         <div id="modal-preview-stage" class="modal-preview-stage">
-          <img id="modal-card-img" class="modal-img-zoomable" alt="IP 质量体检卡片图预览" draggable="false" />
+          <img id="modal-card-img" class="modal-img-zoomable" alt="IP 质量体检卡片图预览" data-i18n-alt="ariaCardPreview" draggable="false" />
         </div>
         <div class="modal-zoom-hint" data-i18n="modalZoomHint">支持滚轮缩放 · 放大后可拖拽查看细节 · 双击切换放大 · 右上角「打开 NS 图床」可直接 Ctrl+V 粘贴</div>
 
@@ -2038,6 +2038,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=b58b32d1c7"></script>
+    <script type="module" src="/js/main.js?v=b9c8154bbe"></script>
 </body>
 </html>
