@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=9d65340a0a";
+import { inferCountryCode } from "./i18n.js?v=24151856a9";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=9d65340a0a";
+} from "./utils.js?v=24151856a9";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -362,9 +362,13 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 	const computeSummary = () => {
 		const domesticItem =
 			resultsMap.get("ipip") || resultsMap.get("tencent") || null;
+		// cf-trace 按实际 IP 版本兜底：ip.sb 等单源被代理规则挡住时右卡不空白
+		const cfItem = resultsMap.get("cf-trace") || null;
+		const cfV4Item = cfItem?.ip && !cfItem.ip.includes(":") ? cfItem : null;
+		const cfV6Item = cfItem?.ip?.includes(":") ? cfItem : null;
 		const overseasV4Item =
-			resultsMap.get("ipsb-v4") || resultsMap.get("ident-v4") || resultsMap.get("ipinfo") || null;
-		const overseasV6Item = resultsMap.get("ipsb-v6") || resultsMap.get("ident-v6") || null;
+			resultsMap.get("ipsb-v4") || resultsMap.get("ident-v4") || resultsMap.get("ipinfo") || cfV4Item || null;
+		const overseasV6Item = resultsMap.get("ipsb-v6") || resultsMap.get("ident-v6") || cfV6Item || null;
 		const domesticV6Item = resultsMap.get("mir6")?.ip?.includes(":") ? resultsMap.get("mir6") : null;
 
 		const domesticIp = domesticItem?.ip || "";

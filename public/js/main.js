@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=9d65340a0a";
+} from "./ai-cf.js?v=24151856a9";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=9d65340a0a";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=9d65340a0a";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=9d65340a0a";
-import { runDnsChecks } from "./dns.js?v=9d65340a0a";
+} from "./card-export.js?v=24151856a9";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=24151856a9";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=24151856a9";
+import { runDnsChecks } from "./dns.js?v=24151856a9";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=9d65340a0a";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=9d65340a0a";
+} from "./i18n.js?v=24151856a9";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=24151856a9";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=9d65340a0a";
-import { renderSiteIcon } from "./site-icons.js?v=9d65340a0a";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=9d65340a0a";
+} from "./probe.js?v=24151856a9";
+import { renderSiteIcon } from "./site-icons.js?v=24151856a9";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=24151856a9";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	showToast,
-} from "./utils.js?v=9d65340a0a";
-import { runWebRtcCheck } from "./webrtc.js?v=9d65340a0a";
+} from "./utils.js?v=24151856a9";
+import { runWebRtcCheck } from "./webrtc.js?v=24151856a9";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -76,29 +76,29 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=9d65340a0a";
+} from "./trace.js?v=24151856a9";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=9d65340a0a";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=9d65340a0a";
+} from "./real-address.js?v=24151856a9";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=24151856a9";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=9d65340a0a").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=24151856a9").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=9d65340a0a").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=24151856a9").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=9d65340a0a").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=24151856a9").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -1322,21 +1322,48 @@ function renderSummaryCards() {
 
 	const s = state.summary;
 	s.routingLabel = getRoutingLabel(s.routingMode);
-	const bestV6 = s.overseasV6 || s.domesticV6;
-	const bestV6Geo = s.overseasV6 ? s.overseasV6Geo : s.domesticV6Geo;
-	const bestV6Code = s.overseasV6 ? s.overseasV6Code : s.domesticV6Code;
-	const bestV6IsDomestic = !s.overseasV6 && Boolean(s.domesticV6);
 
+	// 右卡兜底：海外探针全失败时，用本站边缘 /api/me 或分流表已检出的非 CN 出口填充，不空白
+	const edge = state.edgeProfile && !state.edgeProfile.failed ? state.edgeProfile : null;
+	const splitOk = Array.from(state.splitResults.values()).filter((r) => r?.ok && r.ip);
+	const splitV4 = splitOk.find((r) => !r.ip.includes(":") && (state.splitGeoMap[r.ip]?.countryCode || r.loc) !== "CN");
+	const splitV6 = splitOk.find((r) => r.ip.includes(":"));
+	const edgeV4 = edge?.ip && !edge.ip.includes(":") && edge.countryCode !== "CN" ? edge : null;
+	const edgeV6 = edge?.ip?.includes(":") ? edge : null;
+	const cardV4 = s.overseasV4 || edgeV4?.ip || splitV4?.ip || "";
+	const cardV4Geo =
+		s.overseasV4Geo ||
+		(edgeV4 ? [edgeV4.location, edgeV4.asn].filter(Boolean).join(" · ") : "") ||
+		(splitV4 ? state.splitGeoMap[splitV4.ip]?.location || splitV4.loc || "" : "");
+	const cardV4Code =
+		s.overseasV4Code || edgeV4?.countryCode || state.splitGeoMap[splitV4?.ip]?.countryCode || splitV4?.loc || "";
+
+	const bestV6 = s.overseasV6 || s.domesticV6 || edgeV6?.ip || splitV6?.ip || "";
+	const bestV6Geo = s.overseasV6
+		? s.overseasV6Geo
+		: s.domesticV6
+			? s.domesticV6Geo
+			: edgeV6
+				? [edgeV6.location, edgeV6.asn].filter(Boolean).join(" · ")
+				: splitV6
+					? state.splitGeoMap[splitV6.ip]?.location || splitV6.loc || ""
+					: "";
+	const bestV6Code = s.overseasV6
+		? s.overseasV6Code
+		: s.domesticV6
+			? s.domesticV6Code
+			: edgeV6?.countryCode || state.splitGeoMap[splitV6?.ip]?.countryCode || splitV6?.loc || "";
+	const bestV6IsDomestic = !s.overseasV6 && (Boolean(s.domesticV6) || bestV6Code === "CN");
 
 	if (overIpEl) {
 		overIpEl.classList.remove("is-loading-pulse");
-		overIpEl.textContent = s.overseasV4 ? fmtIpPrivacy(s.overseasV4) : t("notDetected");
+		overIpEl.textContent = cardV4 ? fmtIpPrivacy(cardV4) : t("notDetected");
 	}
 	if (overGeoEl) {
 		const hideAll = state.privacy.hideAllGeo;
-		const geoText = [s.overseasV4Geo, s.overseasV4Extra].filter(Boolean).join(" · ") || t("waitOver");
-		overGeoEl.innerHTML = s.overseasV4Geo
-			? renderRegionHtml(s.overseasV4Code, hideAll ? maskLocation(geoText, false) : geoText, hideAll)
+		const geoText = [cardV4Geo, s.overseasV4 ? s.overseasV4Extra : ""].filter(Boolean).join(" · ") || t("waitOver");
+		overGeoEl.innerHTML = cardV4Geo
+			? renderRegionHtml(cardV4Code, hideAll ? maskLocation(geoText, false) : geoText, hideAll)
 			: escapeHtml(geoText);
 	}
 
@@ -5636,8 +5663,8 @@ async function runCoreHomeDiagnostics(full = false) {
 				triggerHomePurityAutoFetch();
 				scheduleWhoamiExitRefresh();
 			},
-			// 首屏自动跑本站边缘 + 海外 v4/v6 两卡 + 20 站分流表；国内/多源探针点击刷新后跑
-			full ? {} : { sourceIds: ["ipsb-v4", "ipsb-v6"] },
+			// 首屏自动跑本站边缘 + 海外多源（右卡需冗余，单源 ip.sb 被挡就空白）+ 20 站分流表；国内探针点击刷新后跑
+			full ? {} : { sourceIds: ["cf-trace", "ipsb-v4", "ident-v4", "ipinfo", "ipsb-v6", "ident-v6"] },
 		),
 		runSplitChecks(true),
 	]);

@@ -5,8 +5,8 @@
  * 并去重汇总后通过同源 /api/geoip-batch 一次补全归属地与 ASN。
  */
 
-import { getLang, inferCountryCode } from "./i18n.js?v=9d65340a0a";
-import { fetchWithTimeout } from "./utils.js?v=9d65340a0a";
+import { getLang, inferCountryCode } from "./i18n.js?v=24151856a9";
+import { fetchWithTimeout } from "./utils.js?v=24151856a9";
 
 export const SPLIT_GROUPS = [
 	{ id: "all", labelZh: "全部站点", labelEn: "All" },
@@ -66,6 +66,8 @@ async function probeSingleTraceSite(site, signal) {
 	let lastErr = null;
 
 	for (const host of candidates) {
+		// 代理冷启动首连常超 4 秒：单站超时放宽到 6 秒，超时/网络失败重试一次（HTTP 受限不重试）
+		for (let attempt = 0; attempt < 2; attempt += 1) {
 		if (signal?.aborted) {
 			throw new DOMException("Aborted", "AbortError");
 		}
@@ -76,11 +78,11 @@ async function probeSingleTraceSite(site, signal) {
 			const res = await fetchWithTimeout(
 				`https://${host}/cdn-cgi/trace`,
 				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
-				4200,
+				6000,
 			);
 			if (!res.ok) {
 				lastStatus = res.status;
-				continue;
+				break;
 			}
 			const parsed = parseTraceText(await res.text());
 			if (!parsed.ip) {
@@ -101,8 +103,11 @@ async function probeSingleTraceSite(site, signal) {
 				rtt: Math.round(performance.now() - start),
 			};
 		} catch (err) {
-			if (signal?.aborted || err?.name === "AbortError") throw err;
+			// fetchWithTimeout 超时也抛 AbortError，只有外部 signal 中止才算真中止；
+			// 误判会让超时站连重试和 fallback 域名都不试，直接记超时。
+			if (signal?.aborted) throw err;
 			lastErr = err;
+		}
 		}
 	}
 
