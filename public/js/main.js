@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=24151856a9";
+} from "./ai-cf.js?v=82220e6a1b";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=24151856a9";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=24151856a9";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=24151856a9";
-import { runDnsChecks } from "./dns.js?v=24151856a9";
+} from "./card-export.js?v=82220e6a1b";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=82220e6a1b";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=82220e6a1b";
+import { runDnsChecks } from "./dns.js?v=82220e6a1b";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=24151856a9";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=24151856a9";
+} from "./i18n.js?v=82220e6a1b";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=82220e6a1b";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=24151856a9";
-import { renderSiteIcon } from "./site-icons.js?v=24151856a9";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=24151856a9";
+} from "./probe.js?v=82220e6a1b";
+import { renderSiteIcon } from "./site-icons.js?v=82220e6a1b";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=82220e6a1b";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	showToast,
-} from "./utils.js?v=24151856a9";
-import { runWebRtcCheck } from "./webrtc.js?v=24151856a9";
+} from "./utils.js?v=82220e6a1b";
+import { runWebRtcCheck } from "./webrtc.js?v=82220e6a1b";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -76,29 +76,29 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=24151856a9";
+} from "./trace.js?v=82220e6a1b";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=24151856a9";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=24151856a9";
+} from "./real-address.js?v=82220e6a1b";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=82220e6a1b";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=24151856a9").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=82220e6a1b").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=24151856a9").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=82220e6a1b").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=24151856a9").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=82220e6a1b").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -551,6 +551,7 @@ function onEnterRoute(route, param) {
 	}
 
 	if (route === "/ai") {
+		ensureDomesticProbed();
 		if (param === "claude" || param === "gpt" || param === "gemini") {
 			state.aiMode = param;
 		}
@@ -3003,8 +3004,15 @@ async function runAiSection(force = false) {
 }
 
 function getAiModeTrace() {
-	const v6Ip = state.summary.overseasV6 || state.summary.domesticV6 || "";
-	const v6Code = String(state.summary.overseasV6Code || state.summary.domesticV6Code || "").toUpperCase();
+	// v6 兜底本站边缘与分流表：海外 v6 探针失败不等于没开 IPv6
+	const edgeV6 = state.edgeProfile?.ip?.includes(":") ? state.edgeProfile : null;
+	const splitV6 = Array.from(state.splitResults.values()).find((r) => r?.ok && r.ip?.includes(":"));
+	const v6Ip = state.summary.overseasV6 || state.summary.domesticV6 || edgeV6?.ip || splitV6?.ip || "";
+	const v6Code = String(
+		state.summary.overseasV6Code || state.summary.domesticV6Code || edgeV6?.countryCode || splitV6?.loc || "",
+	).toUpperCase();
+	const v6Geo =
+		state.summary.overseasV6Geo || state.summary.domesticV6Geo || edgeV6?.location || splitV6?.loc || "";
 	const resolveDualStackRisk = (overCode) => {
 		if (!v6Ip) return "v4-only";
 		if ((state.summary.domesticV6 && !state.summary.overseasV6) || v6Code === "CN") return "cn-v6";
@@ -3026,7 +3034,7 @@ function getAiModeTrace() {
 			ip: overIp,
 			v6Ip,
 			v6Code,
-			v6Geo: state.summary.overseasV6Geo || state.summary.domesticV6Geo || "",
+			v6Geo,
 			dualStackRisk: resolveDualStackRisk(overCode),
 		};
 	}
@@ -3040,13 +3048,13 @@ function getAiModeTrace() {
 		];
 		const hit = candidates.find((x) => x?.ok && x.ip);
 		const overCode = String(hit?.loc || state.summary.overseasV4Code || state.edgeProfile?.countryCode || "").toUpperCase();
-		return { service: "gpt", primary, hit, ip: hit?.ip || "", dualStackRisk: resolveDualStackRisk(overCode) };
+		return { service: "gpt", primary, hit, ip: hit?.ip || "", v6Ip, v6Code, v6Geo, dualStackRisk: resolveDualStackRisk(overCode) };
 	}
 	const primary = state.splitResults.get("claude");
 	const candidates = [primary, state.splitResults.get("anthropic")];
 	const hit = candidates.find((x) => x?.ok && x.ip);
 	const overCode = String(hit?.loc || state.summary.overseasV4Code || state.edgeProfile?.countryCode || "").toUpperCase();
-	return { service: "claude", primary, hit, ip: hit?.ip || "", dualStackRisk: resolveDualStackRisk(overCode) };
+	return { service: "claude", primary, hit, ip: hit?.ip || "", v6Ip, v6Code, v6Geo, dualStackRisk: resolveDualStackRisk(overCode) };
 }
 
 function getAiSplitPeers(service) {
@@ -5457,7 +5465,14 @@ function ensureDomesticProbed() {
 					: "global";
 		}
 		renderSummaryCards();
-	}, { sourceIds: ["ipip", "tencent", "cf-cn"], skipEdge: true });
+		if (state.aiStarted) {
+			renderAiDedicatedSummary();
+			renderAiConsistency();
+		}
+	}, { sourceIds: ["ipip", "tencent", "cf-cn"], skipEdge: true }).then(() => {
+		// 全失败时允许下次进页重试，别永久卡在未检测
+		if (!state.summary.domesticIp) domesticProbeStarted = false;
+	});
 }
 
 // 多源探针未跑时，用分流表国内对照站 vs 海外站的同族 IP 判定徽标

@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=24151856a9";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=24151856a9";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=24151856a9";
+import { getLang, t } from "./i18n.js?v=82220e6a1b";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=82220e6a1b";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=82220e6a1b";
 
 const CITY_ZH = {
   Chengdu: "成都",

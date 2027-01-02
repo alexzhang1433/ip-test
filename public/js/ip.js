@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=24151856a9";
+import { inferCountryCode } from "./i18n.js?v=82220e6a1b";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=24151856a9";
+} from "./utils.js?v=82220e6a1b";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -361,7 +361,7 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 
 	const computeSummary = () => {
 		const domesticItem =
-			resultsMap.get("ipip") || resultsMap.get("tencent") || null;
+			resultsMap.get("ipip") || resultsMap.get("tencent") || resultsMap.get("cf-cn") || null;
 		// cf-trace 按实际 IP 版本兜底：ip.sb 等单源被代理规则挡住时右卡不空白
 		const cfItem = resultsMap.get("cf-trace") || null;
 		const cfV4Item = cfItem?.ip && !cfItem.ip.includes(":") ? cfItem : null;
