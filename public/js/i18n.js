@@ -730,7 +730,7 @@ export const DICT = {
 		blockBgpOpening: "Opening bgp.ping.pe …",
 		bridgePurityLabel: "Egress Purity Preview",
 		bridgeGoIp: "Open IP Audit Report →",
-		bridgeGoLink: "Open 60-Site Speedtest →",
+		bridgeGoLink: "Open 35-Site Speedtest →",
 		bridgeGoAi: "AI Trust Score →",
 		backToMyIp: "← Back to My IP",
 		jumpQuick6: "Top 6 Quick Preview",
@@ -936,7 +936,7 @@ export const DICT = {
 		aiFaqA5: "Antigravity requires uninterrupted routing to antigravity.google, cloudcode-pa.googleapis.com, and Google OAuth, not just gemini.google.com. Check all 3 probe layers above and verify TUN/system proxy captures all Google traffic without domestic IPv6 bypass.",
 		btnClearHistory: "Clear History",
 
-		secProbeTitle: "Global 60-Site Connectivity (10-Dot Sparkline)",
+		secProbeTitle: "Global 35-Site Connectivity (10-Dot Sparkline)",
 		probeSub: "Multi-round median RTT across China (12), Japan (8), US (24) and Global/Dev (16)",
 		metricDomAvg: "China Avg",
 		metricApacAvg: "Japan Avg",

@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=f26c434247";
+} from "./ai-cf.js?v=1a2c7459b4";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=f26c434247";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=f26c434247";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=f26c434247";
-import { runDnsChecks } from "./dns.js?v=f26c434247";
+} from "./card-export.js?v=1a2c7459b4";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=1a2c7459b4";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=1a2c7459b4";
+import { runDnsChecks } from "./dns.js?v=1a2c7459b4";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=f26c434247";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=f26c434247";
+} from "./i18n.js?v=1a2c7459b4";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=1a2c7459b4";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=f26c434247";
-import { renderSiteIcon } from "./site-icons.js?v=f26c434247";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=f26c434247";
+} from "./probe.js?v=1a2c7459b4";
+import { renderSiteIcon } from "./site-icons.js?v=1a2c7459b4";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=1a2c7459b4";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=f26c434247";
+} from "./utils.js?v=1a2c7459b4";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=f26c434247";
-import { runWebRtcCheck } from "./webrtc.js?v=f26c434247";
+} from "./blockcheck.js?v=1a2c7459b4";
+import { runWebRtcCheck } from "./webrtc.js?v=1a2c7459b4";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=f26c434247";
+} from "./whoami.js?v=1a2c7459b4";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,19 +96,19 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=f26c434247";
+} from "./trace.js?v=1a2c7459b4";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=f26c434247";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=f26c434247";
+} from "./real-address.js?v=1a2c7459b4";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=1a2c7459b4";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=f26c434247").then((m) => (socks5Mod = m)));
-const initSocks5Ref = (param) => loadSocks5().then((m) => m.initSocks5Ref(param)).catch(() => {});
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=1a2c7459b4").then((m) => (socks5Mod = m)));
+const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
@@ -6056,7 +6056,7 @@ function bindStaticClickHandlers() {
 	document.getElementById("btn-whoami-copy")?.addEventListener("click", () => {
 		if (!state.whoamiReport) return;
 		const stats = evaluateDisguiseScore(state.whoamiReport.checks, state.whoamiMode);
-		copyToClipboard(buildWhoamiTextReport(state.whoamiReport, stats), "Whoami Report");
+		copyToClipboard(buildWhoamiTextReport(state.whoamiReport, stats, getLang() === "en"), "Whoami Report");
 	});
 	document.getElementById("btn-whoami-json")?.addEventListener("click", () => {
 		if (!state.whoamiReport) return;
@@ -6710,12 +6710,12 @@ function renderWhoamiView() {
 								return `
 									<div class="whoami-item-row">
 										<div class="whoami-item-left">
-											<span class="whoami-item-name">${escapeHtml(it.name)}</span>
-											<span class="status-chip ${rarityCls}">${escapeHtml(it.rarity)}</span>
+											<span class="whoami-item-name">${escapeHtml(isEn ? it.nameEn || it.name : it.name)}</span>
+											<span class="status-chip ${rarityCls}">${escapeHtml(isEn ? it.rarityEn || it.rarity : it.rarity)}</span>
 										</div>
 										<div class="whoami-item-mid">
-											<div class="whoami-item-val mono">${it.prefixHtml || ""}${escapeHtml(String(it.val || "-"))}</div>
-											${it.sub ? `<div class="card-subtitle">${escapeHtml(it.sub)}</div>` : ""}
+											<div class="whoami-item-val mono">${it.prefixHtml || ""}${escapeHtml(String((isEn ? it.valEn || it.val : it.val) || "-"))}</div>
+											${(isEn ? it.subEn || it.sub : it.sub) ? `<div class="card-subtitle">${escapeHtml(isEn ? it.subEn || it.sub : it.sub)}</div>` : ""}
 										</div>
 										<span class="whoami-src-pill mono">${escapeHtml(it.src)}</span>
 									</div>
