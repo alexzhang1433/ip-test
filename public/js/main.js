@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=963737c6e7";
+} from "./ai-cf.js?v=9d65340a0a";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=963737c6e7";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=963737c6e7";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=963737c6e7";
-import { runDnsChecks } from "./dns.js?v=963737c6e7";
+} from "./card-export.js?v=9d65340a0a";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=9d65340a0a";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=9d65340a0a";
+import { runDnsChecks } from "./dns.js?v=9d65340a0a";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=963737c6e7";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=963737c6e7";
+} from "./i18n.js?v=9d65340a0a";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=9d65340a0a";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,42 +52,22 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=963737c6e7";
-import { renderSiteIcon } from "./site-icons.js?v=963737c6e7";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=963737c6e7";
+} from "./probe.js?v=9d65340a0a";
+import { renderSiteIcon } from "./site-icons.js?v=9d65340a0a";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=9d65340a0a";
 import {
 	copyToClipboard,
 	escapeHtml,
 	fetchWithTimeout,
 	getPurityScoreStyle,
 	maskIpAddress,
-	maskLocation,
-	showToast,
-} from "./utils.js?v=963737c6e7";
-import {
-	applyBlockcheckRouteParams,
-	getLastBlockcheck,
-	initBlockcheckSection,
-	prefillBlockcheckTarget,
-	rerenderBlockcheck,
-	runBlockcheckCurrent,
-	stopBlockcheckBackground,
-} from "./blockcheck.js?v=963737c6e7";
-import { runWebRtcCheck } from "./webrtc.js?v=963737c6e7";
-import {
-	buildOpenRtbPreview,
-	buildPersonaBadges,
-	buildWhoamiStory,
-	buildWhoamiTextReport,
-	collectWhoamiReport,
 	enrichGeoWithClientRgeo,
-	evaluateDisguiseScore,
-	evaluateTargetSimulation,
-	formatHashDot,
+	maskLocation,
 	renderCountryFlagSvg,
 	renderOsIconSvg,
-	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=963737c6e7";
+	showToast,
+} from "./utils.js?v=9d65340a0a";
+import { runWebRtcCheck } from "./webrtc.js?v=9d65340a0a";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,20 +76,39 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=963737c6e7";
+} from "./trace.js?v=9d65340a0a";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=963737c6e7";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=963737c6e7";
+} from "./real-address.js?v=9d65340a0a";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=9d65340a0a";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=963737c6e7").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=9d65340a0a").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
+// blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
+let blockcheckMod = null;
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=9d65340a0a").then((mod) => (blockcheckMod = mod)));
+const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
+const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
+const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
+const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
+let whoamiMod = null;
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=9d65340a0a").then((mod) => (whoamiMod = mod)));
+const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
+const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
+// 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
+const evaluateDisguiseScore = (...a) => whoamiMod.evaluateDisguiseScore(...a);
+const evaluateTargetSimulation = (...a) => whoamiMod.evaluateTargetSimulation(...a);
+const buildPersonaBadges = (...a) => whoamiMod.buildPersonaBadges(...a);
+const buildWhoamiStory = (...a) => whoamiMod.buildWhoamiStory(...a);
+const buildWhoamiTextReport = (...a) => whoamiMod.buildWhoamiTextReport(...a);
+const buildOpenRtbPreview = (...a) => whoamiMod.buildOpenRtbPreview(...a);
+const formatHashDot = (...a) => whoamiMod.formatHashDot(...a);
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -538,13 +537,16 @@ function onEnterRoute(route, param) {
 	}
 
 	if (route === "/gfw") {
-		initBlockcheckSection();
 		const query = state.routeQuery || {};
-		if (query.target) {
-			applyBlockcheckRouteParams(query);
-		} else {
-			prefillBlockcheckTarget(getBestPublicIp());
-		}
+		loadBlockcheck().then((mod) => {
+			if (state.currentRoute !== "/gfw") return;
+			mod.initBlockcheckSection();
+			if (query.target) {
+				mod.applyBlockcheckRouteParams(query);
+			} else {
+				mod.prefillBlockcheckTarget(getBestPublicIp());
+			}
+		}).catch(() => {});
 		return;
 	}
 
@@ -7128,6 +7130,13 @@ function setGeoComboValue(level, value, label) {
 		const c = document.getElementById("ra-city-search");
 		if (s) { s.dataset.value = ""; s.value = ""; s.disabled = !value; }
 		if (c) { c.dataset.value = ""; c.value = ""; c.disabled = !value; }
+		if (value && !state.geoLocations?.[value]?.s) {
+			if (s) s.disabled = true;
+			loadGeoCountryShard(value).then(() => {
+				const cur = document.getElementById("ra-country-search")?.dataset.value || "";
+				if (cur === value && s) s.disabled = false;
+			});
+		}
 	} else if (level === "state") {
 		const c = document.getElementById("ra-city-search");
 		if (c) { c.dataset.value = ""; c.value = ""; c.disabled = !value; }
@@ -7143,13 +7152,26 @@ function updateGeoComboConfirm() {
 	okBtn.disabled = !cc || !city;
 }
 
+// 地理数据按国家分片：先只下国家索引（<1KB），选国家后再下该国分片
 async function loadGeoLocations() {
 	if (state.geoLocations) return;
 	try {
-		const res = await fetch("/data/geo-locations.json", { cache: "force-cache" });
+		const res = await fetch("/data/geo/index.json", { cache: "force-cache" });
 		if (!res.ok) throw new Error("HTTP " + res.status);
-		state.geoLocations = await res.json();
+		const index = await res.json();
+		state.geoLocations = Object.fromEntries(Object.entries(index).map(([cc, n]) => [cc, { n }]));
 		updateGeoComboConfirm();
+	} catch (e) {
+		showToast("地理选项加载失败：" + String((e && e.message) || e));
+	}
+}
+
+async function loadGeoCountryShard(cc) {
+	if (!cc || state.geoLocations?.[cc]?.s) return;
+	try {
+		const res = await fetch(`/data/geo/${encodeURIComponent(cc)}.json`, { cache: "force-cache" });
+		if (!res.ok) throw new Error("HTTP " + res.status);
+		state.geoLocations[cc] = await res.json();
 	} catch (e) {
 		showToast("地理选项加载失败：" + String((e && e.message) || e));
 	}
