@@ -308,7 +308,7 @@ export const DICT = {
 		colGeo: "归属地与运营商",
 		secHomePurity: "当前出口 IP 纯净度报告",
 		homePuritySub: "聚焦 IP 本身纯净度：多库类型投票、客观欺诈/滥用分、外部黑名单与多源位置对照；支持输入任意 IP / 域名手动体检",
-		homePurityOver: "用我的海外出口体检",
+		homePurityOver: "用我的海外出口IP体检",
 		btnHomePurityDetail: "完整 NQ 体检 ›",
 
 		// IP 评分 (#/ip)
@@ -869,7 +869,7 @@ export const DICT = {
 		colGeo: "Geolocation & ISP",
 		secHomePurity: "Active Exit IP Purity Report",
 		homePuritySub: "Focuses on raw IP purity: multi-DB IP types, fraud/abuse scores, 16 blacklists & geo anti-drift; query any IP or domain anytime",
-		homePurityOver: "Check my overseas exit",
+		homePurityOver: "Check my overseas exit IP",
 		btnHomePurityDetail: "Full NQ Report ›",
 
 		secLookupTitle: "IP Purity Score & Multi-DB Intelligence",

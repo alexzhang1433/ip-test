@@ -1,7 +1,7 @@
 // VIEW 14：真实地址生成器（按 GuooGaii/ip-geoaddress-generator 开源流程自行实现）
 // 后端 /api/real-address 直接聚合 randomuser.me + GeoIP/ipapi.co + Nominatim + mail.tm
 
-import { escapeHtml } from "./utils.js?v=3903264488";
+import { escapeHtml } from "./utils.js?v=5196fd0537";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [

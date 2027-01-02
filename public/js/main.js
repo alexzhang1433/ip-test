@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=3903264488";
+} from "./ai-cf.js?v=5196fd0537";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=3903264488";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=3903264488";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=3903264488";
-import { runDnsChecks } from "./dns.js?v=3903264488";
+} from "./card-export.js?v=5196fd0537";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=5196fd0537";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=5196fd0537";
+import { runDnsChecks } from "./dns.js?v=5196fd0537";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=3903264488";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=3903264488";
+} from "./i18n.js?v=5196fd0537";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=5196fd0537";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=3903264488";
-import { renderSiteIcon } from "./site-icons.js?v=3903264488";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=3903264488";
+} from "./probe.js?v=5196fd0537";
+import { renderSiteIcon } from "./site-icons.js?v=5196fd0537";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=5196fd0537";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=3903264488";
+} from "./utils.js?v=5196fd0537";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=3903264488";
-import { runWebRtcCheck } from "./webrtc.js?v=3903264488";
+} from "./blockcheck.js?v=5196fd0537";
+import { runWebRtcCheck } from "./webrtc.js?v=5196fd0537";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=3903264488";
+} from "./whoami.js?v=5196fd0537";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,18 +96,18 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=3903264488";
+} from "./trace.js?v=5196fd0537";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=3903264488";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=3903264488";
+} from "./real-address.js?v=5196fd0537";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=5196fd0537";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=3903264488").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=5196fd0537").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 
