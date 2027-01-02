@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=b9c8154bbe";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=49afc406f4";
 import {
 	enrichGeoWithClientRgeo,
 	localizeGeoPart,
@@ -10,7 +10,7 @@ import {
 	relocalizeGeoObject,
 	renderCountryFlagSvg,
 	renderOsIconSvg,
-} from "./utils.js?v=b9c8154bbe";
+} from "./utils.js?v=49afc406f4";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [
@@ -1078,7 +1078,7 @@ export async function collectWhoamiReport(appState) {
 			const cams = devs.filter((d) => d.kind === "videoinput").length;
 			const mics = devs.filter((d) => d.kind === "audioinput").length;
 			const spks = devs.filter((d) => d.kind === "audiooutput").length;
-			devicesSummary = `Cam ${cams} · Mic ${mics} · AudioOut ${spks}`;
+			devicesSummary = `Cam ${cams} · Mic ${mics} · Audio Out ${spks}`;
 		}
 	} catch {
 		devicesSummary = "-";
@@ -1126,7 +1126,7 @@ export async function collectWhoamiReport(appState) {
 	const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches || false;
 	const p3Color = window.matchMedia?.("(color-gamut: p3)")?.matches ? "Display-P3" : "sRGB";
 	const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-	const netConnText = conn ? `${conn.effectiveType || "-"} / RTT ${conn.rtt ?? "-"}ms / ${conn.downlink ?? "-"}Mbps` : "-";
+	const netConnText = conn ? `${conn.effectiveType || "-"} / RTT ${conn.rtt ?? "-"} ms / ${conn.downlink ?? "-"} Mbps` : "-";
 
 	// 跨模块网络联动数据
 	const edge = appState.edgeProfile || {};
@@ -1195,7 +1195,7 @@ export async function collectWhoamiReport(appState) {
 				: dnsDomesticOnly
 					? `Domestic DNS only (${dnsItems[0]?.ip || "-"}); global probes timed out`
 					: overDnsItems.length > 0
-						? `${overDnsItems.length} global DNS probe(s) clean (e.g. ${firstOverDns.ip}${dnsIspClean})`
+						? `${overDnsItems.length} global DNS probe${overDnsItems.length === 1 ? "" : "s"} clean (e.g. ${firstOverDns.ip}${dnsIspClean})`
 						: "Preparing recursive DNS check...";
 
 	const rtc = appState.webrtc || null;
@@ -1447,7 +1447,7 @@ export async function collectWhoamiReport(appState) {
 			nameZh: "连接端直连核验 (双层 RTT 剪刀差)",
 			nameEn: "Connection Relay (RTT Gap)",
 			failTitleZh: `替你开连接的是中转 / 代理机器，不是你的 ${uaMeta.os}`,
-			failTitleEn: `A proxy/relay opened this connection, not your ${uaMeta.os}`,
+			failTitleEn: `A proxy / relay opened this connection, not your ${uaMeta.os}`,
 			ok: connProbe.status !== "proxy_suspected",
 			pending: connProbe.status === "unavailable",
 			inDisguise: true,
@@ -1505,7 +1505,7 @@ export async function collectWhoamiReport(appState) {
 			disguisePenalty: 12,
 			privacyPenalty: 10,
 			detailZh: proxyHeaderPresent ? `请求头含 ${hdrs.via ? "Via" : "Forwarded"}` : "未携带 Via / Forwarded 等透明代理头",
-			detailEn: proxyHeaderPresent ? "Via/Forwarded header present" : "Clean request headers",
+			detailEn: proxyHeaderPresent ? "Via / Forwarded header present" : "Clean request headers",
 			fixZh: "避免使用透明 HTTP 代理，改用加密隧道代理",
 			fixEn: "Avoid transparent HTTP proxies adding Via headers",
 		},
@@ -1533,7 +1533,7 @@ export async function collectWhoamiReport(appState) {
 					? `Non-DC broadcast (${exitRegisteredCountry || "-"} -> ${exitCountry || "-"})`
 					: `IP type: ${exitIpType || "non-DC / pending"}`,
 			fixZh: "高风控业务建议使用住宅/原生移动家宽节点",
-			fixEn: "Use clean residential/ISP node for strict sites",
+			fixEn: "Use clean residential / ISP node for strict sites",
 		},
 		{
 			id: "ua_consistency",
@@ -1574,7 +1574,7 @@ export async function collectWhoamiReport(appState) {
 			nameZh: "无虚拟化 / 指纹环境异常",
 			nameEn: "Clean Hardware / No VM Clues",
 			failTitleZh: "检出虚拟化或异常硬件指纹组合",
-			failTitleEn: "Virtual/software renderer or VM hints detected",
+			failTitleEn: "Virtual / software renderer or VM hints detected",
 			ok: !fpBrowserFlag,
 			inDisguise: true,
 			inPrivacy: false,
@@ -1582,7 +1582,7 @@ export async function collectWhoamiReport(appState) {
 			disguisePenalty: 10,
 			privacyPenalty: 0,
 			detailZh: fpBrowserFlag ? `硬件驱动表现异常 (${gpuShort})` : `硬件组合自然 (${gpuShort})`,
-			detailEn: fpBrowserFlag ? `Software/VM renderer (${gpuShortEn})` : `Hardware profile normal (${gpuShortEn})`,
+			detailEn: fpBrowserFlag ? `Software / VM renderer (${gpuShortEn})` : `Hardware profile normal (${gpuShortEn})`,
 			fixZh: "启用真实硬件加速渲染，避免露馅的 SwiftShader / 异常低配虚拟环境",
 			fixEn: "Enable hardware WebGL acceleration on normal profiles",
 		},
@@ -1867,7 +1867,7 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "三、语言、时区与地区特征",
 			titleEn: "3. Locale & Timezone",
 			items: [
-				{ name: "系统时区 (Intl)", nameEn: "System Timezone (Intl)", rarity: "常见", val: tz, sub: `UTC 偏移 ${-new Date().getTimezoneOffset() / 60} 小时`, subEn: `UTC offset ${-new Date().getTimezoneOffset() / 60}h`, src: "Intl.DateTimeFormat" },
+				{ name: "系统时区 (Intl)", nameEn: "System Timezone (Intl)", rarity: "常见", val: tz, sub: `UTC 偏移 ${-new Date().getTimezoneOffset() / 60} 小时`, subEn: `UTC offset ${-new Date().getTimezoneOffset() / 60} h`, src: "Intl.DateTimeFormat" },
 				{ name: "浏览器语言列表", nameEn: "Browser Languages", rarity: "常见", val: languages.join(", "), sub: `区域: ${intlOpts.locale || "-"}`, subEn: `Locale: ${intlOpts.locale || "-"}`, src: "navigator.languages" },
 				{ name: "时钟制式与历法", nameEn: "Hour Cycle & Calendar", rarity: "常见", val: `${hourCycle} · ${intlOpts.calendar || "gregory"}`, sub: intlOpts.numberingSystem || "latn", src: "Intl.resolvedOptions" },
 				{ name: "朗读语音 (TTS) 数量", nameEn: "TTS Voices", rarity: voicesCount > 40 ? "少见" : "常见", val: `${voicesCount} 个可用语音包`, valEn: `${voicesCount} voices available`, sub: "不同系统版本 TTS 库数量差异明显", subEn: "TTS library size varies by OS version", src: "speechSynthesis" },
@@ -2265,13 +2265,13 @@ export function buildPersonaBadges(report, disguiseStats, isEn = false) {
 		badges.push({ label: isEn ? "High-Fidelity Proxy" : "高拟真全局代理", tone: "olive", icon: "shield" });
 	} else if (disguiseStats.grade === "B") {
 		badges.push({
-			label: isEn ? `${disguiseStats.exposedCount} Proxy Clue(s)` : `检出 ${disguiseStats.exposedCount} 项代理特征`,
+			label: isEn ? `${disguiseStats.exposedCount} Proxy Clue${disguiseStats.exposedCount === 1 ? "" : "s"}` : `检出 ${disguiseStats.exposedCount} 项代理特征`,
 			tone: "warn",
 			icon: "alert",
 		});
 	} else {
 		badges.push({
-			label: isEn ? `${disguiseStats.exposedCount} Risk Clue(s)` : `检出 ${disguiseStats.exposedCount} 项风控破绽`,
+			label: isEn ? `${disguiseStats.exposedCount} Risk Clue${disguiseStats.exposedCount === 1 ? "" : "s"}` : `检出 ${disguiseStats.exposedCount} 项风控破绽`,
 			tone: "danger",
 			icon: "alert",
 		});
@@ -2610,7 +2610,7 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 				: `同时抗追踪隔离策略也已生效（抗追踪评级 ${privacyStats.grade} · ${privacyStats.score} 分）。`;
 		const privNoteEn =
 			privacyStats.score < 82
-				? `However from an anti-tracking standpoint, browsers without fingerprint noise remain cross-site trackable (Anti-Tracking ${privacyStats.grade} · ${privacyStats.score}).`
+				? `However, from an anti-tracking standpoint, browsers without fingerprint noise remain cross-site trackable (Anti-Tracking ${privacyStats.grade} · ${privacyStats.score}).`
 				: `Anti-tracking protections are active as well (Anti-Tracking ${privacyStats.grade} · ${privacyStats.score}).`;
 		headlineAlert = {
 			tone: "good",
@@ -2644,12 +2644,12 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 		headlineAlert = {
 			tone: "warn",
 			title: isEn
-				? `Overall Cohesive Profile: Minor Regional Nuances (${disguiseStats.exposedCount} mild note(s))`
+				? `Overall Cohesive Profile: Minor Regional Nuances (${disguiseStats.exposedCount} mild note${disguiseStats.exposedCount === 1 ? "" : "s"})`
 				: `整体画像高度自洽：仅存在轻微地区或语言习惯差异（${disguiseStats.exposedCount} 项轻度扣分）`,
 			desc: isEn ? `${topFix.detailEn} — ${topFix.fixEn}` : `${topFix.detailZh}。说明：${topFix.fixZh}`,
 		};
 		p2 = isEn
-			? `No hard proxy or protocol leaks were triggered; only minor regional/locale nuances exist: ${storyHl(`${tellEn} (${topFix.detailEn})`, "warn", topFix.fixEn)} — common for bilingual users, same-offset cities, or default OS settings, and unlikely to trigger strict blocks alone.`
+			? `No hard proxy or protocol leaks were triggered; only minor regional / locale nuances exist: ${storyHl(`${tellEn} (${topFix.detailEn})`, "warn", topFix.fixEn)} — common for bilingual users, same-offset cities, or default OS settings, and unlikely to trigger strict blocks alone.`
 			: `未检出硬性代理穿帮或协议泄露，仅在细节上存在轻微偏差：${storyHl(`${tellZh}（${topFix.detailZh}）`, "warn", topFix.fixZh)}——常见于双语用户、跨城同偏移时区或默认系统配置，一般不会单独触发严格风控拦截。`;
 	} else {
 		const isHigh = topFix.weight >= 14 || disguiseStats.score < 68;
@@ -2712,7 +2712,7 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 					? `running in local preview (${storyHl(report.uaMeta.os, "default", "Local OS (UA / Client Hints)", osIconHtml, true)}; dual-layer RTT probe requires public edge)`
 					: `declaring ${storyHl(report.uaMeta.os, "default", "Local OS (UA / Client Hints)", osIconHtml, true)} (edge handshake RTT sample unavailable)`;
 	const dcPhraseZh = report.isDcExit ? "走的是很容易被认出来的机房 / 云服务器段" : "走的是常规家宽 / 非机房清洁段";
-	const dcPhraseEn = report.isDcExit ? "routing via a known datacenter/cloud range" : "coming from a clean non-datacenter network";
+	const dcPhraseEn = report.isDcExit ? "routing via a known datacenter / cloud range" : "coming from a clean non-datacenter network";
 	const boundaryPending = Boolean(!report.rtcLeak && !report.dnsLeakFlag && (report.dnsPending || report.rtcPending));
 	const boundaryZh = report.rtcLeak
 		? "WebRTC 已经漏出了真实或局域网 IP"
@@ -2794,10 +2794,10 @@ export function buildWhoamiTextReport(report, disguiseStats, isEn = false) {
 	}
 	const connText = isEn
 		? cp.status === "proxy_suspected"
-			? `Relay/proxy node connected (not your ${report.uaMeta.os} | edge handshake ${cp.edgeRtt}ms vs browser ${cp.httpRtt}ms, gap +${cp.gapMs}ms)`
+			? `Relay / proxy node connected (not your ${report.uaMeta.os} | edge handshake ${cp.edgeRtt} ms vs browser ${cp.httpRtt} ms, gap +${cp.gapMs} ms)`
 			: cp.status === "direct_likely"
-				? `Likely direct from your ${report.uaMeta.os} (edge handshake ${cp.edgeRtt}ms vs browser ${cp.httpRtt}ms)`
-				: `Local preview, pending (no edge handshake, browser ${cp.httpRtt ?? "-"}ms)`
+				? `Likely direct from your ${report.uaMeta.os} (edge handshake ${cp.edgeRtt} ms vs browser ${cp.httpRtt} ms)`
+				: `Local preview, pending (no edge handshake, browser ${cp.httpRtt ?? "-"} ms)`
 		: cp.status === "proxy_suspected"
 			? `中转/代理节点代连 (非本机 ${report.uaMeta.os} | 边缘握手 ${cp.edgeRtt}ms vs 浏览器 ${cp.httpRtt}ms, 剪刀差 +${cp.gapMs}ms)`
 			: cp.status === "direct_likely"
@@ -2810,7 +2810,7 @@ export function buildWhoamiTextReport(report, disguiseStats, isEn = false) {
 				"================ Dingdang x IP Test - Whoami Fingerprint Report ================",
 				`Fingerprint : ${report.fingerprintId} (cross-browser HW: ${report.crossHwHash})`,
 				`Grades      : Authenticity ${authStats.grade} (${authStats.score}/100, ${authStats.exposedCount}/${authStats.activeCount} exposed) | Anti-tracking ${privStats.grade} (${privStats.score}/100, ${privStats.exposedCount}/${privStats.activeCount} exposed)`,
-				`Environment : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @${report.refreshHz}Hz`,
+				`Environment : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @ ${report.refreshHz} Hz`,
 				`GPU         : ${report.gpuShortEn || cleanGpuName(report.webgl.renderer, true)} (${report.deviceTierEn || "-"})`,
 				`Language/TZ : ${report.languages.join(", ")} | ${report.tz}`,
 				`Exit check  : persona=${personaText} | exit=${exitPlaceText} (${report.exitAsn}) | split exits=${report.uniqueSplitIps}`,
@@ -2822,7 +2822,7 @@ export function buildWhoamiTextReport(report, disguiseStats, isEn = false) {
 				"================ 叮当 × IP Test · 「你是谁」指纹体检报告 ================",
 				`指纹 ID    : ${report.fingerprintId} (跨浏览器硬件: ${report.crossHwHash})`,
 				`综合评级   : 真人可信度 ${authStats.grade} (${authStats.score}/100 · ${authStats.exposedCount}/${authStats.activeCount} 暴露) | 抗追踪隐私 ${privStats.grade} (${privStats.score}/100 · ${privStats.exposedCount}/${privStats.activeCount} 暴露)`,
-				`环境画像   : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @${report.refreshHz}Hz`,
+				`环境画像   : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @ ${report.refreshHz} Hz`,
 				`显卡 GPU   : ${report.gpuShort || cleanGpuName(report.webgl.renderer)} (${report.deviceTierZh || "-"})`,
 				`语言/时区  : ${report.languages.join(", ")} | ${report.tz}`,
 				`出口对照   : 推断画像=${personaText} | 出口位置=${exitPlaceText} (${report.exitAsn}) | 分流数=${report.uniqueSplitIps}`,

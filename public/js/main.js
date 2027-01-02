@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=b9c8154bbe";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=b9c8154bbe";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=b9c8154bbe";
-import { runDnsChecks } from "./dns.js?v=b9c8154bbe";
+} from "./ai-cf.js?v=49afc406f4";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=49afc406f4";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=49afc406f4";
+import { runDnsChecks } from "./dns.js?v=49afc406f4";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=b9c8154bbe";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=b9c8154bbe";
+} from "./i18n.js?v=49afc406f4";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=49afc406f4";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=b9c8154bbe";
-import { renderSiteIcon } from "./site-icons.js?v=b9c8154bbe";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=b9c8154bbe";
+} from "./probe.js?v=49afc406f4";
+import { renderSiteIcon } from "./site-icons.js?v=49afc406f4";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=49afc406f4";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=b9c8154bbe";
-import { runWebRtcCheck } from "./webrtc.js?v=b9c8154bbe";
+} from "./utils.js?v=49afc406f4";
+import { runWebRtcCheck } from "./webrtc.js?v=49afc406f4";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=b9c8154bbe";
+} from "./trace.js?v=49afc406f4";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=b9c8154bbe";
+} from "./real-address.js?v=49afc406f4";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=b9c8154bbe").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=49afc406f4").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=b9c8154bbe").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=49afc406f4").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=b9c8154bbe").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=49afc406f4").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=b9c8154bbe").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=49afc406f4").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=b9c8154bbe").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=49afc406f4").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -374,6 +374,28 @@ function isDomesticIpByGeo(geo) {
 	return geo.countryCode === "CN" || /中国(?!香港|台湾|澳门)/.test(geo.location || "");
 }
 
+/**
+ * 国内探针（ipip/腾讯）对该 IP 的归属地原文，如「中国 广西 柳州 电信」。
+ * 国内 IP 展示优先用它：国外库对国内段常给首都默认城市/质心坐标，
+ * 分流表中国行曾因此显示 Beijing · Xicheng · Shichahai 假精度。
+ * 渲染时现查现用，探针与分流 geo 谁先到都不影响最终口径。
+ */
+function domesticProbeGeoForIp(ip) {
+	if (!ip) return "";
+	const s = state.summary;
+	const usable = (geo) => {
+		const text = String(geo || "").trim();
+		return text && text !== "-" ? text : "";
+	};
+	if (ip === s.domesticIp && usable(s.domesticGeo)) return usable(s.domesticGeo);
+	if (ip === s.domesticV6 && usable(s.domesticV6Geo)) return usable(s.domesticV6Geo);
+	for (const id of ["ipip", "tencent"]) {
+		const row = state.ipRows.get(id);
+		if (row?.ip === ip && usable(row.location)) return usable(row.location);
+	}
+	return "";
+}
+
 function getBestPublicIp() {
 	return (
 		state.summary.overseasV4 ||
@@ -414,7 +436,7 @@ function chinaExitCardText(isEn) {
 			meta:
 				state.privacy.hideAllGeo || state.privacy.hideDomesticGeo
 					? "-"
-					: dedupLocationText(state.summary.domesticGeo) || "-",
+					: dedupLocationText(localizeGeoText(state.summary.domesticGeo, "CN", isEn)) || "-",
 		};
 	}
 	return {
@@ -915,15 +937,15 @@ async function relocalizeAllGeo() {
 	const s = state.summary;
 	const overIntel = s.overseasV4 ? state.homeIntelCache.get(s.overseasV4) : null;
 	if (overIntel?.location) s.overseasV4Geo = overIntel.location;
-	const domIntel = s.domesticIp ? state.homeIntelCache.get(s.domesticIp) : null;
-	if (domIntel?.location && localizeGeoText(s.domesticGeo, s.domesticCode, isEn) !== s.domesticGeo) {
-		// 国内归属地原以国内探针为准；仅当现文案与新语言不符（混排/异语）时用 intel 兜底
-		s.domesticGeo = domIntel.location;
-	}
+	// 国内归属地保留国内探针原文，展示时按语言翻译地名；
+	// 不用 intel 国外库结果覆盖（国内段常是首都默认定位的假精度）
 	for (const [ipKey, geoKey] of [["overseasV6", "overseasV6Geo"], ["domesticV6", "domesticV6Geo"]]) {
 		const ip = s[ipKey];
 		const geo = ip ? state.splitGeoMap?.[ip] || state.homeIntelCache.get(ip) : null;
-		if (geo?.location) s[geoKey] = geo.location;
+		// 国内 v6 已有探针归属地时同样不被国外库覆盖，只在为空时兜底
+		if (geo?.location && (ipKey !== "domesticV6" || !String(s[geoKey] || "").trim() || s[geoKey] === "-")) {
+			s[geoKey] = geo.location;
+		}
 	}
 	renderHero();
 	renderSummaryCards();
@@ -1249,7 +1271,7 @@ function renderUniqueExitPills() {
 			<span class="route-dot route-color-${colorIdx}"></span>
 			${cc ? `<span class="region-inline">${renderCountryFlagSvg(cc)}<span class="region-code-text">${escapeHtml(cc)}</span></span>` : ""}
 			<span class="mono">${escapeHtml(displayIp)}</span>
-			${hitCount > 0 ? `<span class="unique-exit-count num">${hitCount}${isEn ? " sites" : " 站"}</span>` : `<span class="unique-exit-count">${isEn ? "Probe" : "探针"}</span>`}
+			${hitCount > 0 ? `<span class="unique-exit-count num">${hitCount}${isEn ? (hitCount === 1 ? " site" : " sites") : " 站"}</span>` : `<span class="unique-exit-count">${isEn ? "Probe" : "探针"}</span>`}
 		`;
 		inspectBtn.addEventListener("click", () => {
 			navigateTo("/ip", ip, true);
@@ -1350,14 +1372,19 @@ function renderSplitMatrixRows() {
 				coloHtml = `<span class="colo-pill">${escapeHtml(res.colo)}</span> <span class="card-subtitle num">${res.rtt}ms</span>`;
 
 				const geo = state.splitGeoMap[res.ip];
-				const isDom = site.category === "domestic" || isDomesticIpByGeo(geo);
+				// 国内 IP 归属地以国内探针为准（英文翻译地名），不用国外库首都默认定位
+				const probeGeo = domesticProbeGeoForIp(res.ip);
+				const isDom = site.category === "domestic" || isDomesticIpByGeo(geo) || Boolean(probeGeo);
 				const hideGeo = state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && isDom);
-				if (geo) {
-					const localizedLoc = localizeGeoDisplay(geo, isEn) || localizeGeoText(geo.location, geo.countryCode || res.loc, isEn);
+				if (geo || probeGeo) {
+					const localizedLoc =
+						(probeGeo ? localizeGeoText(probeGeo, "CN", isEn) : "") ||
+						localizeGeoDisplay(geo, isEn) ||
+						localizeGeoText(geo?.location, geo?.countryCode || res.loc, isEn);
 					const locText = hideGeo ? maskLocation(localizedLoc, isDom) : localizedLoc;
-					const ispText = hideGeo ? "" : geo.isp;
+					const ispText = hideGeo ? "" : geo?.isp;
 					geoHtml = `
-						<div>${renderRegionHtml(geo.countryCode || res.loc, locText, hideGeo)}</div>
+						<div>${renderRegionHtml(probeGeo ? "CN" : geo?.countryCode || res.loc, locText, hideGeo)}</div>
 						${ispText ? `<div class="ip-extra">${escapeHtml(ispText)}</div>` : ""}
 					`;
 				} else if (res.loc) {
@@ -2858,8 +2885,8 @@ function renderIpIntelResult(data, rdap) {
 			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered Country" : "注册地 (Registered)"}</span><span class="lookup-v">${orig.registeredCountry ? renderRegionHtml(orig.registeredCountry, `${isEn ? orig.registeredCountryEn : orig.registeredCountryZh} (${orig.registeredCountry})${orig.rirFull ? ` · ${orig.rirFull}` : ""}`, false) : "-"}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Usage Location" : "使用地 (Usage)"}</span><span class="lookup-v">${renderRegionHtml(orig.usageCountry || data.countryCode, localizeGeoDisplay(data, isEn) || data.location, false)}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">ASN / ISP</span><span class="lookup-v mono">${escapeHtml([data.asn, data.isp].filter((v) => v && v !== "-").join(" · ") || "-")}</span></div>
-			<div class="lookup-kv"><span class="lookup-k">分配网段 / IP Range</span><span class="lookup-v mono">${escapeHtml(orig.ipRange || data.bgp?.prefix || "-")}</span></div>
-			<div class="lookup-kv"><span class="lookup-k">所属机构 / NetName</span><span class="lookup-v">${escapeHtml(orig.netname || data.org || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "IP Range" : "分配网段 / IP Range"}</span><span class="lookup-v mono">${escapeHtml(orig.ipRange || data.bgp?.prefix || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "NetName" : "所属机构 / NetName"}</span><span class="lookup-v">${escapeHtml(orig.netname || data.org || "-")}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">rDNS (PTR)</span><span class="lookup-v mono">${escapeHtml(data.reverse || (isEn ? "No PTR record" : "无 PTR / 未检出"))}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Timezone" : "时区"}</span><span class="lookup-v mono">${escapeHtml(data.timezone || "-")}</span></div>
 		</div>
@@ -4601,7 +4628,7 @@ function renderDnsList() {
 		row.innerHTML = `
 			<div class="ip-source">
 				<div class="dns-provider-wrap">
-					<span class="dns-provider">${escapeHtml(item.provider)}</span>
+					<span class="dns-provider">${escapeHtml(isEn && item.provider === "阿里云 DNS" ? "AliDNS" : item.provider)}</span>
 					<span class="summary-tag ${tagClass}">${escapeHtml(tagText)}</span>
 				</div>
 				<div class="dns-isp" title="${escapeHtml(displayMessage(item.isp))}">${escapeHtml(displayMessage(item.isp))}</div>
@@ -4615,7 +4642,7 @@ function renderDnsList() {
 		`;
 
 		row.querySelector(".ip-value")?.addEventListener("click", () => {
-			copyToClipboard(item.ip, `${item.provider} DNS IP`);
+			copyToClipboard(item.ip, `${isEn && item.provider === "阿里云 DNS" ? "AliDNS" : item.provider} DNS IP`);
 		});
 		container.appendChild(row);
 	}
@@ -5550,18 +5577,20 @@ function buildDiagnosticMarkdown() {
 	};
 
 	const typeMeta = getIpTypeMeta(s.overseasIpType);
+	const isEn = getLang() === "en";
+	const colon = isEn ? ": " : "：";
 	const lines = [
-		"### 叮当 × IP Test 网络分流诊断报告",
-		`- **诊断时间**：${new Date().toLocaleString(getLang() === "en" ? "en-US" : "zh-CN")}`,
-		`- **分流状态**：${getRoutingLabel(s.routingMode)}`,
-		`- **本站边缘**：\`${fmtIpPrivacy(p?.ip)}\` (${fmtGeo(p?.location, false, p?.countryCode)} / ${p?.asn || "-"} / CF ${p?.colo || "-"}${typeMeta ? ` / ${typeMeta.label}` : ""})`,
-		...(s.domesticIp ? [`- **国内直连 ${s.domesticIp.includes(":") ? "IPv6" : "IPv4"}**：\`${fmtIpPrivacy(s.domesticIp)}\` (${fmtGeo(s.domesticGeo, true, s.domesticCode)})`] : []),
-		`- **海外代理 IPv4**：\`${fmtIpPrivacy(s.overseasV4)}\` (${fmtGeo(s.overseasV4Geo, false, s.overseasV4Code)})`,
-		`- **公网 IPv6**：\`${fmtIpPrivacy(s.overseasV6 || s.domesticV6)}\``,
+		`### ${t("reportMdTitle")}`,
+		`- **${t("reportMdTime")}**${colon}${new Date().toLocaleString(isEn ? "en-US" : "zh-CN")}`,
+		`- **${t("reportMdRouting")}**${colon}${getRoutingLabel(s.routingMode)}`,
+		`- **${t("reportMdEdge")}**${colon}\`${fmtIpPrivacy(p?.ip)}\` (${fmtGeo(p?.location, false, p?.countryCode)} / ${p?.asn || "-"} / CF ${p?.colo || "-"}${typeMeta ? ` / ${typeMeta.label}` : ""})`,
+		...(s.domesticIp ? [`- **${t("reportMdDomesticDirect")} ${s.domesticIp.includes(":") ? "IPv6" : "IPv4"}**${colon}\`${fmtIpPrivacy(s.domesticIp)}\` (${fmtGeo(s.domesticGeo, true, s.domesticCode)})`] : []),
+		`- **${t("reportMdOverseasV4")}**${colon}\`${fmtIpPrivacy(s.overseasV4)}\` (${fmtGeo(s.overseasV4Geo, false, s.overseasV4Code)})`,
+		`- **${t("reportMdPublicV6")}**${colon}\`${fmtIpPrivacy(s.overseasV6 || s.domesticV6)}\``,
 	];
 
 	if (state.probeResults.size) {
-		lines.push("", "#### 网站连通性均值");
+		lines.push("", `#### ${t("reportMdProbeAvg")}`);
 		for (const group of getAllProbeGroups()) {
 			const okList = group.items
 				.map((i) => state.probeResults.get(i.id))
@@ -5570,15 +5599,15 @@ function buildDiagnosticMarkdown() {
 				? `${Math.round(okList.reduce((acc, r) => acc + r.latency, 0) / okList.length)} ms`
 				: t("timeout");
 			const gTitle = group.titleKey ? t(group.titleKey) : group.title;
-			lines.push(`- **${gTitle}**：${okList.length}/${group.items.length} ${t("reachableText")}，${avg}`);
+			lines.push(`- **${gTitle}**${colon}${okList.length}/${group.items.length} ${t("reachableText")}${isEn ? ", " : "，"}${avg}`);
 		}
 	}
 
 	if (state.dnsItems.length) {
-		lines.push("", "#### DNS 出口");
+		lines.push("", `#### ${t("reportMdDnsEgress")}`);
 		for (const d of state.dnsItems) {
 			lines.push(
-				`- **${d.provider}** (${d.isDomestic ? t("dnsTagDom") : t("dnsTagOver")}): \`${fmtIpPrivacy(d.ip)}\` · ${fmtGeo(d.location, d.isDomestic, d.countryCode)}`,
+				`- **${getLang() === "en" && d.provider === "阿里云 DNS" ? "AliDNS" : d.provider}** (${d.isDomestic ? t("dnsTagDom") : t("dnsTagOver")}): \`${fmtIpPrivacy(d.ip)}\` · ${fmtGeo(d.location, d.isDomestic, d.countryCode)}`,
 			);
 		}
 	}
@@ -5834,6 +5863,8 @@ function ensureDomesticProbed() {
 					: "global";
 		}
 		renderSummaryCards();
+		// 国内探针晚于分流 geo 到达时，中国行换成探针归属地
+		renderSplitMatrixRows();
 		if (state.aiStarted) {
 			renderAiDedicatedSummary();
 			renderAiConsistency();
@@ -6095,6 +6126,7 @@ async function runCoreHomeDiagnostics(full = false) {
 				}
 				updateRoutingModeFromSplit();
 				renderSummaryCards();
+				renderSplitMatrixRows();
 				renderHomePurityCard();
 				triggerHomePurityAutoFetch();
 				scheduleWhoamiExitRefresh();
@@ -6989,7 +7021,7 @@ function renderWhoamiDisguisePanel() {
 				${stats.fixFirst
 					.map(
 						(f) =>
-							`<div class="whoami-fix-item"><strong>${escapeHtml(isEn ? f.nameEn : f.nameZh)}</strong>：<span>${escapeHtml(isEn ? f.fixEn : f.fixZh)}</span></div>`,
+							`<div class="whoami-fix-item"><strong>${escapeHtml(isEn ? f.nameEn : f.nameZh)}</strong>${isEn ? ": " : "："}<span>${escapeHtml(isEn ? f.fixEn : f.fixZh)}</span></div>`,
 					)
 					.join("")}
 			</div>`
@@ -7029,7 +7061,7 @@ function renderWhoamiDisguisePanel() {
 				</div>
 			</div>
 			<div class="whoami-grade-meta">
-				<div class="whoami-grade-title">${escapeHtml(stats.grade)} · ${escapeHtml(isEn ? stats.gradeDescEn : stats.gradeDescZh)}<span class="whoami-grade-count">（${stats.exposedCount} ${isEn ? `of ${stats.activeCount} scored exposed` : `处扣分暴露 / ${stats.activeCount} 项已计分`}${stats.pendingCount ? (isEn ? ` · ${stats.pendingCount} pending` : ` · ${stats.pendingCount} 项待检`) : ""}）</span></div>
+				<div class="whoami-grade-title">${escapeHtml(stats.grade)} · ${escapeHtml(isEn ? stats.gradeDescEn : stats.gradeDescZh)}<span class="whoami-grade-count">${isEn ? " (" : "（"}${stats.exposedCount} ${isEn ? `of ${stats.activeCount} scored exposed` : `处扣分暴露 / ${stats.activeCount} 项已计分`}${stats.pendingCount ? (isEn ? ` · ${stats.pendingCount} pending` : ` · ${stats.pendingCount} 项待检`) : ""}${isEn ? ")" : "）"}</span></div>
 				<div class="whoami-grade-sub">${state.whoamiMode === "privacy" ? (isEn ? "Ad & Tracker View: cross-site fingerprint & address exposure" : "广告追踪视角：跨站重识别指纹与真实地址暴露面") : (isEn ? "Risk Engine View: native local human vs proxy & mismatch clues" : "网站风控视角：当地原生真人 vs 代理中转与环境矛盾")}</div>
 				<div class="whoami-grade-scale">${isEn ? "Scale: S ≥95 (Native) · A 82–94 · B 68–81 · C 52–67 · D <52" : "档位标尺：S ≥95 (当地真人) · A 82–94 · B 68–81 · C 52–67 · D <52"}</div>
 				<div class="whoami-status-strip">${barsHtml}</div>

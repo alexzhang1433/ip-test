@@ -2,7 +2,7 @@
  * 通用工具库：安全请求、超时重试、JSONP、隐私脱敏、剪贴板与 Toast 提示
  */
 
-import { localizePlaceName } from "./node-locale.js?v=b9c8154bbe";
+import { localizePlaceName } from "./node-locale.js?v=49afc406f4";
 
 // 严格对齐 IPPure 6 段风险刻度 (0/15/25/40/50/70/100 => 100-risk: 86/76/61/51/31/0)
 const PURITY_SCORE_TIERS = [
@@ -524,13 +524,36 @@ function cleanClientAdminName(name) {
 		.trim();
 }
 
+/** 是否中国大陆 geo（HK/MO/TW 代码明确时不算，坐标精度口径不同）。 */
+export function isMainlandCnGeo(geoObj) {
+	if (!geoObj) return false;
+	const cc = String(geoObj.countryCode || geoObj.country_code || "").trim().toUpperCase();
+	if (cc) return cc === "CN";
+	return /^(中国(?!香港|台湾|澳门)|China\b)/.test(
+		String(geoObj.country || geoObj.location || "").trim(),
+	);
+}
+
 /**
  * 浏览器端直调免密钥 BigDataCloud 客户端逆地理编码接口，补全州/省、县/郡、市/区三级精准名称
  * （专门弥补服务端 Cloudflare Worker 共享出口偶发被反查接口限流的情况）
+ *
+ * 中国大陆 IP 例外：国外库对国内段常给首都默认坐标，拿它反查会造出
+ * 「Beijing · Xicheng District · Shichahai Subdistrict」这类假精度区县。
+ * CN 只保留上游省/市两级（国内探针归属地由调用方优先覆盖），
+ * 不调 BigDataCloud，并清掉已有的县/区/subdivisions 残留。
  */
 export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 	const locLang = isEn ? "en" : "zh-Hans";
-	if (!geoObj || geoObj._clientRgeoLang === locLang) return geoObj;
+	if (!geoObj) return geoObj;
+	if (isMainlandCnGeo(geoObj)) {
+		geoObj.county = "";
+		geoObj.district = "";
+		geoObj.subdivisions = [];
+		geoObj._clientRgeoDone = false;
+		return geoObj;
+	}
+	if (geoObj._clientRgeoLang === locLang) return geoObj;
 	const lat = Number(geoObj.lat ?? geoObj.latitude);
 	const lon = Number(geoObj.lon ?? geoObj.longitude);
 	if (!Number.isFinite(lat) || !Number.isFinite(lon)) return geoObj;
@@ -552,6 +575,8 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 				if (!data || !data.countryCode) return geoObj;
 
 				const cc = String(data.countryCode || geoObj.countryCode || "").toUpperCase();
+				// 上游没给 countryCode、反查才发现是 CN：同样不应用区县级结果
+				if (cc === "CN") return geoObj;
 				const countryNm = String(data.countryName || "").trim();
 				const admins = Array.isArray(data.localityInfo?.administrative)
 					? [...data.localityInfo.administrative]
@@ -679,10 +704,14 @@ export function localizeGeoDisplay(geo, isEn) {
 	if (!geo) return "";
 	const cc = String(geo.countryCode || geo.country_code || "").trim().toUpperCase();
 	const country = cc ? countryNameForLang(cc, isEn) : localizeGeoPart(geo.country, isEn);
+	// CN 封顶省+市两级：县/区只能来自首都质心反查的假精度，不展示
+	const isCn = isMainlandCnGeo(geo);
 	let subs = [];
-	if (Array.isArray(geo.subdivisions) && geo.subdivisions.length) subs = geo.subdivisions;
+	if (isCn && (geo.region || geo.city)) subs = [geo.region, geo.city];
+	else if (Array.isArray(geo.subdivisions) && geo.subdivisions.length) subs = geo.subdivisions;
 	else if (geo.region || geo.city) subs = [geo.region, geo.county, geo.city, geo.district];
 	else if (geo.location) subs = String(geo.location).split(/\s*[·,，]\s*/).slice(cc || geo.country ? 1 : 0);
+	if (isCn) subs = subs.slice(0, 2);
 	const parts = [];
 	for (const part of [country, ...subs]) {
 		const localized = localizeGeoPart(part, isEn);

@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=b9c8154bbe" />
+    <link rel="stylesheet" href="/css/style.css?v=49afc406f4" />
     <!-- socks5-ref.css 仅进入 #/socks5 时由 main.js 懒加载，首屏不拉 -->
   </head>
   <body>
@@ -1306,7 +1306,7 @@ agn="???" \
 agk='ey???' \
 subscribe=true \
 reality_private=GHCRfqiJFj3hzsOTyy57Gix-r6DJ0Ych-VnXH6Fj2XA \
-name="小叮当-圣何塞"  \
+name="<span data-i18n="cliExampleNodeName">小叮当-圣何塞</span>"  \
 socks5pt=31010 \
 socks5_username="???" \
 socks5_password='???' \
@@ -1356,7 +1356,7 @@ bash &lt;(curl -Ls https://raw.githubusercontent.com/jyucoeng/singbox-tools/refs
                 <span class="terminal-prompt">$</span>
                 <code class="cli-code" id="cli-cmd-traffic" style="white-space:pre;text-align:left">mkdir -p /root/traffic_routing &amp;&amp; wget -O /root/traffic_routing/traffic_ctrl.sh https://raw.githubusercontent.com/jyucoeng/gcp_traffic_routing/main/netMonitor/traffic_ctrl.sh &amp;&amp; chmod +x /root/traffic_routing/traffic_ctrl.sh &amp;&amp; cd /root/traffic_routing
 
-PLATFORM='gcp俄勒冈?' \
+PLATFORM='<span data-i18n="cliExamplePlatform">gcp俄勒冈</span>?' \
 LIMIT='?' \
 STAT_MODE=out \
 TELEGRAM_BOT_TOKEN='?' \
@@ -1413,7 +1413,7 @@ bash traffic_ctrl.sh req</code>
               </div>
               <div class="terminal-line">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-main">curl https://&lt;本站域名&gt;</code>
+                <code class="cli-code" id="cli-cmd-main">curl https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;</code>
               </div>
             </div>
 
@@ -1427,7 +1427,7 @@ bash traffic_ctrl.sh req</code>
               </div>
               <div class="terminal-line">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-ip">curl -4s https://&lt;本站域名&gt;/ip &amp;&amp; echo &amp;&amp; curl -6s https://&lt;本站域名&gt;/ip</code>
+                <code class="cli-code" id="cli-cmd-ip">curl -4s https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;/ip &amp;&amp; echo &amp;&amp; curl -6s https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;/ip</code>
               </div>
             </div>
 
@@ -1441,7 +1441,7 @@ bash traffic_ctrl.sh req</code>
               </div>
               <div class="terminal-line">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-json">curl -s https://&lt;本站域名&gt;/json</code>
+                <code class="cli-code" id="cli-cmd-json">curl -s https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;/json</code>
               </div>
             </div>
 
@@ -1455,7 +1455,7 @@ bash traffic_ctrl.sh req</code>
               </div>
               <div class="terminal-line">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-head">curl -sI https://&lt;本站域名&gt;</code>
+                <code class="cli-code" id="cli-cmd-head">curl -sI https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;</code>
               </div>
             </div>
 
@@ -1469,7 +1469,7 @@ bash traffic_ctrl.sh req</code>
               </div>
               <div class="terminal-line">
                 <span class="terminal-prompt">$</span>
-                <code class="cli-code" id="cli-cmd-timing">curl -o /dev/null -s -w "DNS:%{time_namelookup}s TCP:%{time_connect}s TLS:%{time_appconnect}s TTFB:%{time_starttransfer}s Total:%{time_total}s\n" https://&lt;本站域名&gt;/json</code>
+                <code class="cli-code" id="cli-cmd-timing">curl -o /dev/null -s -w "DNS:%{time_namelookup}s TCP:%{time_connect}s TLS:%{time_appconnect}s TTFB:%{time_starttransfer}s Total:%{time_total}s\n" https://&lt;<span data-i18n="cliExampleSiteDomain">本站域名</span>&gt;/json</code>
               </div>
             </div>
 
@@ -1508,7 +1508,7 @@ bash traffic_ctrl.sh req</code>
           <p class="report-hint" data-i18n="reportHint">
             自动汇总当前多路出口 IP、网站测速均值、DNS 与 CDN 节点；开启隐私保护时自动脱敏。
           </p>
-          <pre id="report-preview" class="report-preview mono">正在汇总诊断数据...</pre>
+          <pre id="report-preview" class="report-preview mono" data-i18n="reportPreviewLoading">正在汇总诊断数据...</pre>
         </div>
       </section>
 
@@ -2038,6 +2038,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=b9c8154bbe"></script>
+    <script type="module" src="/js/main.js?v=49afc406f4"></script>
 </body>
 </html>

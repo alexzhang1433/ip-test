@@ -644,15 +644,59 @@ async function fetchIppureRisk(target) {
   }
 }
 
+// 中国大陆 IP 的国外库归属地挑选：主源常给首都（北京）默认城市/质心坐标，
+// 多源里任一源给出具体非北京城市就以那一源的省/市/坐标为准；
+// 城市非北京但坐标落在北京质心附近的，坐标是假的，丢弃不反查区县。
+function pickCnGeo(countryCode, candidates) {
+  if (countryCode !== "CN") return null;
+  const usable = candidates.filter((c) => c && (c.city || c.region));
+  if (!usable.length) return null;
+  const isBeijing = (c) => /^(beijing|北京|北京市)$/i.test(String(c.city || "").trim());
+  const nearCapitalCentroid = (c) =>
+    Number.isFinite(Number(c.lat)) &&
+    Number.isFinite(Number(c.lon)) &&
+    Math.abs(Number(c.lat) - 39.9042) < 0.5 &&
+    Math.abs(Number(c.lon) - 116.4074) < 0.5;
+  const chosen =
+    usable.find((c) => c.city && !isBeijing(c)) || usable.find((c) => c.city) || usable[0];
+  if (!chosen.city || isBeijing(chosen)) return null; // 全源北京/无城市：保留原逻辑的城市级结果
+  let { lat, lon } = chosen;
+  if (nearCapitalCentroid(chosen)) {
+    const sameCity = usable.find(
+      (c) => c !== chosen && c.city === chosen.city && !nearCapitalCentroid(c),
+    );
+    lat = sameCity ? sameCity.lat : undefined;
+    lon = sameCity ? sameCity.lon : undefined;
+  }
+  return { region: chosen.region || "", city: chosen.city || "", lat, lon };
+}
+
 function buildIntel(ip, lang, a, b, risk = {}) {
   const country = a?.country || b?.country || "";
   const countryCode = a?.countryCode || b?.country_code || "";
-  const region = a?.regionName || b?.region || "";
   const regionCode = a?.region || b?.region_code || "";
-  const city = a?.city || b?.city || "";
   const postalCode = a?.zip || b?.postal || "";
-  const latitude = Number(a?.lat ?? b?.latitude);
-  const longitude = Number(a?.lon ?? b?.longitude);
+  const infoLoc = String(risk.ipinfo?.loc || "").split(",").map(Number);
+  const cnGeo = pickCnGeo(countryCode, [
+    a && { region: a.regionName, city: a.city, lat: a.lat, lon: a.lon },
+    b && { region: b.region, city: b.city, lat: b.latitude, lon: b.longitude },
+    risk.ipinfo && {
+      region: risk.ipinfo.region,
+      city: risk.ipinfo.city,
+      lat: infoLoc[0],
+      lon: infoLoc[1],
+    },
+    risk.proxycheck && {
+      region: risk.proxycheck.region,
+      city: risk.proxycheck.city,
+      lat: risk.proxycheck.latitude,
+      lon: risk.proxycheck.longitude,
+    },
+  ]);
+  const region = cnGeo ? cnGeo.region : a?.regionName || b?.region || "";
+  const city = cnGeo ? cnGeo.city : a?.city || b?.city || "";
+  const latitude = Number(cnGeo ? cnGeo.lat : a?.lat ?? b?.latitude);
+  const longitude = Number(cnGeo ? cnGeo.lon : a?.lon ?? b?.longitude);
   const lat = Number.isFinite(latitude) ? latitude : undefined;
   const lon = Number.isFinite(longitude) ? longitude : undefined;
   const timezone = a?.timezone || b?.timezone?.id || "";
@@ -1115,8 +1159,12 @@ export async function intelCoords(target, lang = "zh") {
     throw new Error(msg);
   }
 
-  const latitude = Number(a?.lat ?? b?.latitude);
-  const longitude = Number(a?.lon ?? b?.longitude);
+  const cnGeo = pickCnGeo(a?.countryCode || b?.country_code || "", [
+    a && { region: a.regionName, city: a.city, lat: a.lat, lon: a.lon },
+    b && { region: b.region, city: b.city, lat: b.latitude, lon: b.longitude },
+  ]);
+  const latitude = Number(cnGeo ? cnGeo.lat : a?.lat ?? b?.latitude);
+  const longitude = Number(cnGeo ? cnGeo.lon : a?.lon ?? b?.longitude);
   const lat = Number.isFinite(latitude) ? latitude : undefined;
   const lon = Number.isFinite(longitude) ? longitude : undefined;
   return {
@@ -1124,9 +1172,9 @@ export async function intelCoords(target, lang = "zh") {
     query,
     country: a?.country || b?.country || "",
     countryCode: a?.countryCode || b?.country_code || "",
-    region: a?.regionName || b?.region || "",
+    region: cnGeo ? cnGeo.region : a?.regionName || b?.region || "",
     regionCode: a?.region || b?.region_code || "",
-    city: a?.city || b?.city || "",
+    city: cnGeo ? cnGeo.city : a?.city || b?.city || "",
     postalCode: a?.zip || b?.postal || "",
     latitude: Number.isFinite(latitude) ? String(latitude) : "",
     longitude: Number.isFinite(longitude) ? String(longitude) : "",

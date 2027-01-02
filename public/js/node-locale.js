@@ -205,10 +205,70 @@ export function formatNodeLocation(location, isEn) {
     .join(", ");
 }
 
+// 国内探针（ipip/腾讯）归属地是中文省/市名，英文界面靠这张表翻译，
+// 不拿国外库的首都默认坐标反查区县（假精度）。未收录的市在英文模式会被
+// localizeGeoPart 丢弃、只留省级，宁可少一级也不混排/造假。
+const CN_PLACE_EN = {
+  // 省级
+  北京: "Beijing", 天津: "Tianjin", 上海: "Shanghai", 重庆: "Chongqing",
+  河北: "Hebei", 山西: "Shanxi", 辽宁: "Liaoning", 吉林: "Jilin",
+  黑龙江: "Heilongjiang", 江苏: "Jiangsu", 浙江: "Zhejiang", 安徽: "Anhui",
+  福建: "Fujian", 江西: "Jiangxi", 山东: "Shandong", 河南: "Henan",
+  湖北: "Hubei", 湖南: "Hunan", 广东: "Guangdong", 海南: "Hainan",
+  四川: "Sichuan", 贵州: "Guizhou", 云南: "Yunnan", 陕西: "Shaanxi",
+  甘肃: "Gansu", 青海: "Qinghai", 内蒙古: "Inner Mongolia", 广西: "Guangxi",
+  西藏: "Tibet", 宁夏: "Ningxia", 新疆: "Xinjiang",
+  // 省会与主要城市
+  石家庄: "Shijiazhuang", 唐山: "Tangshan", 秦皇岛: "Qinhuangdao", 邯郸: "Handan",
+  保定: "Baoding", 太原: "Taiyuan", 大同: "Datong", 沈阳: "Shenyang",
+  大连: "Dalian", 鞍山: "Anshan", 长春: "Changchun", 哈尔滨: "Harbin",
+  南京: "Nanjing", 无锡: "Wuxi", 徐州: "Xuzhou", 常州: "Changzhou",
+  苏州: "Suzhou", 南通: "Nantong", 扬州: "Yangzhou", 镇江: "Zhenjiang",
+  杭州: "Hangzhou", 宁波: "Ningbo", 温州: "Wenzhou", 嘉兴: "Jiaxing",
+  湖州: "Huzhou", 绍兴: "Shaoxing", 金华: "Jinhua", 台州: "Taizhou",
+  丽水: "Lishui", 合肥: "Hefei", 芜湖: "Wuhu", 福州: "Fuzhou",
+  厦门: "Xiamen", 泉州: "Quanzhou", 南昌: "Nanchang", 九江: "Jiujiang",
+  赣州: "Ganzhou", 济南: "Jinan", 青岛: "Qingdao", 烟台: "Yantai",
+  潍坊: "Weifang", 济宁: "Jining", 临沂: "Linyi", 郑州: "Zhengzhou",
+  洛阳: "Luoyang", 开封: "Kaifeng", 新乡: "Xinxiang", 武汉: "Wuhan",
+  宜昌: "Yichang", 襄阳: "Xiangyang", 长沙: "Changsha", 株洲: "Zhuzhou",
+  湘潭: "Xiangtan", 衡阳: "Hengyang", 广州: "Guangzhou", 深圳: "Shenzhen",
+  珠海: "Zhuhai", 汕头: "Shantou", 佛山: "Foshan", 惠州: "Huizhou",
+  东莞: "Dongguan", 中山: "Zhongshan", 江门: "Jiangmen", 湛江: "Zhanjiang",
+  肇庆: "Zhaoqing", 南宁: "Nanning", 柳州: "Liuzhou", 桂林: "Guilin",
+  梧州: "Wuzhou", 北海: "Beihai", 钦州: "Qinzhou", 贵港: "Guigang",
+  玉林: "Yulin", 百色: "Baise", 河池: "Hechi", 海口: "Haikou",
+  三亚: "Sanya", 成都: "Chengdu", 绵阳: "Mianyang", 德阳: "Deyang",
+  乐山: "Leshan", 贵阳: "Guiyang", 遵义: "Zunyi", 昆明: "Kunming",
+  曲靖: "Qujing", 大理: "Dali", 拉萨: "Lhasa", 西安: "Xi'an",
+  宝鸡: "Baoji", 咸阳: "Xianyang", 兰州: "Lanzhou", 西宁: "Xining",
+  银川: "Yinchuan", 乌鲁木齐: "Urumqi", 呼和浩特: "Hohhot", 包头: "Baotou",
+  鄂尔多斯: "Ordos",
+  // 国内探针归属地尾巴的运营商
+  电信: "China Telecom", 联通: "China Unicom", 移动: "China Mobile",
+  广电: "China Broadnet", 铁通: "China Tietong",
+};
+// 国外库给的英文省级全称 → 中文（中文界面翻译用）
+const CN_PLACE_ZH_ALIAS = {
+  "Guangxi Zhuang Autonomous Region": "广西",
+  "Inner Mongolia Autonomous Region": "内蒙古",
+  "Ningxia Hui Autonomous Region": "宁夏",
+  "Xinjiang Uygur Autonomous Region": "新疆",
+  "Xinjiang Uyghur Autonomous Region": "新疆",
+  "Tibet Autonomous Region": "西藏",
+  Xizang: "西藏",
+  "Shaanxi Province": "陕西",
+};
+const CN_PLACE_ZH = { ...CN_PLACE_ZH_ALIAS };
+for (const [zh, en] of Object.entries(CN_PLACE_EN)) {
+  if (!(en in CN_PLACE_ZH)) CN_PLACE_ZH[en] = zh;
+}
+
 const PLACE_EN = {};
 for (const [en, zh] of Object.entries({ ...COUNTRY_ZH, ...PLACE_ZH })) {
   if (!(zh in PLACE_EN)) PLACE_EN[zh] = en;
 }
+Object.assign(PLACE_EN, CN_PLACE_EN);
 // 东京都/大阪府等带行政后缀的常见译名，逆地理中文名转英文时用
 Object.assign(PLACE_EN, {
   "东京都": "Tokyo", "大阪府": "Osaka", "京都府": "Kyoto", "北海道": "Hokkaido",
@@ -225,8 +285,16 @@ export function localizePlaceName(name, isEn) {
   // "中野区 (Tokyo)" 这类上游混排：英文取括号内，中文取括号外
   const paren = raw.match(/^(.+?)\s*\(([A-Za-z][^)]*)\)\s*$/);
   if (paren) return isEn ? paren[2].trim() : paren[1].trim();
-  if (isEn) return PLACE_EN[raw] || raw;
-  return COUNTRY_ZH[raw] || PLACE_ZH[raw] || raw;
+  if (isEn) {
+    if (PLACE_EN[raw]) return PLACE_EN[raw];
+    // 国内探针带行政后缀的写法：广西壮族自治区 / 广东省 / 柳州市 → 查表名
+    const bare = raw.replace(
+      /(壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区|自治州|地区|省|市)$/u,
+      "",
+    );
+    return PLACE_EN[bare] || raw;
+  }
+  return COUNTRY_ZH[raw] || PLACE_ZH[raw] || CN_PLACE_ZH[raw] || raw;
 }
 
 export function formatNodeProvider(provider, isEn) {
