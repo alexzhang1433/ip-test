@@ -14,8 +14,8 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161511" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=dc864799b9" />
-    <link rel="stylesheet" href="/css/socks5-ref.css?v=dc864799b9" />
+    <link rel="stylesheet" href="/css/style.css?v=e43df8263c" />
+    <link rel="stylesheet" href="/css/socks5-ref.css?v=e43df8263c" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -224,7 +224,7 @@
               <span class="live-indicator" aria-hidden="true"></span>
               <div id="routing-status-pill" class="status-pill">
                 <span class="pill-dot" aria-hidden="true"></span>
-                <span id="routing-status-text">正在检测分流状态...</span>
+                <span id="routing-status-text">未检测分流 · 点击开始</span>
               </div>
             </div>
           </div>
@@ -308,7 +308,7 @@
               <span class="unique-exits-label" data-i18n="secUniqueExits">分流出口 IP 去重汇总（点击任意 IP 直接前往 IP 体检）</span>
             </div>
             <div id="unique-exits-list" class="unique-exits-list">
-              <span class="card-subtitle is-loading-pulse" data-i18n="uniqueExitsLoading">正在聚合各网站真实出口 IP...</span>
+              <span class="card-subtitle" data-i18n="uniqueExitsPending">待检测后汇总</span>
             </div>
           </div>
         </div>
@@ -325,7 +325,7 @@
             </div>
             <div class="header-actions">
               <span id="split-matrix-summary" class="card-pill tone-terra num">0/20</span>
-              <button id="btn-retest-split" class="action-chip-btn" type="button" data-i18n="btnRetestSplit">重测分流表</button>
+              <button id="btn-retest-split" class="action-chip-btn" type="button" data-i18n="btnRetestSplit">开始检测分流表</button>
             </div>
           </div>
 
@@ -2036,6 +2036,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=dc864799b9"></script>
+    <script type="module" src="/js/main.js?v=e43df8263c"></script>
 </body>
 </html>
