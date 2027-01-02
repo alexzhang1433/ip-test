@@ -300,11 +300,8 @@ export const DICT = {
 		viewMoreLink: "查看 35 站明细 ›",
 		secUniqueExits: "分流出口 IP 去重汇总（点击任意 IP 查看评分详情）",
 		uniqueExitsLoading: "正在聚合各网站真实出口 IP...",
-		uniqueExitsPending: "待检测后汇总",
-		splitPending: "待检测",
 		secSplitMatrix: "20 站真实 IP 分流透视表",
 		splitMatrixSub: "通过浏览器直连各站 /cdn-cgi/trace 采集真实出口 IP、CF 节点与归属地",
-		btnRetestSplit: "开始检测分流表",
 		colWebsite: "目标网站",
 		colExitIp: "真实出口 IP",
 		colColo: "CF 节点 / 耗时",
@@ -529,7 +526,6 @@ export const DICT = {
 
 		footerLine1: `叮当 × IP Test · 由 ${SITE_PLATFORM} 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起`,
 
-		statusNotDetected: "未检测分流 · 点击开始",
 		statusDetecting: "正在检测分流状态...",
 		statusSplit: "已分流 · 国内 / 海外出口不同",
 		statusDirect: "全直连 · 国内外同为国内出口",
@@ -864,11 +860,8 @@ export const DICT = {
 		viewMoreLink: "View all 60 sites ›",
 		secUniqueExits: "Unique Exit IPs (Click for Deep Intel)",
 		uniqueExitsLoading: "Aggregating exit IPs across sites...",
-		uniqueExitsPending: "Run the split check to summarize",
-		splitPending: "Not checked",
 		secSplitMatrix: "20-Site Real Exit IP Split Matrix",
 		splitMatrixSub: "Directly queries /cdn-cgi/trace from browser to expose per-site exit IP & CF PoP",
-		btnRetestSplit: "Start Split Check",
 		colWebsite: "Website",
 		colExitIp: "Exit IP",
 		colColo: "CF PoP / RTT",
@@ -1082,7 +1075,6 @@ export const DICT = {
 
 		footerLine1: `Dingdang × IP Test · Powered by ${SITE_PLATFORM} · Modular Architecture · All probes run directly in your browser`,
 
-		statusNotDetected: "Routing not checked · Click to start",
 		statusDetecting: "Analyzing routing...",
 		statusSplit: "Split Routing · CN Direct / Global Proxy",
 		statusDirect: "Direct · Same CN Egress",
