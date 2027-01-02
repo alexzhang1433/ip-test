@@ -297,42 +297,76 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-// 主源 ipwho.is（HTTPS 免费、支持中文地名）。原 ip-api.com 免费版只有 HTTP，
-// HTTPS 返回 403，明文查询会泄露被查 IP，故换源；返回归一化成原 ip-api 字段形状。
+// 主源 ipquery.io（HTTPS 免费，含 proxy/vpn/datacenter/mobile 标记）。
+// 原 ip-api.com 免费版只有 HTTP（HTTPS 403）；ipwho.is 从 CF 共享出口实测 429
+//（免费额度按出口 IP 计），故主源用 ipquery.io，失败回退 ip.sb。
+function zhCountryName(code, fallback) {
+  if (!code) return fallback || "";
+  try {
+    return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(code) || fallback || "";
+  } catch (e) {
+    return fallback || "";
+  }
+}
+
 async function fetchPrimaryGeo(target, lang) {
-  const url =
-    "https://ipwho.is/" +
-    encodeURIComponent(target) +
-    "?lang=" +
-    (lang === "en" ? "en" : "zh-CN");
-  const d = await fetchJson(url, {}, 6500);
-  if (!d || !d.success) throw new Error((d && d.message) || "ipwho.is 查询失败");
-  const conn = d.connection || {};
-  const type = String(conn.type || "").toLowerCase();
-  return {
-    country: d.country || "",
-    countryCode: d.country_code || "",
-    continent: d.continent || "",
-    region: d.region_code || "",
-    regionName: d.region || "",
-    city: d.city || "",
-    zip: d.postal || "",
-    lat: d.latitude,
-    lon: d.longitude,
-    timezone: d.timezone?.id || "",
-    isp: conn.isp || "",
-    org: conn.org || "",
-    as: conn.asn ? ("AS" + conn.asn + " " + (conn.org || conn.isp || "")).trim() : "",
-    asname: conn.org || "",
-    reverse: "",
-    // ipwho.is 不提供 proxy/mobile 标记：proxy 置 null 表示未知，不凭空下结论
-    proxy: null,
-    hosting: type === "hosting",
-    mobile: false,
-    ipTypeHint: type === "hosting" ? "hosting" : type === "isp" ? "residential" : "unknown",
-    rir: conn.rir || "",
-    query: d.ip || target,
-  };
+  try {
+    const d = await fetchJson("https://api.ipquery.io/" + encodeURIComponent(target), {}, 6500);
+    const loc = d?.location || {};
+    if (!d || !d.ip || !loc.country_code) throw new Error("ipquery.io 查询失败");
+    const risk = d.risk || {};
+    const isp = d.isp || {};
+    return {
+      country: lang === "en" ? loc.country || "" : zhCountryName(loc.country_code, loc.country),
+      countryCode: loc.country_code || "",
+      continent: "",
+      region: "",
+      regionName: loc.state || "",
+      city: loc.city || "",
+      zip: loc.zipcode || "",
+      lat: loc.latitude,
+      lon: loc.longitude,
+      timezone: loc.timezone || "",
+      isp: isp.isp || "",
+      org: isp.org || "",
+      as: isp.asn ? (isp.asn + " " + (isp.org || isp.isp || "")).trim() : "",
+      asname: isp.org || "",
+      reverse: "",
+      proxy: Boolean(risk.is_proxy || risk.is_vpn),
+      hosting: Boolean(risk.is_datacenter),
+      mobile: Boolean(risk.is_mobile),
+      ipTypeHint: risk.is_datacenter ? "hosting" : risk.is_mobile ? "mobile" : "residential",
+      rir: "",
+      query: d.ip,
+      provider: "ipquery.io",
+    };
+  } catch (e) {
+    const b = await fetchSecondaryGeo(target);
+    return {
+      country: lang === "en" ? b.country : zhCountryName(b.country_code, b.country),
+      countryCode: b.country_code,
+      continent: b.continent,
+      region: b.region_code,
+      regionName: b.region,
+      city: b.city,
+      zip: b.postal,
+      lat: b.latitude,
+      lon: b.longitude,
+      timezone: b.timezone?.id || "",
+      isp: b.connection?.isp || "",
+      org: b.connection?.org || "",
+      as: b.connection?.asn ? ("AS" + b.connection.asn + " " + (b.connection.org || "")).trim() : "",
+      asname: b.connection?.org || "",
+      reverse: "",
+      proxy: null,
+      hosting: false,
+      mobile: false,
+      ipTypeHint: "unknown",
+      rir: "",
+      query: target,
+      provider: "ip.sb",
+    };
+  }
 }
 
 // 对照源 ip.sb（HTTPS 免费），归一化成原 ipwho.is 字段形状供 geoCompare 使用
@@ -783,7 +817,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   const sources = [];
   if (a) {
     sources.push({
-      provider: "ipwho.is",
+      provider: a.provider || "ipquery.io",
       country: a.country,
       countryCode: a.countryCode,
       region: a.regionName,
@@ -890,7 +924,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     ipType,
     score,
     scoreFactors,
-    source: a ? "ipwho.is" : "ip.sb",
+    source: a ? (a.provider || "ipquery.io") : "ip.sb",
     trafficMix: risk.botClass || null,
     origin: {
       registeredCountry: countryCode,
@@ -1037,7 +1071,7 @@ intelCache.set(cacheKey, { t: Date.now(), data });
 return data;
 }
 
-// 轻量坐标查询：只取 ipwho.is + ip.sb，供真实地址生成等只需要坐标/城市/国家的场景使用。
+// 轻量坐标查询：只取 ipquery.io + ip.sb，供真实地址生成等只需要坐标/城市/国家的场景使用。
 // 不等待限流、信誉分、RDAP 等慢源，避免把整条接口拖到 6 秒以上。
 export async function intelCoords(target, lang = "zh") {
   let query = String(target || "").trim();
@@ -1103,6 +1137,6 @@ export async function intelCoords(target, lang = "zh") {
         ? ("AS" + b.connection.asn + " " + (b.connection.org || b.connection.isp || "")).trim()
         : ""),
     asname: a?.asname || "",
-    source: a ? "ipwho.is" : "ip.sb",
+    source: a ? (a.provider || "ipquery.io") : "ip.sb",
   };
 }

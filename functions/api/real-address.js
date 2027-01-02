@@ -2,7 +2,7 @@
 // 上游源码：https://github.com/GuooGaii/ip-geoaddress-generator (services/addressService.ts、userService.ts)
 // 直接调用公开上游数据源，不转发任何第三方站点接口：
 // 身份资料：randomuser.me (?nat=US&inc=name,phone,id)
-// 坐标来源：轻量 intelCoords (ipwho.is / ip.sb) 为主，ipapi.co 为备
+// 坐标来源：轻量 intelCoords (ipquery.io / ip.sb) 为主，ipapi.co 为备
 // 街道地址：Photon（多结果里优先带门牌号）+ ArcGIS World Geocoding + Nominatim 并行；邮箱为合成地址（不再建 mail.tm 账号：密码无法回传给用户，建了即成孤儿账号）
 
 import { json, fetchJson, intelCoords, isIp, isDomain } from "../_lib.js";

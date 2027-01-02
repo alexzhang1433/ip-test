@@ -1,39 +1,70 @@
 import { json, fetchJson, isIp } from "../_lib.js";
 
-// 批量 GeoIP：原 ip-api.com/batch 免费版只有 HTTP（HTTPS 403），改走 ipwho.is HTTPS。
+// 批量 GeoIP：原 ip-api.com/batch 免费版只有 HTTP（HTTPS 403），改走 ipquery.io HTTPS，失败回退 ip.sb。
 // 去重后上限 15 个、并发 5，避免一次请求扇出打爆上游/子请求限额。
 const BATCH_LIMIT = 15;
 const BATCH_CONCURRENCY = 5;
 
+function zhCountryName(code, fallback) {
+  if (!code) return fallback || "";
+  try {
+    return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(code) || fallback || "";
+  } catch (e) {
+    return fallback || "";
+  }
+}
+
 async function lookupOne(ip, lang) {
-  const d = await fetchJson(
-    "https://ipwho.is/" + encodeURIComponent(ip) + "?lang=" + (lang === "en" ? "en" : "zh-CN"),
-    {},
-    6500,
-  );
-  if (!d || !d.success) throw new Error((d && d.message) || "查询失败");
-  const conn = d.connection || {};
-  const lat = Number(d.latitude);
-  const lon = Number(d.longitude);
-  return {
-    ok: true,
-    ip,
-    country: d.country || "",
-    countryCode: d.country_code || "",
-    region: d.region || "",
-    regionCode: d.region_code || "",
-    city: d.city || "",
-    postalCode: d.postal || "",
-    latitude: d.latitude != null ? String(d.latitude) : "",
-    longitude: d.longitude != null ? String(d.longitude) : "",
-    lat: Number.isFinite(lat) ? lat : undefined,
-    lon: Number.isFinite(lon) ? lon : undefined,
-    timezone: d.timezone?.id || "",
-    isp: conn.isp || "",
-    org: conn.org || "",
-    asn: conn.asn ? ("AS" + conn.asn + " " + (conn.org || conn.isp || "")).trim() : "",
-    location: [d.country_code, d.region, d.city].filter(Boolean).join(" · "),
-  };
+  try {
+    const d = await fetchJson("https://api.ipquery.io/" + encodeURIComponent(ip), {}, 6500);
+    const loc = d?.location || {};
+    if (!d || !d.ip || !loc.country_code) throw new Error("查询失败");
+    const lat = Number(loc.latitude);
+    const lon = Number(loc.longitude);
+    return {
+      ok: true,
+      ip,
+      country: lang === "en" ? loc.country || "" : zhCountryName(loc.country_code, loc.country),
+      countryCode: loc.country_code || "",
+      region: loc.state || "",
+      regionCode: "",
+      city: loc.city || "",
+      postalCode: loc.zipcode || "",
+      latitude: loc.latitude != null ? String(loc.latitude) : "",
+      longitude: loc.longitude != null ? String(loc.longitude) : "",
+      lat: Number.isFinite(lat) ? lat : undefined,
+      lon: Number.isFinite(lon) ? lon : undefined,
+      timezone: loc.timezone || "",
+      isp: d.isp?.isp || "",
+      org: d.isp?.org || "",
+      asn: d.isp?.asn ? (d.isp.asn + " " + (d.isp.org || d.isp.isp || "")).trim() : "",
+      location: [loc.country_code, loc.state, loc.city].filter(Boolean).join(" · "),
+    };
+  } catch (e) {
+    const d = await fetchJson("https://api.ip.sb/geoip/" + encodeURIComponent(ip), {}, 6500);
+    if (!d || !d.ip) throw new Error("查询失败");
+    const lat = Number(d.latitude);
+    const lon = Number(d.longitude);
+    return {
+      ok: true,
+      ip,
+      country: lang === "en" ? d.country || "" : zhCountryName(d.country_code, d.country),
+      countryCode: d.country_code || "",
+      region: d.region || "",
+      regionCode: "",
+      city: d.city || "",
+      postalCode: "",
+      latitude: d.latitude != null ? String(d.latitude) : "",
+      longitude: d.longitude != null ? String(d.longitude) : "",
+      lat: Number.isFinite(lat) ? lat : undefined,
+      lon: Number.isFinite(lon) ? lon : undefined,
+      timezone: d.timezone || "",
+      isp: d.isp || d.organization || "",
+      org: d.asn_organization || d.organization || "",
+      asn: d.asn ? ("AS" + d.asn + " " + (d.asn_organization || "")).trim() : "",
+      location: [d.country_code, d.region, d.city].filter(Boolean).join(" · "),
+    };
+  }
 }
 
 export async function onRequestGet({ request }) {
