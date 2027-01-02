@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=d4a42dc070";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=d4a42dc070";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=d4a42dc070";
-import { runDnsChecks } from "./dns.js?v=d4a42dc070";
+} from "./ai-cf.js?v=4ecbdff5a2";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=4ecbdff5a2";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=4ecbdff5a2";
+import { runDnsChecks } from "./dns.js?v=4ecbdff5a2";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=d4a42dc070";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=d4a42dc070";
+} from "./i18n.js?v=4ecbdff5a2";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=4ecbdff5a2";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=d4a42dc070";
-import { renderSiteIcon } from "./site-icons.js?v=d4a42dc070";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=d4a42dc070";
+} from "./probe.js?v=4ecbdff5a2";
+import { renderSiteIcon } from "./site-icons.js?v=4ecbdff5a2";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=4ecbdff5a2";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=d4a42dc070";
-import { runWebRtcCheck } from "./webrtc.js?v=d4a42dc070";
+} from "./utils.js?v=4ecbdff5a2";
+import { runWebRtcCheck } from "./webrtc.js?v=4ecbdff5a2";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=d4a42dc070";
+} from "./trace.js?v=4ecbdff5a2";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=d4a42dc070";
+} from "./real-address.js?v=4ecbdff5a2";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=d4a42dc070").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=4ecbdff5a2").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=d4a42dc070").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=4ecbdff5a2").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=d4a42dc070").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=4ecbdff5a2").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=d4a42dc070").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=4ecbdff5a2").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=d4a42dc070").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=4ecbdff5a2").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -237,6 +237,8 @@ const state = {
 	cdnRunSeq: 0,
 	cfRunSeq: 0,
 	whoisRunSeq: 0,
+	whoisLast: null,
+	batchIntelResults: null,
 	statusRunSeq: 0,
 	cloudStarted: false,
 	cloudRunning: false,
@@ -972,7 +974,8 @@ async function relocalizeAllGeo() {
 	renderHomeBridgeSummary();
 	renderSplitMatrixRows();
 	renderUniqueExitPills();
-	if (state.ipIntelLastData) renderIpIntelResult(state.ipIntelLastData.data, state.ipIntelLastData.rdap);
+	if (state.batchIntelResults) renderBatchIntelResult(state.batchIntelResults);
+	else if (state.ipIntelLastData) renderIpIntelResult(state.ipIntelLastData.data, state.ipIntelLastData.rdap);
 	if (state.aiStarted) {
 		renderAiDedicatedSummary();
 		renderAiConsistency();
@@ -1004,9 +1007,21 @@ function rerenderDynamicLanguageViews() {
 			if (tagEl) tagEl.textContent = getLang() === "en" ? src.tagEn || src.tag : src.tag;
 		}
 	});
-	if (state.ipIntelLastData) {
+	renderIntelHistoryBar();
+	if (state.batchIntelResults) {
+		renderBatchIntelResult(state.batchIntelResults);
+	} else if (state.ipIntelLastData) {
 		renderIpIntelResult(state.ipIntelLastData.data, state.ipIntelLastData.rdap);
 	}
+	// address 结果/历史、whois 结果、CDN 卡片都是动态渲染，切语言必须重绘，
+	// 否则静态标题已切英文、结果区还留上一语言（address 页中文残留根因）
+	renderRealAddressResultPanel();
+	renderRealAddressHistoryPanel();
+	if (state.whoisLast) renderWhoisResult(state.whoisLast);
+	CDN_PROVIDERS.forEach((provider) => {
+		const res = state.cdnResults.get(provider.id);
+		if (res) updateCdnCardDom(provider, res);
+	});
 	// 已缓存 geo（右卡/分流表/多源对照/whoami/纯净度行）按新语言重算后重绘
 	void relocalizeAllGeo();
 	if (state.aiStarted) {
@@ -1735,7 +1750,7 @@ function renderBgpSvgTopology(bgp, ispText) {
 				<span class="card-subtitle">${isEn ? "Blue = Tier-1 Backbone · Width = Path Weight" : "蓝色 = Tier-1 骨干网 · 线宽 = 路径权重"}</span>
 			</div>
 			<div class="bgp-svg-wrap">
-				<svg class="bgp-graph" viewBox="0 0 880 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BGP 上游拓扑">
+				<svg class="bgp-graph" viewBox="0 0 880 ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isEn ? "BGP upstream topology" : "BGP 上游拓扑"}">
 					${nodesHtml || emptyLeftHtml}
 					<rect x="${rightX}" y="${originY}" width="${originW}" height="${originH}" rx="12" fill="var(--olive-soft)" stroke="var(--olive-accent)" stroke-width="1.5" />
 					<text x="${rightX + 16}" y="${originY + 26}" font-family="var(--font-mono)" font-size="16" font-weight="800" fill="var(--olive-ink)">${escapeHtml(originLabel)}</text>
@@ -3129,6 +3144,7 @@ async function runDeepIntel(rawTarget, opts = {}) {
 				}),
 			);
 			if (reqId !== state.deepIntelReqId) return;
+			state.batchIntelResults = settled;
 			renderBatchIntelResult(settled);
 			renderHomePurityCard("");
 			return;
@@ -3152,6 +3168,7 @@ async function runDeepIntel(rawTarget, opts = {}) {
 		const data = intelRes.value;
 		await relocalizeIntelGeo(data, langParam === "en");
 		const rdap = rdapRes.status === "fulfilled" && rdapRes.value?.ok ? rdapRes.value : null;
+		state.batchIntelResults = null;
 		state.ipIntelLastData = { data, rdap, query: target, source: opts.isAuto ? "auto" : "manual" };
 		if (data?.ip) {
 			state.homeIntelCache.set(data.ip, data);
@@ -4661,10 +4678,23 @@ function renderDnsList() {
 			state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && item.isDomestic);
 		const locDisplay = shouldHideGeo
 			? maskLocation(item.location, item.isDomestic)
-			: localizeGeoText(displayMessage(item.location), item.countryCode, getLang() === "en");
+			: isEn && displayMessage(item.location) === "国内线路"
+				? "Domestic route"
+				: localizeGeoText(displayMessage(item.location), item.countryCode, getLang() === "en");
 
 		const tagClass = item.isDomestic ? "tone-olive" : "tone-blue";
 		const tagText = item.isDomestic ? t("dnsTagDom") : t("dnsTagOver");
+		// 国内探针运营商原文是中文（电信/国内递归解析），英文模式映射，不混排
+		const ispDisplay = isEn
+			? String(displayMessage(item.isp) || "")
+				.replace(/中国电信|电信/g, "China Telecom")
+				.replace(/中国联通|联通/g, "China Unicom")
+				.replace(/中国移动|移动/g, "China Mobile")
+				.replace(/中国广电|广电/g, "China Broadnet")
+				.replace(/阿里云/g, "Aliyun")
+				.replace(/国内递归解析/g, "Domestic recursive resolver")
+				.replace(/国内线路/g, "Domestic route")
+			: displayMessage(item.isp);
 
 		row.innerHTML = `
 			<div class="ip-source">
@@ -4672,7 +4702,7 @@ function renderDnsList() {
 					<span class="dns-provider">${escapeHtml(isEn && item.provider === "阿里云 DNS" ? "AliDNS" : item.provider)}</span>
 					<span class="summary-tag ${tagClass}">${escapeHtml(tagText)}</span>
 				</div>
-				<div class="dns-isp" title="${escapeHtml(displayMessage(item.isp))}">${escapeHtml(displayMessage(item.isp))}</div>
+				<div class="dns-isp" title="${escapeHtml(ispDisplay)}">${escapeHtml(ispDisplay)}</div>
 			</div>
 			<div class="ip-address-col">
 				<span class="ip-value" title="${isEn ? "Click to copy DNS IP" : "点击复制 DNS IP"}">${escapeHtml(ipDisplay)}</span>
@@ -5395,6 +5425,42 @@ async function runStatusSection(fresh = false) {
 /* ==========================================================================
    十二、VIEW 10：Whois / RDAP 查询 (#/whois)
    ========================================================================== */
+function renderWhoisResult(rdap) {
+	const box = document.getElementById("whois-result");
+	if (!box || !rdap) return;
+	const isEn = getLang() === "en";
+	box.hidden = false;
+	if (rdap.error) {
+		box.className = "lookup-result is-error";
+		box.textContent = localizeErrorText(rdap.error, isEn);
+		return;
+	}
+	box.className = "lookup-result";
+	box.innerHTML = `
+		<div class="lookup-result-head">
+			<span class="lookup-ip-big">${escapeHtml(rdap.name || rdap.query)}</span>
+			<div class="hero-badges">
+				<span class="summary-tag tone-blue">${escapeHtml((rdap.kind || "").toUpperCase())}</span>
+				${rdap.country ? `<span class="region-inline">${renderCountryFlagSvg(rdap.country)}<span class="region-code-text">${escapeHtml(rdap.country)}</span></span>` : ""}
+				${rdap.handle ? `<span class="site-cat-pill mono">${escapeHtml(rdap.handle)}</span>` : ""}
+			</div>
+		</div>
+		<div class="lookup-grid">
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Query" : "查询对象"}</span><span class="lookup-v mono">${escapeHtml(rdap.query)}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registrar / WHOIS server" : "注册商 / WHOIS Server"}</span><span class="lookup-v">${escapeHtml(rdap.registrar || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Organization / CIDR" : "所属组织 / 网段 CIDR"}</span><span class="lookup-v mono">${escapeHtml(rdap.cidr || rdap.orgName || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Abuse email" : "Abuse 举报邮箱"}</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered" : "注册日期"}</span><span class="lookup-v mono">${escapeHtml(rdap.events?.registered || "-")}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Expires / updated" : "到期 / 更新日期"}</span><span class="lookup-v mono">${escapeHtml([rdap.events?.expires || "-", rdap.events?.changed || "-"].join(" / "))}</span></div>
+		</div>
+		${
+			rdap.status?.length
+				? `<div class="intel-subsection"><div class="ext-links-row">${rdap.status.map((s) => `<span class="site-cat-pill mono">${escapeHtml(s)}</span>`).join("")}</div></div>`
+				: ""
+		}
+	`;
+}
+
 async function runWhoisLookup(rawTarget) {
 	const isEn = getLang() === "en";
 	const seq = ++state.whoisRunSeq;
@@ -5414,33 +5480,12 @@ async function runWhoisLookup(rawTarget) {
 		if (seq !== state.whoisRunSeq) return;
 		if (!res.ok || !rdap?.ok) throw new Error(rdap?.error || t("error"));
 
-		box.innerHTML = `
-			<div class="lookup-result-head">
-				<span class="lookup-ip-big">${escapeHtml(rdap.name || rdap.query)}</span>
-				<div class="hero-badges">
-					<span class="summary-tag tone-blue">${escapeHtml((rdap.kind || "").toUpperCase())}</span>
-					${rdap.country ? `<span class="region-inline">${renderCountryFlagSvg(rdap.country)}<span class="region-code-text">${escapeHtml(rdap.country)}</span></span>` : ""}
-					${rdap.handle ? `<span class="site-cat-pill mono">${escapeHtml(rdap.handle)}</span>` : ""}
-				</div>
-			</div>
-			<div class="lookup-grid">
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Query" : "查询对象"}</span><span class="lookup-v mono">${escapeHtml(rdap.query)}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registrar / WHOIS server" : "注册商 / WHOIS Server"}</span><span class="lookup-v">${escapeHtml(rdap.registrar || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Organization / CIDR" : "所属组织 / 网段 CIDR"}</span><span class="lookup-v mono">${escapeHtml(rdap.cidr || rdap.orgName || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Abuse email" : "Abuse 举报邮箱"}</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered" : "注册日期"}</span><span class="lookup-v mono">${escapeHtml(rdap.events?.registered || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Expires / updated" : "到期 / 更新日期"}</span><span class="lookup-v mono">${escapeHtml([rdap.events?.expires || "-", rdap.events?.changed || "-"].join(" / "))}</span></div>
-			</div>
-			${
-				rdap.status?.length
-					? `<div class="intel-subsection"><div class="ext-links-row">${rdap.status.map((s) => `<span class="site-cat-pill mono">${escapeHtml(s)}</span>`).join("")}</div></div>`
-					: ""
-			}
-		`;
+		state.whoisLast = rdap;
+		renderWhoisResult(rdap);
 	} catch (err) {
 		if (seq !== state.whoisRunSeq) return;
-		box.className = "lookup-result is-error";
-		box.textContent = localizeErrorText(err?.message || t("error"), getLang() === "en");
+		state.whoisLast = { error: err?.message || t("error") };
+		renderWhoisResult(state.whoisLast);
 	} finally {
 		if (btn && seq === state.whoisRunSeq) btn.disabled = false;
 	}

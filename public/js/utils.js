@@ -2,7 +2,7 @@
  * 通用工具库：安全请求、超时重试、JSONP、隐私脱敏、剪贴板与 Toast 提示
  */
 
-import { localizePlaceName } from "./node-locale.js?v=d4a42dc070";
+import { localizePlaceName } from "./node-locale.js?v=4ecbdff5a2";
 
 // 严格对齐 IPPure 6 段风险刻度 (0/15/25/40/50/70/100 => 100-risk: 86/76/61/51/31/0)
 const PURITY_SCORE_TIERS = [
@@ -870,6 +870,8 @@ const BACKEND_ERROR_EN = {
 	"状态查询失败": "Status lookup failed",
 	"官方状态接口无数据": "Official status API returned no data",
 	"网络错误": "Network error",
+	"TLS 握手期间连接被关闭": "Connection closed during TLS handshake",
+	"不支持的 DNS 类型（支持 A/AAAA/CNAME/TXT/MX/NS/PTR/CAA/SOA）": "Unsupported DNS type (supported: A/AAAA/CNAME/TXT/MX/NS/PTR/CAA/SOA)",
 };
 
 export function localizeErrorText(message, isEn) {

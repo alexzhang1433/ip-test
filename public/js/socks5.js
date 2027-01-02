@@ -4,7 +4,7 @@
  * 差异：去掉历史记录与出口地图；检测/解析接口指向本站 /api/check-socks5。
  */
 
-import { localizeErrorText, localizeGeoPart } from "./utils.js?v=d4a42dc070";
+import { localizeErrorText, localizeGeoPart } from "./utils.js?v=4ecbdff5a2";
 
 let s5RefInited = false;
 let s5RefAutoParam = "";

@@ -1,7 +1,7 @@
 // VIEW 14：真实地址生成器（按 GuooGaii/ip-geoaddress-generator 开源流程自行实现）
 // 后端 /api/real-address 聚合 randomuser.me + GeoIP + Nominatim；邮箱为合成 example.com（emailTemporary:false，不可收信）
 
-import { escapeHtml, localizeErrorText } from "./utils.js?v=d4a42dc070";
+import { escapeHtml, localizeErrorText } from "./utils.js?v=4ecbdff5a2";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [
@@ -50,7 +50,7 @@ export function buildRealAddressText(data, isEn = false) {
 		isEn ? "Address" : "真实地址",
 		...RA_ADDR_FIELDS.map((f) => `  ${isEn ? f.labelEn : f.labelZh}: ${f.get(data) || "-"}`),
 	];
-	if (data.warning) lines.push("", data.warning);
+	if (data.warning) lines.push("", localizeErrorText(data.warning, isEn));
 	return lines.join("\n");
 }
 
@@ -87,7 +87,7 @@ export function renderRealAddressResult(data, isEn = false) {
 			<span class="ra-meta-pill">${escapeHtml(src.coordinates || "-")}</span>
 			<span class="ra-meta-pill">${escapeHtml(src.email === "synthetic" ? (isEn ? "Synthetic email · example.com · not temporary" : "合成邮箱 · example.com · 非临时邮箱") : src.email || "-")}</span>
 		</div>
-		${data.warning ? `<div class="ra-warn">${escapeHtml(data.warning)}</div>` : ""}
+		${data.warning ? `<div class="ra-warn">${escapeHtml(localizeErrorText(data.warning, isEn))}</div>` : ""}
 		<div class="ra-grid">
 			<div class="ra-panel">
 				<div class="ra-panel-title">${isEn ? "Identity Profile" : "身份资料"}</div>
