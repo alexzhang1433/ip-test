@@ -7604,6 +7604,11 @@ kbd {
 	justify-content: center;
 }
 
+.home-purity-switcher .filter-chip {
+	white-space: nowrap;
+	max-width: 100%;
+}
+
 .home-purity-switcher .filter-chip.is-active {
 	box-shadow: var(--tab-active-shadow);
 	font-weight: 800;
