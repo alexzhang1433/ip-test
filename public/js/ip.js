@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=82220e6a1b";
+import { inferCountryCode } from "./i18n.js?v=922e5d2f27";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=82220e6a1b";
+} from "./utils.js?v=922e5d2f27";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -360,16 +360,30 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 	const resultsMap = new Map();
 
 	const computeSummary = () => {
-		const domesticItem =
-			resultsMap.get("ipip") || resultsMap.get("tencent") || resultsMap.get("cf-cn") || null;
+		// 国内探针可能返回 v6（如 ipip 拿到 240e:...）或 "-"，优先取 IPv4，
+		// 只有 v6 时才用 v6 填充，避免「中国出口 IPv4」标签下填 v6 地址
+		const isV4 = (ip) => /^\d{1,3}(\.\d{1,3}){3}$/.test(String(ip || ""));
+		const isV6 = (ip) => /^[0-9a-fA-F:]+$/.test(String(ip || "")) && String(ip).includes(":");
+		const domesticCandidates = ["ipip", "tencent", "cf-cn"]
+			.map((id) => resultsMap.get(id))
+			.filter((item) => item && (isV4(item.ip) || isV6(item.ip)));
+		const domesticV4Item = domesticCandidates.find((item) => isV4(item.ip)) || null;
+		const domesticItem = domesticV4Item || domesticCandidates[0] || null;
 		// cf-trace 按实际 IP 版本兜底：ip.sb 等单源被代理规则挡住时右卡不空白
 		const cfItem = resultsMap.get("cf-trace") || null;
 		const cfV4Item = cfItem?.ip && !cfItem.ip.includes(":") ? cfItem : null;
 		const cfV6Item = cfItem?.ip?.includes(":") ? cfItem : null;
 		const overseasV4Item =
-			resultsMap.get("ipsb-v4") || resultsMap.get("ident-v4") || resultsMap.get("ipinfo") || cfV4Item || null;
-		const overseasV6Item = resultsMap.get("ipsb-v6") || resultsMap.get("ident-v6") || cfV6Item || null;
-		const domesticV6Item = resultsMap.get("mir6")?.ip?.includes(":") ? resultsMap.get("mir6") : null;
+			[resultsMap.get("ipsb-v4"), resultsMap.get("ident-v4"), resultsMap.get("ipinfo"), cfV4Item].find(
+				(item) => item && isV4(item.ip),
+			) || null;
+		const overseasV6Item =
+			[resultsMap.get("ipsb-v6"), resultsMap.get("ident-v6"), cfV6Item].find(
+				(item) => item && isV6(item.ip),
+			) || null;
+		const domesticV6Item =
+			domesticCandidates.find((item) => isV6(item.ip)) ||
+			(isV6(resultsMap.get("mir6")?.ip) ? resultsMap.get("mir6") : null);
 
 		const domesticIp = domesticItem?.ip || "";
 		const overseasV4 = overseasV4Item?.ip || "";
@@ -378,8 +392,9 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 		const overseasIpType = resultsMap.get("ident-v4")?.ipType || resultsMap.get("ident-v6")?.ipType || "";
 
 		let routingMode = "detecting";
-		if (domesticIp && overseasV4) {
-			if (domesticIp !== overseasV4) {
+		// 分流判定只比同族 v4，国内只有 v6 时不拿 v6 与海外 v4 比
+		if (domesticV4Item && overseasV4) {
+			if (domesticV4Item.ip !== overseasV4) {
 				routingMode = "split";
 			} else {
 				const domesticLoc =
@@ -417,10 +432,11 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 
 	const sourcePromises = activeSources.map(async (source) => {
 		try {
-			const retries = source.stack === "v6" ? 1 : 2;
+			// 国内三路并行互为冗余，不重试：全失败约 4 秒落终态，别让 AI 页卡在检测中近 10 秒
+			const retries = source.stack === "v6" || source.group === "domestic" ? 1 : 2;
 			const data = await runWithRetries(({ signal }) => source.fetch({ signal }), {
 				retries,
-				timeoutPerAttempt: source.stack === "v6" ? 3800 : 4800,
+				timeoutPerAttempt: source.stack === "v6" || source.group === "domestic" ? 4000 : 4800,
 			});
 			resultsMap.set(source.id, { ...data, ok: true });
 			onRowUpdate?.(source, { ...data, ok: true });

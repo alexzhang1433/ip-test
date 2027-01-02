@@ -2,8 +2,8 @@
  * 叮当 × IP Test — Globalping 全球多节点 MTR 路由追踪与 Leaflet 路线可视化引擎
  */
 
-import { getLang } from "./i18n.js?v=82220e6a1b";
-import { escapeHtml } from "./utils.js?v=82220e6a1b";
+import { getLang } from "./i18n.js?v=922e5d2f27";
+import { escapeHtml } from "./utils.js?v=922e5d2f27";
 
 export const CURATED_TRACE_PROBES = [
 	{ id: "sg-1", country: "SG", city: "Singapore", labelZh: "新加坡 · 主力亚太节点", labelEn: "Singapore · APAC", location: { country: "SG" } },
