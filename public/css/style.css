@@ -3712,6 +3712,8 @@ kbd {
 .score-grade-tag {
 	display: inline-flex;
 	align-items: center;
+	white-space: nowrap;
+	flex-shrink: 0;
 	padding: 2px 9px;
 	border-radius: 999px;
 	font-size: 12.5px;
@@ -7574,14 +7576,25 @@ kbd {
 		gap: 10px;
 	}
 
+	/* 体检头：分卡占满一行，复制/生成按钮下排各半，徽标横排不竖 */
 	.lookup-head-actions {
 		width: 100%;
-		justify-content: space-between;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 10px;
 	}
 
 	.lookup-result-head .score-number-box {
-		flex: 1;
+		grid-column: 1 / -1;
+		justify-content: center;
 		min-width: 0;
+		padding: 10px 14px;
+	}
+
+	.lookup-head-actions .action-chip-btn {
+		width: 100%;
+		justify-content: center;
+		white-space: nowrap;
 	}
 
 	.risk-ruler-head {

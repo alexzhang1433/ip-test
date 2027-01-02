@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=75d0844c38";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=75d0844c38";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=75d0844c38";
-import { runDnsChecks } from "./dns.js?v=75d0844c38";
+} from "./ai-cf.js?v=45b6aa9dce";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=45b6aa9dce";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=45b6aa9dce";
+import { runDnsChecks } from "./dns.js?v=45b6aa9dce";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=75d0844c38";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=75d0844c38";
+} from "./i18n.js?v=45b6aa9dce";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=45b6aa9dce";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=75d0844c38";
-import { renderSiteIcon } from "./site-icons.js?v=75d0844c38";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=75d0844c38";
+} from "./probe.js?v=45b6aa9dce";
+import { renderSiteIcon } from "./site-icons.js?v=45b6aa9dce";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=45b6aa9dce";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=75d0844c38";
-import { runWebRtcCheck } from "./webrtc.js?v=75d0844c38";
+} from "./utils.js?v=45b6aa9dce";
+import { runWebRtcCheck } from "./webrtc.js?v=45b6aa9dce";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=75d0844c38";
+} from "./trace.js?v=45b6aa9dce";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=75d0844c38";
+} from "./real-address.js?v=45b6aa9dce";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=75d0844c38").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=45b6aa9dce").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=75d0844c38").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=45b6aa9dce").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=75d0844c38").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=45b6aa9dce").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=75d0844c38").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=45b6aa9dce").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=75d0844c38").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=45b6aa9dce").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -1942,7 +1942,8 @@ function classifyRiskClient(riskScore, tierObj) {
 
 function renderRiskRulerHtml(riskScore, title, subtitle = "", tierObj = null, compact = false) {
 	const meta = classifyRiskClient(riskScore, tierObj);
-	const leftPct = Math.max(8, Math.min(92, meta.score));
+	// 气泡半宽约 56px：用 clamp 夹住，手机上 0%/100% 也不溢出卡片
+	const leftCss = `clamp(56px, ${meta.score}%, calc(100% - 56px))`;
 	const ticks = [0, 15, 25, 40, 50, 70, 100];
 	return `
 		<div class="risk-ruler-block${compact ? " is-compact" : ""}">
@@ -1951,7 +1952,7 @@ function renderRiskRulerHtml(riskScore, title, subtitle = "", tierObj = null, co
 				${subtitle ? `<span class="risk-ruler-sub">${escapeHtml(subtitle)}</span>` : ""}
 			</div>
 			<div class="risk-ruler-stage">
-				<div class="risk-ruler-bubble tone-${meta.tone}" style="left: ${leftPct}%">
+				<div class="risk-ruler-bubble tone-${meta.tone}" style="left: ${leftCss}">
 					<span class="num">${meta.score}%</span> ${escapeHtml(meta.label)}
 				</div>
 				<div class="risk-ruler-bar" aria-hidden="true">

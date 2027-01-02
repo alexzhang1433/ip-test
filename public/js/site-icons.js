@@ -4,7 +4,7 @@
  * 对用户自定义域名则自动按哈希生成彩色首字母徽标。
  */
 
-import { escapeHtml } from "./utils.js?v=75d0844c38";
+import { escapeHtml } from "./utils.js?v=45b6aa9dce";
 
 const AVAILABLE_ICON_KEYS = new Set([
 	"cloudflare",
