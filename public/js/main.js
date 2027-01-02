@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=9e6ac0b6f6";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=9e6ac0b6f6";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=9e6ac0b6f6";
-import { runDnsChecks } from "./dns.js?v=9e6ac0b6f6";
+} from "./ai-cf.js?v=791e67dff2";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=791e67dff2";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=791e67dff2";
+import { runDnsChecks } from "./dns.js?v=791e67dff2";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=9e6ac0b6f6";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=9e6ac0b6f6";
+} from "./i18n.js?v=791e67dff2";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=791e67dff2";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=9e6ac0b6f6";
-import { renderSiteIcon } from "./site-icons.js?v=9e6ac0b6f6";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=9e6ac0b6f6";
+} from "./probe.js?v=791e67dff2";
+import { renderSiteIcon } from "./site-icons.js?v=791e67dff2";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=791e67dff2";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=9e6ac0b6f6";
-import { runWebRtcCheck } from "./webrtc.js?v=9e6ac0b6f6";
+} from "./utils.js?v=791e67dff2";
+import { runWebRtcCheck } from "./webrtc.js?v=791e67dff2";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=9e6ac0b6f6";
+} from "./trace.js?v=791e67dff2";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=9e6ac0b6f6";
+} from "./real-address.js?v=791e67dff2";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=9e6ac0b6f6").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=791e67dff2").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=9e6ac0b6f6").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=791e67dff2").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=9e6ac0b6f6").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=791e67dff2").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=9e6ac0b6f6").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=791e67dff2").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=9e6ac0b6f6").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=791e67dff2").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -1401,10 +1401,29 @@ function renderSplitMatrixRows() {
 						(probeGeo ? localizeGeoText(probeGeo, "CN", isEn) : "") ||
 						localizeGeoDisplay(geo, isEn) ||
 						localizeGeoText(geo?.location, geo?.countryCode || res.loc, isEn);
-					const locText = hideGeo ? maskLocation(localizedLoc, isDom) : localizedLoc;
-					// 探针归属地已含运营商（如「…柳州 电信」/China Telecom）时
-					// 不再叠国外库的 CHINANET BACKBONE 第二行
-					const ispText = hideGeo || (probeGeo && localizedLoc.split(" · ").length >= 3) ? "" : geo?.isp;
+					// 国内探针归属地尾巴的运营商拆到第二行 ISP 专用位置（同 HostPapa），
+					// 第一行只留国家·省·市；中文补全称（电信→中国电信）
+					const carrierMap = {
+						电信: ["中国电信", "China Telecom"],
+						中国电信: ["中国电信", "China Telecom"],
+						"China Telecom": ["中国电信", "China Telecom"],
+						联通: ["中国联通", "China Unicom"],
+						中国联通: ["中国联通", "China Unicom"],
+						"China Unicom": ["中国联通", "China Unicom"],
+						移动: ["中国移动", "China Mobile"],
+						中国移动: ["中国移动", "China Mobile"],
+						"China Mobile": ["中国移动", "China Mobile"],
+						广电: ["中国广电", "China Broadnet"],
+						"China Broadnet": ["中国广电", "China Broadnet"],
+						铁通: ["中国铁通", "China Tietong"],
+						"China Tietong": ["中国铁通", "China Tietong"],
+					};
+					const locParts = localizedLoc.split(" · ");
+					const carrier = probeGeo && locParts.length >= 3 ? carrierMap[locParts[locParts.length - 1]] : null;
+					const locOnly = carrier ? locParts.slice(0, -1).join(" · ") : localizedLoc;
+					const locText = hideGeo ? maskLocation(locOnly, isDom) : locOnly;
+					// 探针归属地已含运营商时不再叠国外库的 CHINANET BACKBONE 第二行
+					const ispText = hideGeo ? "" : carrier ? carrier[isEn ? 1 : 0] : probeGeo && locParts.length >= 3 ? "" : geo?.isp;
 					geoHtml = `
 						<div>${renderRegionHtml(probeGeo ? "CN" : geo?.countryCode || res.loc, locText, hideGeo)}</div>
 						${ispText ? `<div class="ip-extra">${escapeHtml(ispText)}</div>` : ""}
