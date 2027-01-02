@@ -7712,10 +7712,10 @@ kbd {
 	}
 }
 
-/* IP 墙了没：浅色结果表（紧凑行、语义柱色；不再用黑底） */
+/* IP 墙了没：对齐 ping.pe 原站结果表外观（黑底、绿色表头、紧凑行、原站柱色） */
 .block-detail-scroll {
-	background: var(--surface);
-	border-color: var(--line);
+	background: #000;
+	border-color: #204020;
 	border-radius: 4px;
 }
 
@@ -7727,8 +7727,8 @@ kbd {
 
 .block-detail-table th {
 	padding: 2px 7px 1px 3px;
-	background: var(--good-soft);
-	color: var(--good-ink);
+	background: #009000;
+	color: #000;
 	border: none;
 	font-size: 13px;
 	font-weight: 700;
@@ -7749,7 +7749,7 @@ kbd {
 	padding: 1px 7px 1px 3px;
 	background-color: transparent;
 	border: none;
-	color: var(--text);
+	color: #fff;
 	font-size: 13px;
 	line-height: 1.15;
 	white-space: nowrap;
@@ -7761,80 +7761,80 @@ kbd {
 
 .block-detail-table tbody tr:hover td,
 .block-detail-scroll .block-detail-table tbody tr:hover td {
-	background-color: var(--surface-hover);
+	background-color: transparent;
 }
 
 .block-detail-table .block-mtr-btn {
-	color: var(--good-ink);
+	color: #10e02d;
 	font-weight: 400;
 	padding: 0;
 	font-size: 13px;
 }
 
 .block-detail-table .block-mtr-btn:hover {
-	color: var(--good-ink);
+	color: #10e02d;
 	text-decoration: underline;
 }
 
 .block-detail-table .chart-bar-good {
-	fill: #15803d;
+	fill: #009000;
 }
 
 .block-detail-table .chart-bar-mid {
-	fill: #a16207;
+	fill: #d0d000;
 }
 
 .block-detail-table .chart-bar-warn {
-	fill: #ea580c;
+	fill: #f0a030;
 }
 
 .block-detail-table .chart-bar-bad {
-	fill: #dc2626;
+	fill: #ff0000;
 }
 
 .block-detail-table .chart-baseline {
-	stroke: var(--line);
+	stroke: #102510;
 }
 
 .block-detail-table .block-dns-text {
-	color: var(--text-soft);
+	color: #e5e5e5;
 }
 
 .block-detail-scroll .block-mtr-inline > td {
-	background: var(--surface-soft);
-	border-bottom: 1px solid var(--line);
+	background: #001800;
+	border-bottom: 1px solid #102510;
 }
 
 .block-detail-scroll .block-mtr-inline-title {
-	color: var(--good-ink);
+	color: #c0f0c0;
 }
 
 .block-detail-scroll .block-mtr-inline-status {
-	color: var(--text-faint);
+	color: #80a080;
 }
 
 .block-detail-scroll .block-mtr-table-wrap {
-	background: var(--surface);
-	border-color: var(--line);
+	background: #000;
+	border-color: #204020;
 	border-radius: 3px;
 }
 
 .block-detail-scroll .block-mtr-table {
-	color: var(--text);
+	color: #c8f0c8;
 }
 
 .block-detail-scroll .block-mtr-table th {
-	background: var(--good-soft);
-	color: var(--good-ink);
+	background: #009000;
+	color: #000;
 }
 
 .block-detail-scroll .block-mtr-table th,
 .block-detail-scroll .block-mtr-table td {
-	border-color: var(--line);
+	border-color: #204020;
 }
 
 .block-detail-scroll .block-mtr-table td {
-	color: var(--text);
+	color: #d0f0d0;
 }
 
 /* IP 墙了没：Chart 列底部时间轴（对齐 ping.pe tr#tr-timestamps） */

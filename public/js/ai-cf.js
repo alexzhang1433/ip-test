@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 9 路调度对比（7 类套餐/入口） + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=fc937863b3";
-import { fetchWithTimeout, isEnglishUi, median, localizeErrorText } from "./utils.js?v=fc937863b3";
+import { parseTraceText } from "./split-matrix.js?v=c6a8c2faf6";
+import { fetchWithTimeout, isEnglishUi, median, localizeErrorText } from "./utils.js?v=c6a8c2faf6";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
