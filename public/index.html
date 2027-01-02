@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=cbb8151431" />
+    <link rel="stylesheet" href="/css/style.css?v=b58b32d1c7" />
     <!-- socks5-ref.css 仅进入 #/socks5 时由 main.js 懒加载，首屏不拉 -->
   </head>
   <body>
@@ -1795,19 +1795,19 @@ bash traffic_ctrl.sh req</code>
 							<div class="filter-panel" id="filterPanel" hidden>
 								<div class="filter-row">
 									<span class="filter-row-label" data-i18n="s5FilterRisk">风控</span>
-									<div class="filter-options" id="primaryFilterGroup" aria-label="风控评级筛选"></div>
+									<div class="filter-options" id="primaryFilterGroup" aria-label="风控评级筛选" data-i18n-aria="s5FilterRiskAria"></div>
 								</div>
 								<div class="filter-row">
 									<span class="filter-row-label" data-i18n="s5FilterProto">协议</span>
-									<div class="filter-options" id="protocolFilterGroup" aria-label="代理协议筛选"></div>
+									<div class="filter-options" id="protocolFilterGroup" aria-label="代理协议筛选" data-i18n-aria="s5FilterProtoAria"></div>
 								</div>
 								<div class="filter-row">
 									<span class="filter-row-label" data-i18n="s5FilterRegion">地区</span>
-									<div class="filter-options" id="countryFilterGroup" aria-label="出口地区筛选"></div>
+									<div class="filter-options" id="countryFilterGroup" aria-label="出口地区筛选" data-i18n-aria="s5FilterRegionAria"></div>
 								</div>
 								<div class="filter-row">
 									<span class="filter-row-label" data-i18n="s5FilterExport">导出</span>
-									<div class="filter-options export-options" id="exportGroup" aria-label="导出当前筛选结果">
+									<div class="filter-options export-options" id="exportGroup" aria-label="导出当前筛选结果" data-i18n-aria="s5FilterExportAria">
 										<button class="filter-chip export-chip" type="button" data-export-format="clipboard" data-i18n="s5ExportClipboard">粘贴板</button>
 										<button class="filter-chip export-chip" type="button" data-export-format="txt" data-i18n="s5ExportTxt">TXT文件</button>
 										<button class="filter-chip export-chip" type="button" data-export-format="csv" data-i18n="s5ExportCsv">CSV文件</button>
@@ -2038,6 +2038,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=cbb8151431"></script>
+    <script type="module" src="/js/main.js?v=b58b32d1c7"></script>
 </body>
 </html>

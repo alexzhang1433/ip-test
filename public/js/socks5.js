@@ -4,7 +4,7 @@
  * 差异：去掉历史记录与出口地图；检测/解析接口指向本站 /api/check-socks5。
  */
 
-import { localizeGeoPart } from "./utils.js?v=cbb8151431";
+import { localizeGeoPart } from "./utils.js?v=b58b32d1c7";
 
 let s5RefInited = false;
 let s5RefAutoParam = "";
@@ -2562,7 +2562,7 @@ export function initSocks5Ref(initialParam = "") {
 					'<span class="result-detail">' + T('检测请求执行失败，可能是接口异常或网络中断。', 'Check request failed; API error or network interruption.') + '</span>';
 				itemObj.meta.innerHTML =
 					buildMetaChip(T('请求异常', 'Request error'), 'error', 'meta-chip-danger') +
-					buildMetaChip(error && error.name === 'AbortError' ? T('检测请求超时', 'Check request timed out') : '请稍后重试', 'retry');
+					buildMetaChip(error && error.name === 'AbortError' ? T('检测请求超时', 'Check request timed out') : T('请稍后重试', 'Please retry later'), 'retry');
 				itemObj.exitList.innerHTML = '';
 			}
 
@@ -2764,12 +2764,107 @@ export function initSocks5Ref(initialParam = "") {
 			}
 		});
 
+
+		// 语言切换时按已存 record 重绘结果卡（信息/徽标/meta/落地 IP/已展开详情），不重跑检测
+		function rerenderResultCards() {
+			resultRecords.forEach(function (record) {
+				const el = record.el;
+				if (!el) return;
+				const info = el.querySelector('.result-info');
+				const badge = el.querySelector('.status-badge');
+				const meta = el.querySelector('.result-meta');
+				const exitList = el.querySelector('.exit-list');
+				const data = record.data;
+				if (record.status === 'success' && data) {
+					const exitIps = record.exitIps || [];
+					const latency = formatLatency(data.responseTime);
+					if (badge) {
+						badge.className = 'status-badge status-success';
+						badge.innerText = latency;
+						setLatencyTooltip(badge, data, latency);
+					}
+					if (info) info.innerHTML =
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
+						buildCopyableTarget(data.link || record.target) +
+						'<span class="result-detail">' + T('代理验证通过，可继续查看出口位置和网络信息。', 'Proxy verified; see exit location and network details below.') + '</span>';
+					if (meta) meta.innerHTML = [
+						buildMetaChip(joinUniqueValues(exitIps.map(function (e) { return formatExitLocation(e.exitData); }), T('地区未知', 'Region unknown')), 'location'),
+						buildMetaChip(joinUniqueValues(exitIps.map(function (e) { return formatExitNetwork(e.exitData); }), T('ASN / 运营商未知', 'ASN / carrier unknown')), 'network'),
+						buildMetaChip(joinUniqueValues(exitIps.map(function (e) { return formatExitTypeDetail(e.exitData); }), T('类型未知', 'Type unknown')), 'network', 'meta-chip-strong'),
+						buildMetaChip(joinUniqueValues(exitIps.map(function (e) { return formatExitRiskText(e.exitData); }), T('未知', 'Unknown')), 'shield', getHighestExitRiskChipModifier(exitIps))
+					].join('');
+					if (exitList) renderExitList(exitList, exitIps);
+					const container = el.querySelector('.map-container-wrapper');
+					if (container && container.style.display === 'block' && container.dataset.activeExitKey) {
+						const active = exitIps.find(function (e) { return getExitSelectionKey(e.exitData, e.ip) === container.dataset.activeExitKey; });
+						if (active) {
+							renderExitDetailPanel(container, active.exitData);
+							const card = exitList?.querySelector('[data-exit-key="' + CSS.escape(container.dataset.activeExitKey) + '"]');
+							if (card) {
+								card.classList.add('is-active');
+								card.querySelector('.exit-ip-detail-toggle')?.setAttribute('aria-expanded', 'true');
+							}
+						}
+					}
+				} else if (record.status === 'stopped') {
+					if (badge) { badge.className = 'status-badge status-error'; badge.innerText = T('已停止', 'Stopped'); }
+					if (info) info.innerHTML =
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
+						buildCopyableTarget(record.target) +
+						'<span class="result-detail">' + T('检测已手动停止，未继续请求该代理。', 'Stopped manually; this proxy was not checked further.') + '</span>';
+					if (meta) meta.innerHTML = buildMetaChip(T('已停止', 'Stopped'), 'info');
+				} else if (record.status === 'error') {
+					if (badge) { badge.className = 'status-badge status-error'; badge.innerText = data ? T('不可用', 'Unavailable') : T('失败', 'Failed'); }
+					if (info) info.innerHTML =
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
+						buildCopyableTarget(record.target) +
+						'<span class="result-detail">' + (data
+							? T('无法通过该代理访问 www.iplocate.io，请更换目标后重试。', 'Could not reach www.iplocate.io through this proxy; try another target.')
+							: T('检测请求执行失败，可能是接口异常或网络中断。', 'Check request failed; API error or network interruption.')) + '</span>';
+					if (meta) meta.innerHTML = data
+						? buildMetaChip(T('检测未通过', 'Check failed'), 'error', 'meta-chip-danger') +
+							buildMetaChip(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), 'info')
+						: buildMetaChip(T('请求异常', 'Request error'), 'error', 'meta-chip-danger') +
+							buildMetaChip(T('请稍后重试', 'Please retry later'), 'retry');
+				} else {
+					if (badge) { badge.className = 'status-badge status-pending'; badge.innerText = T('等待中', 'Pending'); }
+					if (info) info.innerHTML =
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
+						buildCopyableTarget(record.target) +
+						'<span class="result-detail">' + T('已加入检测队列，正在等待返回结果。', 'Queued; waiting for the result.') + '</span>';
+					if (meta) meta.innerHTML = buildMetaChip(T('准备建立检测请求', 'Preparing check request'), 'prep');
+				}
+			});
+		}
+
 		s5Rerender = function () {
 			setModeVisuals(Boolean(batchMode.checked));
 			setCheckButtonRunning(Boolean(activeRun));
+			// 输入框 placeholder 随语言（保留已输入内容）
+			const currentInput = document.getElementById('inputList');
+			if (currentInput) {
+				currentInput.placeholder = batchMode.checked
+					? T('每行一个代理，例如：\nsocks5://user:pass@proxy.example.com:1080\nhttp://1.1.1.1:8080\nhttps://8.8.8.8:443\nturn://test:test@167.172.34.1:3478\nsstp://vpn:vpn@vpn986755484.opengw.net:1852', 'One proxy per line, e.g.:\nsocks5://user:pass@proxy.example.com:1080\nhttp://1.1.1.1:8080\nhttps://8.8.8.8:443\nturn://test:test@167.172.34.1:3478\nsstp://vpn:vpn@vpn986755484.opengw.net:1852')
+					: T('例如：socks5://user:pass@proxy.example.com:1080', 'e.g. socks5://user:pass@proxy.example.com:1080');
+			}
 			renderDashboard();
 			updateResultFilters();
-			if (!resultRecords.length && appState === 'idle') {
+			rerenderResultCards();
+			// 进度/空状态按当前 appState 恢复（静态 i18n 会先把它们重置为 idle 文案）
+			const failCount = Math.max(totalTargets - successCount, 0);
+			if (appState === 'done') {
+				progressText.innerText = T('总计 ' + totalTargets + ' · 有效 ' + successCount + ' · 失败 ' + failCount, 'Total ' + totalTargets + ' · valid ' + successCount + ' · failed ' + failCount);
+			} else if (appState === 'stopped') {
+				progressText.innerText = T('已停止 · 已完成 ' + completedCount + ' / ' + totalTargets + ' · 有效 ' + successCount, 'Stopped · ' + completedCount + ' / ' + totalTargets + ' done · ' + successCount + ' valid');
+			} else if (appState === 'running' || appState === 'resolving') {
+				progressText.innerText = completedCount + ' / ' + totalTargets;
+			} else if (appState === 'empty') {
+				progressText.innerText = T('未解析到目标', 'No targets resolved');
+				showEmptyState(T('没有可检测的候选目标', 'No checkable targets'), T('请检查输入格式，或确认域名是否存在 A / AAAA 记录。', 'Check the input format, or whether the domain has A / AAAA records.'));
+			} else if (appState === 'error') {
+				progressText.innerText = T('系统错误', 'System error');
+				showEmptyState(T('检测流程中断', 'Check interrupted'), T('请求过程中发生异常，请稍后重试。', 'An error occurred during the request; try again later.'));
+			} else if (!resultRecords.length) {
 				showEmptyState(T('等待开始检测', 'Waiting to start'), T('输入目标后，检测结果和出口信息会在这里展示。', 'Enter targets and results plus exit info will show here.'));
 				progressText.innerText = T('尚未开始', 'Not started');
 			}
