@@ -4,7 +4,7 @@
 // 判定：CN_* 节点全部超时且海外节点可达 => blocked；有 CN 可达但另有 CN 超时 => partial；全部可达 => clean。
 // MTR 结果首次返回约 20–25 秒，采用「起任务 → 前端按节点轮询 → 停止」两段式接口。
 
-import { json, isIp, isDomain } from "../_lib.js";
+import { json, isIp, isDomain, readTextCapped } from "../_lib.js";
 
 const PINGPE = "https://ping.pe";
 const UA =
@@ -49,6 +49,10 @@ const ALLOWED_POLL_ORIGINS = new Set(Object.values(COMMANDS).map((def) => "https
 
 const cache = new Map();
 const inflight = new Map();
+const FRESH_MIN_INTERVAL_MS = 10000;
+const MAX_INFLIGHT_CHECKS = 6;
+const MAX_ACTIVE_STARTS = 6;
+let activeStarts = 0;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,7 +70,7 @@ async function requestText(url, options = {}, timeoutMs = 8000) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
-    const text = await res.text();
+    const text = await readTextCapped(res, 4 * 1024 * 1024);
     return { res, text };
   } finally {
     clearTimeout(timer);
@@ -853,7 +857,7 @@ async function handlePingPoll(url) {
     const state = (payload && payload.state) || {};
     return json({ ok: true, rows, pending: Number(state.outstandingNodeCount) || 0 });
   } catch (e) {
-    return json({ ok: false, error: String((e && e.message) || e || "轮询失败") }, 502);
+    return json({ ok: false, error: String((e && e.message) || e || "轮询失败") }, 200);
   }
 }
 
@@ -902,7 +906,7 @@ async function handleMtrPoll(url) {
     const pending = Number(state.outstandingNodeCount) || 0;
     return json({ ok: true, node, rows: [...byNode.values()], pending });
   } catch (e) {
-    return json({ ok: false, error: String((e && e.message) || e || "MTR 轮询失败") }, 502);
+    return json({ ok: false, error: String((e && e.message) || e || "MTR 轮询失败") }, 200);
   }
 }
 
@@ -948,10 +952,14 @@ export async function onRequestGet({ request, waitUntil }) {
   }
 
   if (parsed.mode === "mtr") {
+    if (activeStarts >= MAX_ACTIVE_STARTS) return json({ ok: false, error: "检测任务繁忙，请稍后再试" }, 200);
+    activeStarts += 1;
     try {
       return json(await startMtrSession(parsed));
     } catch (e) {
-      return json({ ok: false, error: String((e && e.message) || e || "MTR 启动失败") }, 502);
+      return json({ ok: false, error: String((e && e.message) || e || "MTR 启动失败") }, 200);
+    } finally {
+      activeStarts -= 1;
     }
   }
 
@@ -962,27 +970,34 @@ export async function onRequestGet({ request, waitUntil }) {
   const dense_mode = url.searchParams.get("dense") === "1" ? 1 : 0;
 
   if (action === "start") {
+    if (activeStarts >= MAX_ACTIVE_STARTS) return json({ ok: false, error: "检测任务繁忙，请稍后再试" }, 200);
+    activeStarts += 1;
     try {
       return json(await handleStart(parsed, { interval_s, dense_mode }));
     } catch (e) {
-      return json({ ok: false, error: String((e && e.message) || e || "启动失败") }, 502);
+      return json({ ok: false, error: String((e && e.message) || e || "启动失败") }, 200);
+    } finally {
+      activeStarts -= 1;
     }
   }
 
   const fresh = url.searchParams.get("fresh") === "1";
   const key = parsed.command + "|" + parsed.subject.toLowerCase() + "|" + interval_s + "|" + dense_mode;
 
-  if (!fresh) {
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.t < CACHE_TTL) {
-      return json({ ...hit.data, cached: true, mtrStream: null });
-    }
+  const hit = cache.get(key);
+  // fresh 也受最小间隔约束：10 秒内重复 fresh 回缓存，防反复在 ping.pe 起任务
+  if (hit && Date.now() - hit.t < (fresh ? FRESH_MIN_INTERVAL_MS : CACHE_TTL)) {
+    return json({ ...hit.data, cached: true, mtrStream: null });
   }
 
   let job = inflight.get(key);
+  if (!job && inflight.size >= MAX_INFLIGHT_CHECKS) {
+    return json({ ok: false, error: "检测任务繁忙，请稍后再试" }, 200);
+  }
   if (!job) {
     job = runCheck(parsed, waitUntil, { interval_s, dense_mode })
       .then((data) => {
+        if (cache.size >= 200) cache.delete(cache.keys().next().value);
         cache.set(key, { t: Date.now(), data });
         return data;
       })
@@ -993,6 +1008,6 @@ export async function onRequestGet({ request, waitUntil }) {
   try {
     return json(await job);
   } catch (e) {
-    return json({ ok: false, error: String((e && e.message) || e || "检测失败") }, 502);
+    return json({ ok: false, error: String((e && e.message) || e || "检测失败") }, 200);
   }
 }

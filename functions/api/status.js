@@ -35,7 +35,9 @@ const SERVICES = [
 ];
 
 const CACHE_TTL = 60000;
+const FRESH_MIN_INTERVAL_MS = 10000;
 let cache = { t: 0, data: null };
+let inflight = null;
 
 async function fetchOne(s) {
   const base = {
@@ -98,13 +100,7 @@ async function attachIncidents(s, item) {
   }
 }
 
-export async function onRequestGet({ request }) {
-  const url = new URL(request.url);
-  const fresh = url.searchParams.get("fresh") === "1";
-  if (!fresh && cache.data && Date.now() - cache.t < CACHE_TTL) {
-    return json(cache.data);
-  }
-
+async function refresh() {
   const items = await Promise.all(SERVICES.map(fetchOne));
   const degraded = items
     .map((item, idx) => ({ item, idx }))
@@ -115,8 +111,26 @@ export async function onRequestGet({ request }) {
       await attachIncidents(SERVICES[idx], item);
     }),
   );
-
   const data = { ok: true, items, fetchedAt: new Date().toISOString() };
   cache = { t: Date.now(), data };
-  return json(data);
+  return data;
+}
+
+export async function onRequestGet({ request }) {
+  const url = new URL(request.url);
+  const fresh = url.searchParams.get("fresh") === "1";
+  const age = Date.now() - cache.t;
+  // fresh 也受最小间隔约束：10 秒内重复 fresh 直接回缓存，防刷扇出（26 家 + 事件接口）
+  if (cache.data && ((!fresh && age < CACHE_TTL) || (fresh && age < FRESH_MIN_INTERVAL_MS))) {
+    return json(cache.data);
+  }
+  // 并发请求（含 fresh）共享同一份扇出
+  if (!inflight) {
+    inflight = refresh().finally(() => { inflight = null; });
+  }
+  try {
+    return json(await inflight);
+  } catch (e) {
+    return json({ ok: false, error: String((e && e.message) || e || "状态查询失败") }, 200);
+  }
 }

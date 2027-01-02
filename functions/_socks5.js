@@ -167,10 +167,87 @@ export function parseSocks5Address(input) {
   return { type: "socks5", username, password, hostname, port };
 }
 
-export function formatProxyAuthority(proxy) {
+// 回显用打码 authority：密码永不出现在响应里
+export function formatMaskedAuthority(proxy) {
   const host = proxy.hostname.includes(":") ? `[${proxy.hostname}]` : proxy.hostname;
-  const auth = proxy.username !== null && proxy.password !== null ? `${proxy.username}:${proxy.password}@` : "";
+  const auth = proxy.username !== null && proxy.password !== null ? `${proxy.username}:***@` : "";
   return `${auth}${host}:${proxy.port}`;
+}
+
+function ipv4Octets(value) {
+  const parts = String(value || "").split(".");
+  if (parts.length !== 4) return null;
+  if (!parts.every((part) => /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)) return null;
+  return parts.map(Number);
+}
+
+function isPrivateIpv4(o) {
+  const [a, b] = o;
+  return (
+    a === 0 || a === 10 || a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0 && o[2] <= 2) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 198 && b === 51 && o[2] === 100) ||
+    (a === 203 && b === 0 && o[2] === 113) ||
+    a >= 224
+  );
+}
+
+function expandIpv6(value) {
+  let body = String(value || "").toLowerCase();
+  if (body.includes(".")) {
+    const idx = body.lastIndexOf(":");
+    const o = ipv4Octets(body.slice(idx + 1));
+    if (!o) return null;
+    const hi = ((o[0] << 8) | o[1]).toString(16);
+    const lo = ((o[2] << 8) | o[3]).toString(16);
+    body = body.slice(0, idx + 1) + hi + ":" + lo;
+  }
+  const sides = body.split("::");
+  if (sides.length > 2) return null;
+  const parse = (side) => (side ? side.split(":").map((g) => parseInt(g, 16)) : []);
+  const left = parse(sides[0]);
+  const right = sides.length === 2 ? parse(sides[1]) : [];
+  if ([...left, ...right].some((g) => !Number.isFinite(g) || g > 0xffff)) return null;
+  if (sides.length === 1) return left.length === 8 ? left : null;
+  const fill = 8 - left.length - right.length;
+  if (fill < 1) return null;
+  return [...left, ...Array(fill).fill(0), ...right];
+}
+
+// 私网 / 回环 / 链路本地 / CGNAT / 文档保留 / 组播等一律不连，防把本站当内网探针
+export function isPrivateHost(hostname) {
+  const host = stripIPv6Brackets(String(hostname || "").trim().toLowerCase().replace(/\.$/, ""));
+  if (!host) return true;
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".home.arpa")) return true;
+  const o = ipv4Octets(host);
+  if (o) return isPrivateIpv4(o);
+  if (host.includes(":")) {
+    const g = expandIpv6(host);
+    if (!g) return true;
+    if (g.every((x) => x === 0)) return true; // ::
+    if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return true; // ::1
+    if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) {
+      return isPrivateIpv4([g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff]); // ::ffff:a.b.c.d
+    }
+    if ((g[0] & 0xfe00) === 0xfc00) return true; // fc00::/7
+    if ((g[0] & 0xffc0) === 0xfe80) return true; // fe80::/10
+    if ((g[0] & 0xff00) === 0xff00) return true; // ff00::/8
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return true; // 2001:db8::/32
+    if (g[0] === 0x0100 && (g[1] & 0xffc0) === 0) return true; // 100::/64 丢弃段近似
+    return false;
+  }
+  return false;
+}
+
+function privateHostError() {
+  const err = new Error("代理主机为私网/保留地址，已拦截");
+  err.status = 400;
+  return err;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -939,15 +1016,25 @@ function isIPv4Text(value) {
   return parts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255);
 }
 
+const DOH_TIMEOUT_MS = 2500;
+const DOH_MAX_BYTES = 64 * 1024;
+
 async function dohQueryWithEndpoint(name, type, endpoint) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOH_TIMEOUT_MS);
   try {
     const response = await fetch(`${endpoint}?name=${encodeURIComponent(name)}&type=${encodeURIComponent(type)}`, {
       headers: { accept: "application/dns-json" },
+      signal: controller.signal,
     });
     if (!response.ok) return [];
-    const payload = await response.json();
+    const declared = Number(response.headers.get("content-length") || 0);
+    if (declared > DOH_MAX_BYTES) return [];
+    const raw = await response.text();
+    if (raw.length > DOH_MAX_BYTES) return [];
+    const payload = JSON.parse(raw);
     if (!Array.isArray(payload.Answer)) return [];
-    return payload.Answer.map((answer) => ({
+    return payload.Answer.slice(0, 32).map((answer) => ({
       name: answer.name || name,
       type: answer.type,
       TTL: answer.TTL,
@@ -955,6 +1042,8 @@ async function dohQueryWithEndpoint(name, type, endpoint) {
     }));
   } catch {
     return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -965,9 +1054,26 @@ async function dohQuery(name, type) {
   return dohQueryWithEndpoint(name, type, "https://dns.google/resolve");
 }
 
+// 域名型代理：解析结果含私网地址则拦截（字面私网在调用处先拦）。
+// 解析不到记录时放行交给 connect 本身报错，避免 DoH 抖动误杀正常代理。
+async function assertPublicHost(hostname) {
+  if (isPrivateHost(hostname)) throw privateHostError();
+  const host = stripIPv6Brackets(hostname);
+  if (ipv4Octets(host) || host.includes(":")) return;
+  const [a, aaaa] = await Promise.all([dohQuery(host, "A"), dohQuery(host, "AAAA")]);
+  const addrs = [...a, ...aaaa].map((r) => String(r.data || "")).filter(Boolean);
+  if (addrs.some((addr) => isPrivateHost(addr))) throw privateHostError();
+}
+
+function formatError(message) {
+  const err = new Error(message);
+  err.status = 400;
+  return err;
+}
+
 export async function resolveProxyTargets(input) {
   let text = String(input || "").trim().split("#")[0].trim();
-  if (!text) throw new Error("目标不能为空");
+  if (!text) throw formatError("目标不能为空");
   const schemeMatch = text.match(/^([a-z][a-z0-9+.-]*):\/\/(.+)$/i);
   let scheme = "";
   if (schemeMatch) {
@@ -977,6 +1083,7 @@ export async function resolveProxyTargets(input) {
   // sstp/https 依赖域名建立 TLS（SNI），保留原始 host，不做 DNS 展平
   if (scheme === "sstp" || scheme === "https") {
     const parsed = parseSocks5Address(text.includes("@") ? text.slice(text.lastIndexOf("@") + 1) : text);
+    if (isPrivateHost(parsed.hostname)) throw privateHostError();
     return [`${parsed.hostname.includes(":") ? `[${parsed.hostname}]` : parsed.hostname}:${parsed.port}`];
   }
   if (text.includes("@")) text = text.slice(text.lastIndexOf("@") + 1);
@@ -986,7 +1093,7 @@ export async function resolveProxyTargets(input) {
   let port = 443;
   if (host.startsWith("[")) {
     const closeIndex = host.indexOf("]");
-    if (closeIndex === -1) throw new Error("IPv6 地址缺少右括号");
+    if (closeIndex === -1) throw formatError("IPv6 地址缺少右括号");
     const rest = host.slice(closeIndex + 1);
     if (rest.startsWith(":")) port = Number(rest.slice(1));
     host = host.slice(1, closeIndex);
@@ -1000,8 +1107,9 @@ export async function resolveProxyTargets(input) {
       // 未加方括号的 IPv6，整体作为主机
     }
   }
-  if (!host) throw new Error("缺少主机名");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("端口需为 1–65535");
+  if (!host) throw formatError("缺少主机名");
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw formatError("端口需为 1–65535");
+  if (isPrivateHost(host)) throw privateHostError();
 
   const bracketedIPv6 = text.startsWith("[");
   const rawIPv6 = /^[0-9a-fA-F:]+$/.test(host) && host.includes(":");
@@ -1013,26 +1121,31 @@ export async function resolveProxyTargets(input) {
   const [aRecords, aaaaRecords] = await Promise.all([dohQuery(host, "A"), dohQuery(host, "AAAA")]);
   const results = [];
   for (const record of aRecords) {
-    if (record.type === 1 && record.data) results.push(`${record.data}:${port}`);
+    if (record.type === 1 && record.data && !isPrivateHost(record.data)) results.push(`${record.data}:${port}`);
   }
   for (const record of aaaaRecords) {
-    if (record.type === 28 && record.data) results.push(`[${record.data}]:${port}`);
+    if (record.type === 28 && record.data && !isPrivateHost(record.data)) results.push(`[${record.data}]:${port}`);
   }
-  if (!results.length) throw new Error("无法解析该域名");
-  return [...new Set(results)];
+  if (!results.length) throw new Error("无法解析该域名（或解析结果为私网地址）");
+  return [...new Set(results)].slice(0, 20);
 }
 
 /* -------------------------------------------------------------------------- */
 /* 检测入口                                                                   */
 /* -------------------------------------------------------------------------- */
 
+function maskRawProxy(rawValue) {
+  // 解析失败时也不回显原始串里的密码：user:pass@ -> user:***@
+  return String(rawValue || "").trim().replace(/^([a-z][a-z0-9+.-]*:\/\/)?([^@/\s:]+):[^@/\s]*@/i, "$1$2:***@");
+}
+
 function buildResult({ rawValue, proxy, success, colo = null, exit = null, error = null, responseTime }) {
-  const candidate = proxy ? formatProxyAuthority(proxy) : String(rawValue || "").trim();
+  const candidate = proxy ? formatMaskedAuthority(proxy) : maskRawProxy(rawValue);
   const result = {
     candidate,
     type: "socks5",
     username: proxy?.username ?? null,
-    password: proxy?.password ?? null,
+    password: null,
     hostname: proxy?.hostname ?? null,
     port: proxy?.port ?? null,
     link: `socks5://${candidate}`,
@@ -1073,6 +1186,7 @@ export async function checkSocks5(rawValue, { connectFn, colo = null, targetHost
   };
 
   try {
+    await assertPublicHost(proxy.hostname);
     const tunnel = await withTimeout(
       socks5Connect(trackedConnect, proxy, targetHost, targetPort),
       CHECK_TIMEOUT_MS,

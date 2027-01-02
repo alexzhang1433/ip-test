@@ -4,6 +4,9 @@
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "x-frame-options": "SAMEORIGIN",
   // 同源接口不发 ACAO，跨站浏览器读不到响应；同源校验在 _middleware
 };
 
@@ -18,6 +21,8 @@ export function text(str, status = 200) {
       "content-type": "text/plain; charset=utf-8",
       "cache-control": "no-store",
       "access-control-allow-origin": "*",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
     },
   });
 }
@@ -126,27 +131,54 @@ export function textReport(req) {
 /* 通用 HTTP / IP 工具                                                         */
 /* -------------------------------------------------------------------------- */
 
+// 上游响应体积上限：流式读取，超限立即取消，避免大响应吃满内存
+export async function readTextCapped(res, maxBytes) {
+  const declared = Number(res.headers.get("content-length") || 0);
+  if (declared > maxBytes) throw new Error("上游响应过大");
+  if (!res.body) {
+    const raw = await res.text();
+    if (raw.length > maxBytes) throw new Error("上游响应过大");
+    return raw;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch (e) { /* 忽略 */ }
+      throw new Error("上游响应过大");
+    }
+    chunks.push(value);
+  }
+  const buf = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { buf.set(c, offset); offset += c.length; }
+  return new TextDecoder().decode(buf);
+}
+
+const FETCH_JSON_MAX_BYTES = 1024 * 1024;
+
 export async function fetchJson(url, opts = {}, timeoutMs = 6000) {
+  const { maxBytes = FETCH_JSON_MAX_BYTES, ...fetchOpts } = opts;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      ...opts,
+      ...fetchOpts,
       signal: controller.signal,
       redirect: "follow",
       headers: {
         "user-agent": "dingdang-ip-test/1.0",
         accept: "application/json",
-        ...(opts.headers || {}),
+        ...(fetchOpts.headers || {}),
       },
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const contentType = res.headers.get("content-type") || "";
-    if (!/json/i.test(contentType)) {
-      const raw = await res.text();
-      return JSON.parse(raw);
-    }
-    return await res.json();
+    const raw = await readTextCapped(res, maxBytes);
+    return JSON.parse(raw);
   } finally {
     clearTimeout(timer);
   }
@@ -154,14 +186,36 @@ export async function fetchJson(url, opts = {}, timeoutMs = 6000) {
 
 export function isIp(value) {
   const s = String(value || "").trim();
-  if (!s) return false;
-  if (s.includes(":")) {
-    if (!/^[0-9a-fA-F:.]+$/.test(s) || s.length > 45) return false;
-    return s.split(":").length >= 3;
+  if (!s || s.length > 45 || /\s|%/.test(s)) return false;
+  if (!s.includes(":")) {
+    const parts = s.split(".");
+    if (parts.length !== 4) return false;
+    // 拒绝前导零（010.0.0.1 在不同解析器下含义不一）
+    return parts.every((p) => /^(0|[1-9]\d{0,2})$/.test(p) && Number(p) <= 255);
   }
-  const parts = s.split(".");
-  if (parts.length !== 4) return false;
-  return parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+  // IPv6：至多一个 ::，每组 1-4 位十六进制，末尾可嵌 IPv4
+  if ((s.match(/::/g) || []).length > 1) return false;
+  const hasDouble = s.includes("::");
+  let body = s;
+  let v4Groups = 0;
+  if (s.includes(".")) {
+    const idx = s.lastIndexOf(":");
+    if (idx === -1 || !isIp(s.slice(idx + 1))) return false;
+    body = s.slice(0, idx);
+    v4Groups = 2;
+    if (body.endsWith(":")) body = body.slice(0, -1) + "::";
+  }
+  const sides = body.split("::");
+  const groups = [];
+  for (const side of sides) {
+    if (!side) continue;
+    for (const g of side.split(":")) {
+      if (!/^[0-9a-fA-F]{1,4}$/.test(g)) return false;
+      groups.push(g);
+    }
+  }
+  const total = groups.length + v4Groups;
+  return hasDouble ? total <= 7 : total === 8;
 }
 
 export function isDomain(value) {
@@ -219,6 +273,7 @@ async function resolveHost(host) {
 /* -------------------------------------------------------------------------- */
 
 const intelCache = new Map();
+const intelInflight = new Map();
 const INTEL_TTL = 600000;
 
 function riskMeta(score) {
@@ -242,25 +297,67 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-async function fetchIpApi(target, lang) {
-  const fields =
-    "status,message,country,countryCode,continent,region,regionName,city,zip,lat,lon,timezone,isp,org,as,asname,reverse,proxy,hosting,mobile,query";
+// 主源 ipwho.is（HTTPS 免费、支持中文地名）。原 ip-api.com 免费版只有 HTTP，
+// HTTPS 返回 403，明文查询会泄露被查 IP，故换源；返回归一化成原 ip-api 字段形状。
+async function fetchPrimaryGeo(target, lang) {
   const url =
-    "http://ip-api.com/json/" +
+    "https://ipwho.is/" +
     encodeURIComponent(target) +
-    "?fields=" +
-    fields +
-    "&lang=" +
+    "?lang=" +
     (lang === "en" ? "en" : "zh-CN");
   const d = await fetchJson(url, {}, 6500);
-  if (!d || d.status !== "success") throw new Error((d && d.message) || "ip-api 查询失败");
-  return d;
+  if (!d || !d.success) throw new Error((d && d.message) || "ipwho.is 查询失败");
+  const conn = d.connection || {};
+  const type = String(conn.type || "").toLowerCase();
+  return {
+    country: d.country || "",
+    countryCode: d.country_code || "",
+    continent: d.continent || "",
+    region: d.region_code || "",
+    regionName: d.region || "",
+    city: d.city || "",
+    zip: d.postal || "",
+    lat: d.latitude,
+    lon: d.longitude,
+    timezone: d.timezone?.id || "",
+    isp: conn.isp || "",
+    org: conn.org || "",
+    as: conn.asn ? ("AS" + conn.asn + " " + (conn.org || conn.isp || "")).trim() : "",
+    asname: conn.org || "",
+    reverse: "",
+    // ipwho.is 不提供 proxy/mobile 标记：proxy 置 null 表示未知，不凭空下结论
+    proxy: null,
+    hosting: type === "hosting",
+    mobile: false,
+    ipTypeHint: type === "hosting" ? "hosting" : type === "isp" ? "residential" : "unknown",
+    rir: conn.rir || "",
+    query: d.ip || target,
+  };
 }
 
-async function fetchIpWho(target) {
-  const d = await fetchJson("https://ipwho.is/" + encodeURIComponent(target), {}, 6500);
-  if (!d || !d.success) throw new Error((d && d.message) || "ipwho.is 查询失败");
-  return d;
+// 对照源 ip.sb（HTTPS 免费），归一化成原 ipwho.is 字段形状供 geoCompare 使用
+async function fetchSecondaryGeo(target) {
+  const d = await fetchJson("https://api.ip.sb/geoip/" + encodeURIComponent(target), {}, 6500);
+  if (!d || !d.ip) throw new Error("ip.sb 查询失败");
+  return {
+    country: d.country || "",
+    country_code: d.country_code || "",
+    continent: d.continent_code || "",
+    region: d.region || "",
+    region_code: "",
+    city: d.city || "",
+    postal: "",
+    latitude: d.latitude,
+    longitude: d.longitude,
+    timezone: { id: d.timezone || "" },
+    connection: {
+      asn: d.asn || 0,
+      org: d.asn_organization || d.organization || "",
+      isp: d.isp || d.organization || "",
+      type: "",
+      rir: "",
+    },
+  };
 }
 
 // 从 RDAP 取权威 CIDR（cidr0_cidrs；缺失时用 start/endAddress）
@@ -321,7 +418,7 @@ async function fetchScamalytics(target) {
       },
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const html = await res.text();
+    const html = await readTextCapped(res, 512 * 1024);
     const m = html.match(/"ip"\s*:\s*"[^"]+"\s*,\s*"score"\s*:\s*"(\d+)"\s*,\s*"risk"\s*:\s*"([^"]+)"([\s\S]{0,400}?\})/);
     if (!m) throw new Error("Scamalytics 评分不可用");
     const score = Number(m[1]);
@@ -371,7 +468,7 @@ async function fetchAsnBotClass(asnNumber) {
       });
     }
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const d = await res.json();
+    const d = JSON.parse(await readTextCapped(res, 64 * 1024));
     if (!d || d.ok !== true || !d.data) return null;
     const human = Number(d.data.human);
     const bot = Number(d.data.bot);
@@ -451,7 +548,7 @@ async function fetchTorExit(ip) {
       try {
         const res = await fetch(TOR_LIST_URL, { signal: controller.signal, headers: { accept: "text/plain" } });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        text = await res.text();
+        text = await readTextCapped(res, 1024 * 1024);
       } finally {
         clearTimeout(timer);
       }
@@ -505,7 +602,7 @@ async function fetchIppureRisk(target) {
       });
     }
     if (!res.ok) throw new Error("HTTP " + res.status);
-    const d = await res.json();
+    const d = JSON.parse(await readTextCapped(res, 64 * 1024));
     if (!d || d.ok !== true || !d.data || typeof d.data.risk_score !== "number") return null;
     return Math.max(0, Math.min(100, Math.round(d.data.risk_score)));
   } finally {
@@ -538,15 +635,17 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   const continent = a?.continent || b?.continent || "";
   const version = ip.includes(":") ? "IPv6" : "IPv4";
 
-  // 主源 ip-api.com 可能限流/超时：用 ProxyCheck / Net.Coffee 的类型补全判定，
+  // 主源可能限流/超时：用 ProxyCheck / Net.Coffee 的类型补全判定，
   // 不再因为单个免费 GeoIP 源抖动而凭空扣 30 分。
   const pcType = String(risk.proxycheck?.type || "").toLowerCase();
   const ncType = risk.netcoffee?.isDatacenter ? "hosting" : risk.netcoffee?.isResidential ? "residential" : "";
   let ipType = "unknown";
-  if (a) {
-    if (a.hosting) ipType = "hosting";
-    else if (a.mobile) ipType = "mobile";
-    else ipType = "residential";
+  if (a && a.ipTypeHint && a.ipTypeHint !== "unknown") {
+    ipType = a.ipTypeHint;
+  } else if (a && a.hosting) {
+    ipType = "hosting";
+  } else if (a && a.mobile) {
+    ipType = "mobile";
   } else if (pcType.includes("hosting") || pcType.includes("datacenter") || ncType === "hosting") {
     ipType = "hosting";
   } else if (pcType.includes("residential") || pcType.includes("isp") || ncType === "residential" || b?.connection?.type === "isp") {
@@ -569,7 +668,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   if (!a) {
     scoreFactors.push({ ok: true, textZh: "主源缺席，已由多源交叉补全", textEn: "Primary source unavailable, cross-checked via other sources", delta: 0 });
   }
-  if (a) {
+  if (a && typeof a.proxy === "boolean") {
     if (a.proxy) {
       score -= 22;
       scoreFactors.push({ ok: false, textZh: "被标记为代理 / VPN", textEn: "Flagged as proxy / VPN", delta: -22 });
@@ -673,7 +772,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   const mailHitCount = dnsblChecks.filter((c) => c.listed && c.mail).length;
   const threatHitCount = dnsblChecks.filter((c) => c.listed).length;
   const securityFlags = {
-    datacenter: a ? Boolean(a.hosting) : null,
+    datacenter: a && a.ipTypeHint ? (a.ipTypeHint === "unknown" ? null : a.ipTypeHint === "hosting") : null,
     abuser: sc ? sc.isBlacklistedExternal : null,
     bot: scRisk !== null ? scRisk >= 50 : null,
     tor: risk.torExit === true ? true : risk.torExit === false ? (pc ? String(pc.type || "").toLowerCase().includes("tor") : false) : null,
@@ -684,7 +783,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   const sources = [];
   if (a) {
     sources.push({
-      provider: "ip-api.com",
+      provider: "ipwho.is",
       country: a.country,
       countryCode: a.countryCode,
       region: a.regionName,
@@ -694,7 +793,7 @@ function buildIntel(ip, lang, a, b, risk = {}) {
   }
   if (b) {
     sources.push({
-      provider: "ipwho.is",
+      provider: "ip.sb",
       country: b.country,
       countryCode: b.country_code,
       region: b.region,
@@ -791,15 +890,15 @@ function buildIntel(ip, lang, a, b, risk = {}) {
     ipType,
     score,
     scoreFactors,
-    source: a ? "ip-api.com" : "ipwho.is",
+    source: a ? "ipwho.is" : "ip.sb",
     trafficMix: risk.botClass || null,
     origin: {
       registeredCountry: countryCode,
       registeredCountryZh: a?.country || b?.country || "",
       registeredCountryEn: b?.country || a?.country || "",
       usageCountry: countryCode,
-      rir: risk.ipwho?.connection?.rir || "",
-      rirFull: risk.ipwho?.connection?.rir || "",
+      rir: a?.rir || risk.ipwho?.connection?.rir || "",
+      rirFull: a?.rir || risk.ipwho?.connection?.rir || "",
       netname: asOrganization || org || isp,
       ipRange: risk.proxycheck?.range || risk.rdap?.cidr || "",
       isNative: true,
@@ -861,9 +960,9 @@ export async function intel(target, lang = "zh") {
     if (resolved) {
       query = resolved;
     } else {
-      // DoH 全部不可用时，交给 ip-api 直接解析域名（其 response.query 为解析后的 IP）
+      // DoH 全部不可用时，交给主源直接解析域名（其 query 为解析后的 IP）
       try {
-        directA = await fetchIpApi(query, lang);
+        directA = await fetchPrimaryGeo(query, lang);
       } catch (e) {
         directA = null;
       }
@@ -879,56 +978,66 @@ export async function intel(target, lang = "zh") {
   const hit = intelCache.get(cacheKey);
   if (hit && Date.now() - hit.t < INTEL_TTL) return hit.data;
 
-  const [aRes, bRes, infoRes, pcRes, scRes, rdapRes, dnsblRes, torRes, ncRes, ippureRes] = await Promise.allSettled([
-    directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
-    fetchIpWho(query),
-    fetchIpInfo(query),
-    fetchProxyCheck(query),
-    fetchScamalytics(query),
-    fetchRdapCidr(query),
-    fetchDnsbl(query, isIp(query) && query.includes(":") ? "IPv6" : "IPv4"),
-    fetchTorExit(query),
-    fetchNetCoffee(query),
-    fetchIppureRisk(query),
-  ]);
-  const settled = (r) => (r.status === "fulfilled" ? r.value : null);
-  const a = settled(aRes);
-  const b = settled(bRes);
-  if (!a && !b) {
-    const msg =
-      (aRes.status === "rejected" && aRes.reason && aRes.reason.message) ||
-      (bRes.status === "rejected" && bRes.reason && bRes.reason.message) ||
-      "查询失败";
-    throw new Error(msg);
+  // 并发同目标只扇出一份（单次 intel 约 11 个上游子请求）
+  let job = intelInflight.get(cacheKey);
+  if (!job) {
+    job = intelUncached(query, lang, directA, cacheKey).finally(() => intelInflight.delete(cacheKey));
+    intelInflight.set(cacheKey, job);
   }
-
-  const asnNumber =
-    Number(String(a?.as || "").match(/^AS(\d+)/)?.[1] || b?.connection?.asn || 0) || 0;
-  const risk = {
-    ipinfo: settled(infoRes),
-    proxycheck: settled(pcRes),
-    scamalytics: settled(scRes),
-    ipwho: b,
-    rdap: settled(rdapRes),
-    dnsbl: settled(dnsblRes),
-    torExit: settled(torRes),
-    netcoffee: settled(ncRes),
-    ippureRisk: settled(ippureRes),
-    botClass: null,
-  };
-  if (asnNumber) {
-    risk.botClass = await fetchAsnBotClass(asnNumber).catch(() => null);
-  }
-  const data = buildIntel(query, lang, a, b, risk);
-  if (intelCache.size >= 500) {
-    const oldest = intelCache.keys().next().value;
-    if (oldest) intelCache.delete(oldest);
-  }
-  intelCache.set(cacheKey, { t: Date.now(), data });
-  return data;
+  return job;
 }
 
-// 轻量坐标查询：只取 ip-api + ipwho，供真实地址生成等只需要坐标/城市/国家的场景使用。
+async function intelUncached(query, lang, directA, cacheKey) {
+const [aRes, bRes, infoRes, pcRes, scRes, rdapRes, dnsblRes, torRes, ncRes, ippureRes] = await Promise.allSettled([
+  directA ? Promise.resolve(directA) : fetchPrimaryGeo(query, lang),
+  fetchSecondaryGeo(query),
+  fetchIpInfo(query),
+  fetchProxyCheck(query),
+  fetchScamalytics(query),
+  fetchRdapCidr(query),
+  fetchDnsbl(query, isIp(query) && query.includes(":") ? "IPv6" : "IPv4"),
+  fetchTorExit(query),
+  fetchNetCoffee(query),
+  fetchIppureRisk(query),
+]);
+const settled = (r) => (r.status === "fulfilled" ? r.value : null);
+const a = settled(aRes);
+const b = settled(bRes);
+if (!a && !b) {
+  const msg =
+    (aRes.status === "rejected" && aRes.reason && aRes.reason.message) ||
+    (bRes.status === "rejected" && bRes.reason && bRes.reason.message) ||
+    "查询失败";
+  throw new Error(msg);
+}
+
+const asnNumber =
+  Number(String(a?.as || "").match(/^AS(\d+)/)?.[1] || b?.connection?.asn || 0) || 0;
+const risk = {
+  ipinfo: settled(infoRes),
+  proxycheck: settled(pcRes),
+  scamalytics: settled(scRes),
+  ipwho: b,
+  rdap: settled(rdapRes),
+  dnsbl: settled(dnsblRes),
+  torExit: settled(torRes),
+  netcoffee: settled(ncRes),
+  ippureRisk: settled(ippureRes),
+  botClass: null,
+};
+if (asnNumber) {
+  risk.botClass = await fetchAsnBotClass(asnNumber).catch(() => null);
+}
+const data = buildIntel(query, lang, a, b, risk);
+if (intelCache.size >= 500) {
+  const oldest = intelCache.keys().next().value;
+  if (oldest) intelCache.delete(oldest);
+}
+intelCache.set(cacheKey, { t: Date.now(), data });
+return data;
+}
+
+// 轻量坐标查询：只取 ipwho.is + ip.sb，供真实地址生成等只需要坐标/城市/国家的场景使用。
 // 不等待限流、信誉分、RDAP 等慢源，避免把整条接口拖到 6 秒以上。
 export async function intelCoords(target, lang = "zh") {
   let query = String(target || "").trim();
@@ -942,7 +1051,7 @@ export async function intelCoords(target, lang = "zh") {
       query = resolved;
     } else {
       try {
-        directA = await fetchIpApi(query, lang);
+        directA = await fetchPrimaryGeo(query, lang);
       } catch (e) {
         directA = null;
       }
@@ -955,8 +1064,8 @@ export async function intelCoords(target, lang = "zh") {
   }
 
   const [aRes, bRes] = await Promise.allSettled([
-    directA ? Promise.resolve(directA) : fetchIpApi(query, lang),
-    fetchIpWho(query),
+    directA ? Promise.resolve(directA) : fetchPrimaryGeo(query, lang),
+    fetchSecondaryGeo(query),
   ]);
   const a = aRes.status === "fulfilled" ? aRes.value : null;
   const b = bRes.status === "fulfilled" ? bRes.value : null;
@@ -994,6 +1103,6 @@ export async function intelCoords(target, lang = "zh") {
         ? ("AS" + b.connection.asn + " " + (b.connection.org || b.connection.isp || "")).trim()
         : ""),
     asname: a?.asname || "",
-    source: a ? "ip-api.com" : "ipwho.is",
+    source: a ? "ipwho.is" : "ip.sb",
   };
 }

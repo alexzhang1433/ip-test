@@ -2,14 +2,17 @@
 // 上游源码：https://github.com/GuooGaii/ip-geoaddress-generator (services/addressService.ts、userService.ts)
 // 直接调用公开上游数据源，不转发任何第三方站点接口：
 // 身份资料：randomuser.me (?nat=US&inc=name,phone,id)
-// 坐标来源：轻量 intelCoords (ip-api.com / ipwho.is) 为主，ipapi.co 为备
-// 街道地址：Photon（多结果里优先带门牌号）+ ArcGIS World Geocoding + Nominatim 并行；邮箱：mail.tm 临时邮箱（不可用时降级合成）
+// 坐标来源：轻量 intelCoords (ipwho.is / ip.sb) 为主，ipapi.co 为备
+// 街道地址：Photon（多结果里优先带门牌号）+ ArcGIS World Geocoding + Nominatim 并行；邮箱为合成地址（不再建 mail.tm 账号：密码无法回传给用户，建了即成孤儿账号）
 
 import { json, fetchJson, intelCoords, isIp, isDomain } from "../_lib.js";
 
 const CACHE = new Map();
 const CACHE_TTL = 5 * 60 * 1000;
 const MAX_CACHE = 200;
+// 只缓存地址/坐标部分（不含身份与邮箱），并发同参数共享一份扇出
+const baseInflight = new Map();
+const MAX_BASE_INFLIGHT = 6;
 
 const NOMINATIM_UA = "dingdang-ip-test/1.0 (real-address generator)";
 const FALLBACK_NAME = { first: "Alex", last: "Reed" };
@@ -446,41 +449,6 @@ async function forwardGeocode(road, city, state, country) {
   return { lat: Number(hit.lat), lon: Number(hit.lon), displayName: hit.display_name || "" };
 }
 
-// mail.tm 域名池变化很慢，缓存 10 分钟，避免每次生成都先等一次 /domains
-const MAILTM_DOMAINS_TTL = 10 * 60 * 1000;
-let mailTmDomainsCache = { list: null, t: 0 };
-
-async function createMailTmEmail(firstName, lastName) {
-  let domains = mailTmDomainsCache.list;
-  if (!domains || Date.now() - mailTmDomainsCache.t > MAILTM_DOMAINS_TTL) {
-    const domainsRes = await fetchJson("https://api.mail.tm/domains", {}, 5000);
-    domains = domainsRes?.["hydra:member"] || [];
-    if (!domains.length) throw new Error("mail.tm 域名池为空");
-    mailTmDomainsCache = { list: domains, t: Date.now() };
-  }
-  const domain = domains[0].domain;
-  const base = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, "") || "user";
-  const addr = `${base}.${Math.random().toString(36).slice(2, 8)}@${domain}`;
-  const password = "DingDang-" + Math.random().toString(36).slice(2, 12) + "9a";
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
-  let res;
-  try {
-    res = await fetch("https://api.mail.tm/accounts", {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ address: addr, password }),
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timer);
-  }
-  if (!res.ok) throw new Error("mail.tm HTTP " + res.status);
-  const data = await res.json();
-  if (!data?.address) throw new Error("mail.tm 未返回地址");
-  return { address: data.address, provider: "mail.tm", temporary: true };
-}
-
 function synthEmail(firstName, lastName, domain = "example.com") {
   const base = `${firstName}.${lastName}`.toLowerCase().replace(/[^a-z0-9.]/g, "") || "user";
   return {
@@ -564,132 +532,167 @@ function buildResult({ targetIp, ipSource, coords, coordsSource, user, address, 
       identity: "randomuser.me",
       coordinates: coordsSource,
       address: address.provider || "photon.komoot.io",
-      email: email.provider === "mail.tm" ? "api.mail.tm" : "synthetic",
+      email: "synthetic",
     },
     generatedAt: new Date().toISOString(),
   };
 }
 
+// 地址部分（可缓存/可共享）：坐标 + 逆地理 + 国家判定，不含身份资料与邮箱
+async function computeBase({ mode, input, request, lang, near, explicitNat, fallbackNat }) {
+  const jitterSeed = Math.random().toString(36).slice(2, 10);
+  let geo = null;
+  let coords = null;
+  let coordsSource = "";
+  let targetIp = "";
+  let ipSource = "";
+
+  if (mode === "address") {
+    const [road = "", city = "", state = "", ...countryParts] = input.split("|").map((s) => s.trim());
+    const country = countryParts.join("|");
+    const hit = await forwardGeocode(road, city, state, country);
+    coords = { lat: hit.lat, lon: hit.lon };
+    coordsSource = "nominatim.forward";
+  } else {
+    const query = input || request.headers.get("cf-connecting-ip") || "";
+    if (query) {
+      try {
+        geo = await intelCoords(query, lang);
+      } catch (_) {
+        geo = null;
+      }
+      targetIp = normIp(query, geo);
+      ipSource = isIp(query) ? "input" : "resolved";
+      if (Number.isFinite(geo?.lat) && Number.isFinite(geo?.lon)) {
+        coords = { lat: geo.lat, lon: geo.lon };
+        coordsSource = geo.source || "ip-intel";
+      }
+    }
+    if (!coords && targetIp) {
+      try {
+        const ipapi = await fetchIpApiCoords(targetIp);
+        coords = { lat: ipapi.lat, lon: ipapi.lon };
+        coordsSource = "ipapi.co";
+      } catch (_) {
+        // 两个坐标源都不可用时，仍尝试生成身份资料并给出明确的坐标错误
+      }
+    }
+  }
+
+  // 逆地理编码：并行查 Photon（住宅 > 公寓 > 地址点，排除酒店/餐厅等 POI）、
+  // ArcGIS（补美/英地址点）和 Nominatim；三家都没有可用门牌时，再用 Overpass 找附近住宅。
+  // 同一 IP 每次在坐标附近做小幅随机偏移，让生成的街道有变化。
+  let addressRaw = null;
+  if (coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lon))) {
+    const rnd = (seed, salt) => {
+      let h = 2166136261 ^ seed ^ salt;
+      for (let i = 0; i < 6; i += 1) {
+        h = Math.imul(h ^ jitterSeed.charCodeAt(i % jitterSeed.length), 16777619);
+      }
+      return ((h >>> 0) % 10000) / 10000;
+    };
+    const nearAnchor =
+      near && haversineKm(Number(coords.lat), Number(coords.lon), near.lat, near.lon) <= 10
+        ? near
+        : null;
+    const centerLat = nearAnchor ? nearAnchor.lat : Number(coords.lat);
+    const centerLon = nearAnchor ? nearAnchor.lon : Number(coords.lon);
+    const angle = rnd(1, 7) * Math.PI * 2;
+    const radius = nearAnchor
+      ? 0.001 + rnd(2, 13) * 0.004 // 约 0.1–0.55 km：锚定首次街道附近
+      : 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
+    const rLat = centerLat + Math.sin(angle) * radius;
+    const rLon = centerLon + Math.cos(angle) * radius * 1.3;
+    const ccHint = String(geo?.countryCode || "").toUpperCase();
+    const overpassPromise = mode !== "address" && OVERPASS_COUNTRIES.has(ccHint)
+      ? reverseOverpassResidential(centerLat, centerLon).catch(() => null)
+      : null;
+    let composed = composeAddress(await reverseAll(rLat, rLon));
+    if (!composed) composed = composeAddress(await reverseAll(centerLat, centerLon));
+    if (!(composed && composed._tier <= 2 && str(composed.house_number) && str(composed.road)) && overpassPromise) {
+      const ov = await overpassPromise;
+      if (ov) composed = mergeHouseAddress(composed, ov);
+    }
+    addressRaw = composed;
+  }
+  const address = buildAddress(addressRaw, {
+    city: geo?.city || "",
+    region: geo?.region || "",
+    postcode: geo?.postalCode || "",
+    country: geo?.country || "",
+    countryCode: geo?.countryCode || "",
+  }, coords);
+
+  const geoNat = String(address?.countryCode || geo?.countryCode || "").toUpperCase();
+  const nat = explicitNat || (/^[A-Z]{2}$/.test(geoNat) && DIAL_CODES[geoNat] ? geoNat : fallbackNat);
+  return {
+    targetIp,
+    ipSource,
+    coords: coords || { lat: null, lon: null },
+    coordsSource: coordsSource || "unavailable",
+    address,
+    geo,
+    nat,
+    warning: !coords
+      ? "GeoIP 与 ipapi.co 均未提供坐标，地址未生成"
+      : !addressRaw
+        ? "逆地理服务暂不可用，仅回退 GeoIP 城市信息"
+        : "",
+  };
+}
+
 export async function onRequestGet({ request }) {
   const url = new URL(request.url);
-  const mode = url.searchParams.get("mode") === "address" ? "address" : "ip";
+  const modeParam = url.searchParams.get("mode");
+  const mode = modeParam === "address" ? "address" : "ip";
   const input = (url.searchParams.get("target") || "").trim();
   const natParam = (url.searchParams.get("nat") || "").toUpperCase();
   const explicitNat = /^[A-Z]{2}$/.test(natParam) ? natParam : "";
   const lang = url.searchParams.get("lang") || "zh";
   const fresh = url.searchParams.get("fresh") === "1";
-  const near = parseNear(url.searchParams.get("near"));
+  const nearRaw = url.searchParams.get("near");
+  const near = parseNear(nearRaw);
 
-  // 每次生成允许不同地点：在 GeoIP 坐标（或 near 锚点）周围做小范围随机偏移做逆地理。
-  const jitterSeed = Math.random().toString(36).slice(2, 10);
+  if (modeParam && modeParam !== "ip" && modeParam !== "address") return json({ ok: false, error: "mode 仅支持 ip/address" }, 400);
+  if (lang !== "zh" && lang !== "en") return json({ ok: false, error: "lang 仅支持 zh/en" }, 400);
+  if (natParam && !explicitNat) return json({ ok: false, error: "nat 需为两位国家码" }, 400);
+  if (nearRaw && !near) return json({ ok: false, error: "near 需为 lat,lon" }, 400);
+  if (input.length > 500) return json({ ok: false, error: "target 过长" }, 400);
+  if (mode === "address" && !input) return json({ ok: false, error: "缺少 address" }, 400);
+  if (mode === "ip" && input && !isIp(input) && !isDomain(input)) {
+    return json({ ok: false, error: "target 需为合法 IP 或域名" }, 400);
+  }
+
   const fallbackNat = explicitNat || (input.includes("|") ? (input.split("|").pop() || "").trim().slice(0, 2).toUpperCase() : "US");
   const nearKey = near ? `${near.lat},${near.lon}` : "";
-  const cacheKey = fresh ? "" : `${mode}|${input}|${fallbackNat}|${nearKey}`;
-
-  const cached = cacheKey ? cacheGet(cacheKey) : null;
-  if (cached && !fresh) return json(cached);
+  const cacheKey = `${mode}|${input}|${fallbackNat}|${nearKey}`;
 
   try {
-    // 1) IP 模式：先走轻量坐标查询（只调 ip-api + ipwho）拿 GeoIP 与坐标；地址模式：先按地址文本正地理编码
-    let geo = null;
-    let coords = null;
-    let coordsSource = "";
-    let targetIp = "";
-    let ipSource = "";
+    // 身份资料与地址扇出并行预取（国家猜错时按实际 nat 重取）
+    const cachedBase = fresh ? null : cacheGet(cacheKey);
+    const guessNat = cachedBase?.nat || explicitNat || fallbackNat;
+    const userPromise = fetchRandomUser(guessNat).catch(() => null);
 
-    if (mode === "address") {
-      if (!input) return json({ ok: false, error: "缺少 address" }, 400);
-      const [road = "", city = "", state = "", ...countryParts] = input.split("|").map((s) => s.trim());
-      const country = countryParts.join("|");
-      const hit = await forwardGeocode(road, city, state, country);
-      coords = { lat: hit.lat, lon: hit.lon };
-      coordsSource = "nominatim.forward";
-    } else {
-      if (input && !isIp(input) && !isDomain(input)) {
-        return json({ ok: false, error: "target 需为合法 IP 或域名" }, 400);
+    let base = cachedBase;
+    if (!base) {
+      let job = baseInflight.get(cacheKey);
+      if (!job && baseInflight.size >= MAX_BASE_INFLIGHT) {
+        return json({ ok: false, error: "生成任务繁忙，请稍后再试" }, 200);
       }
-      const query = input || request.headers.get("cf-connecting-ip") || "";
-      if (query) {
-        try {
-          geo = await intelCoords(query, lang);
-        } catch (_) {
-          geo = null;
-        }
-        targetIp = normIp(query, geo);
-        ipSource = isIp(query) ? "input" : "resolved";
-        if (Number.isFinite(geo?.lat) && Number.isFinite(geo?.lon)) {
-          coords = { lat: geo.lat, lon: geo.lon };
-          coordsSource = geo.source || "ip-intel";
-        }
+      if (!job) {
+        job = computeBase({ mode, input, request, lang, near, explicitNat, fallbackNat })
+          .then((data) => { cacheSet(cacheKey, data); return data; })
+          .finally(() => baseInflight.delete(cacheKey));
+        baseInflight.set(cacheKey, job);
       }
-      if (!coords && targetIp) {
-        try {
-          const ipapi = await fetchIpApiCoords(targetIp);
-          coords = { lat: ipapi.lat, lon: ipapi.lon };
-          coordsSource = "ipapi.co";
-        } catch (_) {
-          // 两个坐标源都不可用时，仍尝试生成身份资料并给出明确的坐标错误
-        }
-      }
+      base = await job;
     }
 
-    // 3) 逆地理编码：并行查 Photon（住宅 > 公寓 > 地址点，排除酒店/餐厅等 POI）、
-    //    ArcGIS（补美/英地址点）和 Nominatim；三家都没有可用门牌时，再用 Overpass 找附近住宅。
-    //    同一 IP 每次在坐标附近做小幅随机偏移，让生成的街道有变化。
-    const geoNatHint = String(geo?.countryCode || "").toUpperCase();
-    const natHint = explicitNat || (/^[A-Z]{2}$/.test(geoNatHint) && DIAL_CODES[geoNatHint] ? geoNatHint : fallbackNat);
-    // 身份资料与逆地理并行取，省掉一次串行等待（地址模式没有 geo，仍按原顺序取）
-    const userPromise = mode !== "address" && geo ? fetchRandomUser(natHint).catch(() => null) : null;
-    let addressRaw = null;
-    if (coords && Number.isFinite(Number(coords.lat)) && Number.isFinite(Number(coords.lon))) {
-      const rnd = (seed, salt) => {
-        let h = 2166136261 ^ seed ^ salt;
-        for (let i = 0; i < 6; i += 1) {
-          h = Math.imul(h ^ jitterSeed.charCodeAt(i % jitterSeed.length), 16777619);
-        }
-        return ((h >>> 0) % 10000) / 10000;
-      };
-      const nearAnchor =
-        near && haversineKm(Number(coords.lat), Number(coords.lon), near.lat, near.lon) <= 10
-          ? near
-          : null;
-      const centerLat = nearAnchor ? nearAnchor.lat : Number(coords.lat);
-      const centerLon = nearAnchor ? nearAnchor.lon : Number(coords.lon);
-      const angle = rnd(1, 7) * Math.PI * 2;
-      const radius = nearAnchor
-        ? 0.001 + rnd(2, 13) * 0.004 // 约 0.1–0.55 km：锚定首次街道附近
-        : 0.004 + rnd(2, 13) * 0.012; // 约 0.4–1.6 km
-      const rLat = centerLat + Math.sin(angle) * radius;
-      const rLon = centerLon + Math.cos(angle) * radius * 1.3;
-      const ccHint = String(geo?.countryCode || "").toUpperCase();
-      // 目标国家范围内并行发起 Overpass 住宅兜底（按中心坐标，不按随机偏移点；
-      // 偏移点可能落进公园/林地，1 公里内没有住宅）。用到时才 await，不额外拖时间。
-      const overpassPromise = mode !== "address" && OVERPASS_COUNTRIES.has(ccHint)
-        ? reverseOverpassResidential(centerLat, centerLon).catch(() => null)
-        : null;
-      let composed = composeAddress(await reverseAll(rLat, rLon));
-      if (!composed) composed = composeAddress(await reverseAll(centerLat, centerLon));
-      if (!(composed && composed._tier <= 2 && str(composed.house_number) && str(composed.road)) && overpassPromise) {
-        const ov = await overpassPromise;
-        if (ov) composed = mergeHouseAddress(composed, ov);
-      }
-      addressRaw = composed;
-    }
-    const address = buildAddress(addressRaw, {
-      city: geo?.city || "",
-      region: geo?.region || "",
-      postcode: geo?.postalCode || "",
-      country: geo?.country || "",
-      countryCode: geo?.countryCode || "",
-    }, coords);
-
-    // 4) 身份资料：优先按解析出的国家码取对应国家资料，确保电话国际区号与所在地一致
-    const geoNat = String(address?.countryCode || geo?.countryCode || "").toUpperCase();
-    const nat = explicitNat || (/^[A-Z]{2}$/.test(geoNat) && DIAL_CODES[geoNat] ? geoNat : fallbackNat);
-    let user = userPromise ? await userPromise : null;
-    if (!user || (userPromise && nat !== natHint)) {
+    // 身份与邮箱每请求新生成，绝不走共享缓存（防不同访客拿到同一套身份/SSN）
+    let user = await userPromise;
+    if (!user || user.nat !== base.nat) {
       try {
-        user = await fetchRandomUser(nat);
+        user = await fetchRandomUser(base.nat);
       } catch (e) {
         user = null;
       }
@@ -702,36 +705,24 @@ export async function onRequestGet({ request }) {
         phone: "",
         ssn: "",
         ssnName: "SSN",
-        nat,
+        nat: base.nat,
       };
     }
-
-    // 5) 临时邮箱（mail.tm 域名池为空时降级合成）
-    let email;
-    try {
-      email = await createMailTmEmail(user.firstName, user.lastName);
-    } catch (_) {
-      email = synthEmail(user.firstName, user.lastName);
-    }
+    const email = synthEmail(user.firstName, user.lastName);
 
     const result = buildResult({
-      targetIp,
-      ipSource,
-      coords: coords || { lat: null, lon: null },
-      coordsSource: coordsSource || "unavailable",
+      targetIp: base.targetIp,
+      ipSource: base.ipSource,
+      coords: base.coords,
+      coordsSource: base.coordsSource,
       user,
-      address,
+      address: base.address,
       email,
-      geo,
+      geo: base.geo,
     });
-    if (!coords || !addressRaw) {
-      result.warning = !coords
-        ? "GeoIP 与 ipapi.co 均未提供坐标，地址未生成"
-        : "逆地理服务暂不可用，仅回退 GeoIP 城市信息";
-    }
-    if (cacheKey) cacheSet(cacheKey, result);
+    if (base.warning) result.warning = base.warning;
     return json(result);
   } catch (e) {
-    return json({ ok: false, error: String((e && e.message) || e) }, 502);
+    return json({ ok: false, error: String((e && e.message) || e) }, 200);
   }
 }
