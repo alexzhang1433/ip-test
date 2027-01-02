@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 9 路调度对比（7 类套餐/入口） + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=8840069949";
-import { fetchWithTimeout, isEnglishUi, median, localizeErrorText } from "./utils.js?v=8840069949";
+import { parseTraceText } from "./split-matrix.js?v=cf23f97a95";
+import { fetchWithTimeout, isEnglishUi, median, localizeErrorText } from "./utils.js?v=cf23f97a95";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -342,9 +342,13 @@ export function evaluateAiLanguageConsistency(countryCode, languagesInput) {
 /**
  * 精准识别是否落入中国大陆本地运营商 DNS（避免将台湾中华电信 Chunghwa / 台湾大哥大 / 美国 T-Mobile 误判为大陆）
  */
-export function isMainlandChinaResolver(item, domesticIp = "") {
+export function isMainlandChinaResolver(item, domesticIp = "", domesticCode = "") {
 	if (!item) return false;
-	if (domesticIp && item.ip && item.ip === domesticIp) return true;
+	// 解析器归属地已知在海外时不算大陆解析器；
+	// domesticIp 相等也不算：全局代理时国内探针出口本身就在海外
+	const itemCode = inferDnsResolverCountry(item);
+	if (itemCode && itemCode !== "CN") return false;
+	if (domesticIp && item.ip && item.ip === domesticIp && (!domesticCode || domesticCode === "CN")) return true;
 	const text = `${item.location || ""} ${item.isp || ""} ${item.provider || ""}`;
 	if (/Taiwan|Chunghwa|Hong\s*Kong|Macau|Macao|Singapore|T-Mobile|Deutsche\s*Telekom/i.test(text)) {
 		return false;
@@ -399,6 +403,8 @@ export function inspectAiLeakState({
 	aiLocCode = "",
 	domesticIp = "",
 	domesticV6 = "",
+	domesticCode = "",
+	domesticV6Code = "",
 	overseasV4 = "",
 	overseasV6 = "",
 	dnsItems = [],
@@ -416,7 +422,7 @@ export function inspectAiLeakState({
 	const overDns = items.filter((d) => !d.isDomestic);
 	const overCountries = overDns.map((d) => inferDnsResolverCountry(d)).filter(Boolean);
 	if (items.length) {
-		const cnLeakItem = overDns.find((d) => isMainlandChinaResolver(d, domesticIp));
+		const cnLeakItem = overDns.find((d) => isMainlandChinaResolver(d, domesticIp, domesticCode));
 		const blockedItem = overDns.find((d) => {
 			const c = inferDnsResolverCountry(d);
 			return c && blockedDnsSet.has(c) && (!exitCc || c !== exitCc);
@@ -464,10 +470,12 @@ export function inspectAiLeakState({
 
 		const refV4 = aiIp || overseasV4 || "";
 		const refV6 = overseasV6 || "";
+		// 等于国内探针 IP 不等于国内泄露：全局代理时 domesticIp/domesticV6
+		// 本身是海外出口，必须归属地确为 CN（未知时保留旧判定）
 		const cnPubHit = pubEntries.find(
 			(e) =>
-				(domesticIp && e.address === domesticIp && e.address !== aiIp) ||
-				(domesticV6 && e.address === domesticV6 && e.address !== aiIp),
+				(domesticIp && e.address === domesticIp && e.address !== aiIp && (!domesticCode || domesticCode === "CN")) ||
+				(domesticV6 && e.address === domesticV6 && e.address !== aiIp && (!domesticV6Code || domesticV6Code === "CN")),
 		);
 		const mismatchPubHit = pubEntries.find((e) => {
 			if (e.address.includes(":")) {

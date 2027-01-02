@@ -11,7 +11,7 @@ import {
 	jsonpRequest,
 	randomString,
 	sleep,
-} from "./utils.js?v=8840069949";
+} from "./utils.js?v=cf23f97a95";
 
 const DNS_SERVICES = [
 	{

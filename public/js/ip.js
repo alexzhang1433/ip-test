@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=8840069949";
+import { inferCountryCode } from "./i18n.js?v=cf23f97a95";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -16,7 +16,7 @@ import {
 	maskLocation,
 	displayMessage,
 	runWithRetries,
-} from "./utils.js?v=8840069949";
+} from "./utils.js?v=cf23f97a95";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -395,18 +395,24 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 		const overseasIpType = resultsMap.get("ident-v4")?.ipType || resultsMap.get("ident-v6")?.ipType || "";
 
 		let routingMode = "detecting";
-		// 分流判定只比同族 v4，国内只有 v6 时不拿 v6 与海外 v4 比
+		// 分流判定只比同族 v4，国内只有 v6 时不拿 v6 与海外 v4 比；
+		// 国内探针出口归属地在海外（全局代理）时，即使与海外 v4 不同 IP 也是全局
 		if (domesticV4Item && overseasV4) {
-			if (domesticV4Item.ip !== overseasV4) {
+			const domesticLoc =
+				resultsMap.get("ipip")?.location || resultsMap.get("tencent")?.location || "";
+			const domesticIsCn =
+				domesticV4Item.countryCode === "CN" ||
+				/中国|北京|上海|广东|浙江|江苏|四川|湖北|福建|山东|联通|电信|移动/.test(domesticLoc);
+			const domesticKnownOverseas =
+				Boolean(domesticV4Item.countryCode) && domesticV4Item.countryCode !== "CN";
+			if (domesticKnownOverseas) {
+				routingMode = "global";
+			} else if (domesticV4Item.ip !== overseasV4) {
 				routingMode = "split";
+			} else if (domesticIsCn) {
+				routingMode = "direct";
 			} else {
-				const domesticLoc =
-					resultsMap.get("ipip")?.location || resultsMap.get("tencent")?.location || "";
-				if (/中国|北京|上海|广东|浙江|江苏|四川|湖北|福建|山东|联通|电信|移动/.test(domesticLoc)) {
-					routingMode = "direct";
-				} else {
-					routingMode = "global";
-				}
+				routingMode = "global";
 			}
 		}
 

@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=8840069949";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=cf23f97a95";
 import {
 	enrichGeoWithClientRgeo,
 	localizeGeoPart,
@@ -10,7 +10,7 @@ import {
 	relocalizeGeoObject,
 	renderCountryFlagSvg,
 	renderOsIconSvg,
-} from "./utils.js?v=8840069949";
+} from "./utils.js?v=cf23f97a95";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [
@@ -1169,7 +1169,7 @@ export async function collectWhoamiReport(appState) {
 	const dnsDomesticOnly = Boolean(appState.dnsDone && exitUpper !== "CN" && dnsItems.length > 0 && overDnsItems.length === 0);
 	const leakedDnsItem =
 		exitUpper !== "CN"
-			? overDnsItems.find((i) => isMainlandChinaResolver(i, appState.summary?.domesticIp || "")) || null
+			? overDnsItems.find((i) => isMainlandChinaResolver(i, appState.summary?.domesticIp || "", appState.summary?.domesticCode || "")) || null
 			: null;
 	const dnsLeakFlag = Boolean(leakedDnsItem);
 	const firstOverDns = overDnsItems[0] || null;
