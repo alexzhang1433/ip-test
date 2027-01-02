@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=f203a276c5";
+} from "./ai-cf.js?v=39e2db76a0";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=f203a276c5";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=f203a276c5";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=f203a276c5";
-import { runDnsChecks } from "./dns.js?v=f203a276c5";
+} from "./card-export.js?v=39e2db76a0";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=39e2db76a0";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=39e2db76a0";
+import { runDnsChecks } from "./dns.js?v=39e2db76a0";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=f203a276c5";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=f203a276c5";
+} from "./i18n.js?v=39e2db76a0";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=39e2db76a0";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=f203a276c5";
-import { renderSiteIcon } from "./site-icons.js?v=f203a276c5";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=f203a276c5";
+} from "./probe.js?v=39e2db76a0";
+import { renderSiteIcon } from "./site-icons.js?v=39e2db76a0";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=39e2db76a0";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=f203a276c5";
+} from "./utils.js?v=39e2db76a0";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=f203a276c5";
-import { runWebRtcCheck } from "./webrtc.js?v=f203a276c5";
+} from "./blockcheck.js?v=39e2db76a0";
+import { runWebRtcCheck } from "./webrtc.js?v=39e2db76a0";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=f203a276c5";
+} from "./whoami.js?v=39e2db76a0";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,16 +96,16 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=f203a276c5";
+} from "./trace.js?v=39e2db76a0";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=f203a276c5";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=f203a276c5";
-import { initSocks5Ref, rerenderSocks5Ref } from "./socks5.js?v=f203a276c5";
+} from "./real-address.js?v=39e2db76a0";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=39e2db76a0";
+import { initSocks5Ref, rerenderSocks5Ref } from "./socks5.js?v=39e2db76a0";
 
 const BASELINE_STORAGE_KEY = "ip-test-baseline";
 
@@ -1296,8 +1296,6 @@ function renderHero() {
 }
 
 function renderSummaryCards() {
-	const domIpEl = document.getElementById("summary-domestic-ip");
-	const domGeoEl = document.getElementById("summary-domestic-geo");
 	const overIpEl = document.getElementById("summary-overseas-v4");
 	const overGeoEl = document.getElementById("summary-overseas-v4-geo");
 	const v6IpEl = document.getElementById("summary-v6");
@@ -1312,17 +1310,6 @@ function renderSummaryCards() {
 	const bestV6Code = s.overseasV6 ? s.overseasV6Code : s.domesticV6Code;
 	const bestV6IsDomestic = !s.overseasV6 && Boolean(s.domesticV6);
 
-	if (domIpEl) {
-		domIpEl.classList.remove("is-loading-pulse");
-		domIpEl.textContent = s.domesticIp ? fmtIpPrivacy(s.domesticIp) : t("notDetected");
-	}
-	if (domGeoEl) {
-		const hideDom = state.privacy.hideAllGeo || state.privacy.hideDomesticGeo;
-		const geo = s.domesticGeo || t("waitDom");
-		domGeoEl.innerHTML = s.domesticGeo
-			? renderRegionHtml(s.domesticCode, hideDom ? maskLocation(geo, true) : geo, hideDom)
-			: escapeHtml(geo);
-	}
 
 	if (overIpEl) {
 		overIpEl.classList.remove("is-loading-pulse");
@@ -1358,7 +1345,6 @@ function renderSummaryCards() {
 			el.hidden = true;
 		}
 	};
-	showChanged("diff-domestic", s.domesticIp, state.baseline?.domesticIp);
 	showChanged("diff-overseas-v4", s.overseasV4, state.baseline?.overseasV4);
 	showChanged("diff-v6", bestV6, state.baseline?.v6);
 
@@ -5994,19 +5980,12 @@ function bindStaticClickHandlers() {
 	};
 	document.getElementById("btn-copy-hero-ip")?.addEventListener("click", copyHero);
 	document.getElementById("hero-ip")?.addEventListener("click", copyHero);
-	document.getElementById("summary-domestic-cell")?.addEventListener("click", () => {
-		if (state.summary.domesticIp) copyToClipboard(state.summary.domesticIp, "CN IP");
-	});
 	document.getElementById("summary-overseas-v4-cell")?.addEventListener("click", () => {
 		if (state.summary.overseasV4) copyToClipboard(state.summary.overseasV4, "Global IPv4");
 	});
 	document.getElementById("summary-v6-cell")?.addEventListener("click", () => {
 		const v6 = state.summary.overseasV6 || state.summary.domesticV6;
 		if (v6) copyToClipboard(v6, "IPv6");
-	});
-	document.getElementById("btn-inspect-dom")?.addEventListener("click", (e) => {
-		e.stopPropagation();
-		if (state.summary.domesticIp) navigateTo("/ip", state.summary.domesticIp, true);
 	});
 	document.getElementById("btn-inspect-over")?.addEventListener("click", (e) => {
 		e.stopPropagation();

@@ -1304,7 +1304,7 @@ kbd {
 	font-weight: 700;
 }
 
-/* 三张彩色分流对比卡 */
+/* 两张彩色分流对比卡（海外代理 / 双栈出口） */
 .summary-cards {
 	display: grid;
 	grid-template-columns: 1fr;
