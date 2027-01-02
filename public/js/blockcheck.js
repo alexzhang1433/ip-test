@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=514d60f4f9";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=514d60f4f9";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=514d60f4f9";
+import { getLang, t } from "./i18n.js?v=de28715f87";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=de28715f87";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=de28715f87";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -707,16 +707,6 @@ function dnsTableHtml(nodes) {
   </div>`;
 }
 
-function globalTableHtml(data) {
-  const g = data.global || {};
-  const nodes = Array.isArray(g.nodes) ? g.nodes : [];
-  if (!nodes.length) return `<p class="card-subtitle">${escapeHtml(t("blockGlobalEmpty"))}</p>`;
-  const isDns = data.mode === "dns";
-  const table = isDns ? dnsTableHtml(nodes) : metricTableHtml(nodes, data);
-  const summary = `${t("blockGlobalTitle")} · ${nodes.length} ${t("blockTableNode")} · ${t("blockStatusReachable")} ${Number(g.reachable) || 0}/${Number(g.measured) || 0}`;
-  return `<details class="block-global-details"><summary>${escapeHtml(summary)}</summary>${table}</details>`;
-}
-
 function contextHtml(context, data) {
   const ctx = context || {};
   if (!ctx.line) return "";
@@ -1205,7 +1195,7 @@ function clearAutoTimer() {
 function scheduleAutoRefresh(delayMs) {
   clearAutoTimer();
   if (!settings.auto) return;
-  if (!lastResult || lastResult.mode === "mtr" || lastResult.mode === "bgp") return;
+  if (!lastResult || lastResult.mode === "mtr") return;
   const delay =
     typeof delayMs === "number"
       ? delayMs

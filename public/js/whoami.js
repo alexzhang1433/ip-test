@@ -2,8 +2,8 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=514d60f4f9";
-import { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg } from "./utils.js?v=514d60f4f9";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=de28715f87";
+import { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg } from "./utils.js?v=de28715f87";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [

@@ -20,17 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=514d60f4f9";
-import {
-	copyDataUrlImageToClipboard,
-	downloadDataUrl,
-	renderBlockCaptureDataUrl,
-	renderDiagnosticCardDataUrl,
-	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=514d60f4f9";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=514d60f4f9";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=514d60f4f9";
-import { runDnsChecks } from "./dns.js?v=514d60f4f9";
+} from "./ai-cf.js?v=de28715f87";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=de28715f87";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=de28715f87";
+import { runDnsChecks } from "./dns.js?v=de28715f87";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=514d60f4f9";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=514d60f4f9";
+} from "./i18n.js?v=de28715f87";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=de28715f87";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=514d60f4f9";
-import { renderSiteIcon } from "./site-icons.js?v=514d60f4f9";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=514d60f4f9";
+} from "./probe.js?v=de28715f87";
+import { renderSiteIcon } from "./site-icons.js?v=de28715f87";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=de28715f87";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +59,9 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	showToast,
-} from "./utils.js?v=514d60f4f9";
-import { runWebRtcCheck } from "./webrtc.js?v=514d60f4f9";
+	displayMessage,
+} from "./utils.js?v=de28715f87";
+import { runWebRtcCheck } from "./webrtc.js?v=de28715f87";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,30 +69,50 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-	syncTraceMapTheme,
-} from "./trace.js?v=514d60f4f9";
+} from "./trace.js?v=de28715f87";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=514d60f4f9";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=514d60f4f9";
+} from "./real-address.js?v=de28715f87";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=514d60f4f9").then((m) => (socks5Mod = m)));
-const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=de28715f87").then((m) => (socks5Mod = m)));
+// 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
+const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
+const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
+const stylesheetLoads = new Map();
+const loadStylesheetOnce = (path) => {
+	if (!stylesheetLoads.has(path)) {
+		stylesheetLoads.set(path, new Promise((resolve) => {
+			const link = document.createElement("link");
+			link.rel = "stylesheet";
+			link.href = versionedAsset(path);
+			link.onload = () => resolve(true);
+			link.onerror = () => resolve(false);
+			document.head.appendChild(link);
+		}));
+	}
+	return stylesheetLoads.get(path);
+};
+const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
+// 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
+let cardExportMod = null;
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=de28715f87").then((m) => (cardExportMod = m)));
+let addressSnapshotMod = null;
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=de28715f87").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=514d60f4f9").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=de28715f87").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=514d60f4f9").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=de28715f87").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -361,6 +375,22 @@ function getBestPublicIp() {
 		state.summary.domesticIp ||
 		""
 	);
+}
+
+// 「对比本机双栈出口」口径与首页两张出口卡一致：
+// IPv4 取海外代理出口，IPv6 取双栈出口（海外 v6 优先，其次国内 v6）；
+// 不拿国内直连 domesticIp 冒充第二路，也不拿公共 DNS IP 凑数。
+function getDualStackExitPair() {
+	const s = state.summary;
+	const edge = state.edgeProfile && !state.edgeProfile.failed && !state.edgeProfile.isLocalPreviewFallback ? state.edgeProfile : null;
+	const splitOk = Array.from(state.splitResults.values()).filter((r) => r?.ok && r.ip);
+	const splitV4 = splitOk.find((r) => !r.ip.includes(":") && (state.splitGeoMap[r.ip]?.countryCode || r.loc) !== "CN");
+	const splitV6 = splitOk.find((r) => r.ip.includes(":"));
+	const edgeV4 = edge?.ip && !edge.ip.includes(":") && edge.countryCode !== "CN" ? edge.ip : "";
+	const edgeV6 = edge?.ip?.includes(":") ? edge.ip : "";
+	const ipv4 = [s.overseasV4, edgeV4, splitV4?.ip].find((ip) => ip && !ip.includes(":")) || "";
+	const ipv6 = [s.overseasV6, s.domesticV6, edgeV6, splitV6?.ip].find((ip) => ip && ip.includes(":")) || "";
+	return { ipv4, ipv6 };
 }
 
 function fmtIpPrivacy(ip) {
@@ -901,6 +931,7 @@ function rerenderDynamicLanguageViews() {
 			renderWhoamiView();
 		});
 	}
+	updateProbeCountLabels();
 	if (state.traceStarted) renderTraceView();
 	rerenderBlockcheck();
 	rerenderSocks5Ref();
@@ -956,6 +987,7 @@ function initMenus() {
 	document.documentElement.dataset.skin = "plus";
 	initLang();
 	applyStaticI18n();
+	updateProbeCountLabels();
 	syncLangButton();
 }
 
@@ -1812,8 +1844,9 @@ function renderOriginBadgesHtml(data) {
 
 function renderSecurityFlagsHtml(securityFlags, isEn, compact = false, blSummary = null) {
 	const sec = securityFlags || {};
-	const highBlHit = typeof blSummary?.listedCount === "number" ? blSummary.listedCount > 0 : null;
-	const mailBlHit = typeof blSummary?.mailCount === "number" ? blSummary.mailCount > 0 : null;
+	const blChecked = typeof blSummary?.total === "number" ? blSummary.total > 0 : typeof blSummary?.listedCount === "number";
+	const highBlHit = blChecked && typeof blSummary?.listedCount === "number" ? blSummary.listedCount > 0 : null;
+	const mailBlHit = blChecked && typeof blSummary?.mailCount === "number" ? blSummary.mailCount > 0 : null;
 	const items = [
 		{ flag: typeof sec.datacenter === "boolean" ? sec.datacenter : null, zh: "机房 / 服务器", en: "Datacenter", severity: "warn" },
 		{ flag: highBlHit, zh: "高危黑名单", en: "Threat Blacklist", severity: "danger" },
@@ -1850,21 +1883,16 @@ function getIntelMapTileConfig() {
 	};
 }
 
-function syncIntelMapTheme() {
-	if (!state.intelLeafletMap) return;
-	state.intelLeafletMap.invalidateSize?.();
-}
-
 let leafletLoadPromise = null;
 function loadLeaflet() {
 	if (window.L) return Promise.resolve(window.L);
 	if (!leafletLoadPromise) {
 		leafletLoadPromise = new Promise((resolve, reject) => {
 			const css = document.createElement("link");
-			css.rel = "stylesheet"; css.href = "/vendor/leaflet/leaflet.css";
+			css.rel = "stylesheet"; css.href = versionedAsset("/vendor/leaflet/leaflet.css");
 			document.head.appendChild(css);
 			const s = document.createElement("script");
-			s.src = "/vendor/leaflet/leaflet.js";
+			s.src = versionedAsset("/vendor/leaflet/leaflet.js");
 			s.onload = () => resolve(window.L);
 			s.onerror = reject;
 			document.head.appendChild(s);
@@ -2041,28 +2069,6 @@ function mountIntelLeafletMap(data, isEn) {
 	setTimeout(() => map.invalidateSize(), 60);
 }
 
-function renderRegisteredUsageHtml(data, isEn) {
-	const orig = data.origin || {};
-	const regCc = orig.registeredCountry || "";
-	const regName = isEn ? orig.registeredCountryEn || regCc || "-" : orig.registeredCountryZh || regCc || "-";
-	const useCc = orig.usageCountry || data.countryCode || "";
-	const useName = isEn ? orig.usageCountryEn || useCc || "-" : orig.usageCountryZh || data.country || useCc || "-";
-	const rirLabel = orig.rirFull || orig.rir || "";
-
-	const regPart = regCc
-		? renderRegionHtml(regCc, `${regName} (${regCc})${rirLabel ? ` · ${rirLabel}` : ""}`, false)
-		: `<span>-</span>`;
-	const usePart = useCc ? renderRegionHtml(useCc, `${useName} (${useCc})`, false) : `<span>-</span>`;
-
-	return `
-		<span class="reg-use-flow">
-			<span class="reg-use-node"><small>${escapeHtml(t("registeredPlace"))}</small>${regPart}</span>
-			<span class="reg-use-arrow" aria-hidden="true">→</span>
-			<span class="reg-use-node"><small>${escapeHtml(t("usagePlace"))}</small>${usePart}</span>
-		</span>
-	`;
-}
-
 const IPQ_TYPE_META = {
 	residential: { cls: "is-res", zh: "家宽", en: "Residential" },
 	business: { cls: "is-biz", zh: "商宽", en: "Business" },
@@ -2124,6 +2130,7 @@ function renderIpqRiskBarsHtml(nq, isEn) {
 				{ cls: "t-low", txt: "Clean" },
 				{ cls: "t-med", txt: "Neutral" },
 				{ cls: "t-high", txt: "Low Risk" },
+				{ cls: "t-mod", txt: "Moderate" },
 				{ cls: "t-vhigh", txt: "Extreme" },
 			]
 		: [
@@ -2131,6 +2138,7 @@ function renderIpqRiskBarsHtml(nq, isEn) {
 				{ cls: "t-low", txt: "纯净" },
 				{ cls: "t-med", txt: "中性" },
 				{ cls: "t-high", txt: "轻度" },
+				{ cls: "t-mod", txt: "中度" },
 				{ cls: "t-vhigh", txt: "极度风险" },
 			];
 
@@ -2696,7 +2704,7 @@ function renderIpIntelResult(data, rdap) {
 			<div class="intel-subsection">
 				<div class="intel-subhead">
 					<span class="intel-subtitle">${isEn ? `${blBreak.total}-Source Blacklist Scan (DNSBL ${blBreak.dnsChecked} + External ${blBreak.extChecked})` : `${blBreak.total} 路黑名单扫描（DNSBL ${blBreak.dnsChecked} 路 + 外部 ${blBreak.extChecked} 路）`}</span>
-					<span class="status-chip ${blBreak.hits === 0 ? "good" : "danger"}">${escapeHtml(formatBlacklistText(data, isEn))}</span>
+					<span class="status-chip ${!blBreak.total ? "neutral" : blBreak.hits === 0 ? "good" : "danger"}">${escapeHtml(formatBlacklistText(data, isEn))}</span>
 				</div>
 				${extBlHtml || extDerivedHtml}
 				<div class="filter-bar" id="dnsbl-filter-bar">${filterHtml}</div>
@@ -2715,10 +2723,10 @@ function renderIpIntelResult(data, rdap) {
 					${rdap.handle ? `<span class="site-cat-pill mono">${escapeHtml(rdap.handle)}</span>` : ""}
 				</div>
 				<div class="lookup-grid">
-					<div class="lookup-kv"><span class="lookup-k">网络/域名名称</span><span class="lookup-v">${escapeHtml(rdap.name || "-")}</span></div>
-					<div class="lookup-kv"><span class="lookup-k">注册商 / 网段</span><span class="lookup-v mono">${escapeHtml(rdap.registrar || rdap.cidr || "-")}</span></div>
-					<div class="lookup-kv"><span class="lookup-k">注册 / 到期 / 更新</span><span class="lookup-v mono">${escapeHtml([rdap.events.registered || "-", rdap.events.expires || "-", rdap.events.changed || "-"].join(" / "))}</span></div>
-					${rdap.abuseEmail ? `<div class="lookup-kv"><span class="lookup-k">Abuse 联系</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail)}</span></div>` : ""}
+					<div class="lookup-kv"><span class="lookup-k">${isEn ? "Network / domain name" : "网络/域名名称"}</span><span class="lookup-v">${escapeHtml(rdap.name || "-")}</span></div>
+					<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registrar / CIDR" : "注册商 / 网段"}</span><span class="lookup-v mono">${escapeHtml(rdap.registrar || rdap.cidr || "-")}</span></div>
+					<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered / expires / updated" : "注册 / 到期 / 更新"}</span><span class="lookup-v mono">${escapeHtml([rdap.events.registered || "-", rdap.events.expires || "-", rdap.events.changed || "-"].join(" / "))}</span></div>
+					${rdap.abuseEmail ? `<div class="lookup-kv"><span class="lookup-k">${isEn ? "Abuse contact" : "Abuse 联系"}</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail)}</span></div>` : ""}
 				</div>
 			</div>
 		`;
@@ -2898,7 +2906,7 @@ function renderBatchIntelResult(results) {
 										</td>
 										<td>${renderRegionHtml(use, `${isEn ? "Registered" : "注册地"} ${reg} → ${isEn ? "In use" : "使用地"} ${use} · ${orig.rirFull || orig.rir || "-"}`, false)}<div class="card-subtitle">${escapeHtml(d.asn || "-")}</div></td>
 										<td><span class="status-chip ${riskCls} num">${risk}% · ${escapeHtml(meta.label)}</span></td>
-										<td><span class="status-chip ${typeof bl.listedCount !== "number" ? "neutral" : bl.listedCount === 0 ? "good" : "danger"} num">${typeof bl.listedCount === "number" ? `${bl.listedCount}/${bl.total}` : "未检测"}</span></td>
+										<td><span class="status-chip ${typeof bl.listedCount !== "number" || !bl.total ? "neutral" : bl.listedCount === 0 ? "good" : "danger"} num">${typeof bl.listedCount === "number" && bl.total ? `${bl.listedCount}/${bl.total}` : isEn ? "Not checked" : "未检测"}</span></td>
 										<td class="card-subtitle">${escapeHtml(consensusTxt)} · ${escapeHtml(driftTxt)}</td>
 									</tr>
 								`;
@@ -2932,8 +2940,10 @@ async function runDeepIntel(rawTarget, opts = {}) {
 		state.userEditingLookup = false;
 	}
 
-	const targets = [...new Set(targetStr.split(/[\s,;，；]+/).map((s) => s.trim()).filter(Boolean))].slice(0, 5);
+	const allTargets = [...new Set(targetStr.split(/[\s,;，；]+/).map((s) => s.trim()).filter(Boolean))];
+	const targets = allTargets.slice(0, 5);
 	if (!targets.length) return;
+	if (allTargets.length > targets.length) showToast(t("batchTruncated"));
 
 	const reqId = ++state.deepIntelReqId;
 	const inputEl = document.getElementById("lookup-input");
@@ -4115,7 +4125,19 @@ function applyLinkCardFilter() {
 	}
 }
 
+function updateProbeCountLabels() {
+	const total = getAllProbeItems().length;
+	const isEn = getLang() === "en";
+	const title = document.getElementById("link-probes-title");
+	if (title) title.textContent = isEn ? `Global ${total}-Site Connectivity (10-Dot Sparkline)` : `全球 ${total} 站连通性与 10 点波动点阵`;
+	const jump = document.querySelector('[data-jump-target="link-probes-section"]');
+	if (jump) jump.textContent = isEn ? `${total}-Site Matrix` : `${total} 站连通点阵`;
+	const retest = document.getElementById("btn-retest-probes");
+	if (retest) retest.textContent = isEn ? `Retest All ${total} Sites` : `重测全部 ${total} 站`;
+}
+
 function rebuildProbeGroupsDom() {
+	updateProbeCountLabels();
 	renderLinkStatusFilterBar();
 	const probeContainer = document.getElementById("probe-groups-container");
 	if (!probeContainer) return;
@@ -4157,7 +4179,7 @@ function rebuildProbeGroupsDom() {
 			const labelName = isEn && item.nameEn ? item.nameEn : item.name;
 
 			card.innerHTML = `
-				${item.isCustom ? `<button type="button" class="probe-del-btn" data-del-custom="${item.id}" title="移除">×</button>` : ""}
+				${item.isCustom ? `<button type="button" class="probe-del-btn" data-del-custom="${item.id}" title="${isEn ? "Remove custom site" : "移除"}">×</button>` : ""}
 				<div class="probe-top">
 					<div class="probe-site-id">
 						${renderSiteIcon(item.icon, labelName)}
@@ -4278,6 +4300,7 @@ function updateProbeCardDom(id, res) {
 }
 
 function updateProbeSummary() {
+	updateProbeCountLabels();
 	const allItems = getAllProbeItems();
 	const total = allItems.length;
 	let done = 0;
@@ -4485,7 +4508,7 @@ function renderDnsList() {
 		const ipDisplay = fmtIpPrivacy(item.ip);
 		const shouldHideGeo =
 			state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && item.isDomestic);
-		const locDisplay = shouldHideGeo ? maskLocation(item.location, item.isDomestic) : item.location;
+		const locDisplay = shouldHideGeo ? maskLocation(item.location, item.isDomestic) : displayMessage(item.location);
 
 		const tagClass = item.isDomestic ? "tone-olive" : "tone-blue";
 		const tagText = item.isDomestic ? t("dnsTagDom") : t("dnsTagOver");
@@ -4496,10 +4519,10 @@ function renderDnsList() {
 					<span class="dns-provider">${escapeHtml(item.provider)}</span>
 					<span class="summary-tag ${tagClass}">${escapeHtml(tagText)}</span>
 				</div>
-				<div class="dns-isp" title="${escapeHtml(item.isp)}">${escapeHtml(item.isp)}</div>
+				<div class="dns-isp" title="${escapeHtml(displayMessage(item.isp))}">${escapeHtml(displayMessage(item.isp))}</div>
 			</div>
 			<div class="ip-address-col">
-				<span class="ip-value" title="点击复制 DNS IP">${escapeHtml(ipDisplay)}</span>
+				<span class="ip-value" title="${isEn ? "Click to copy DNS IP" : "点击复制 DNS IP"}">${escapeHtml(ipDisplay)}</span>
 			</div>
 			<div class="ip-geo-col">
 				<div class="ip-geo" title="${escapeHtml(locDisplay)}">${renderRegionHtml("", locDisplay, shouldHideGeo)}</div>
@@ -4628,7 +4651,7 @@ function renderWebRtcView() {
 		return;
 	}
 
-	badge.textContent = data.status;
+	badge.textContent = isEn ? data.statusEn || data.status : data.status;
 	const leakedCn = data.entries.some((e) => e.kind === "public" && state.summary.domesticIp && e.address === state.summary.domesticIp);
 	if (leakedCn) {
 		badge.className = "status-chip danger";
@@ -4722,7 +4745,7 @@ function renderCfTierRows() {
 		if (!res) {
 			return `
 				<tr>
-					<td><div class="site-cell">${renderSiteIcon(target.icon, target.name, "is-sm")}<span class="site-name-text">${escapeHtml(target.name)}</span><span class="site-cat-pill">${escapeHtml(target.tier)}</span></div></td>
+					<td><div class="site-cell">${renderSiteIcon(target.icon, getLang() === "en" ? target.nameEn || target.name : target.name, "is-sm")}<span class="site-name-text">${escapeHtml(getLang() === "en" ? target.nameEn || target.name : target.name)}</span><span class="site-cat-pill">${escapeHtml(target.tier)}</span></div></td>
 					<td class="mono is-loading-pulse">${escapeHtml(t("loading"))}</td>
 					<td>-</td>
 					<td>-</td>
@@ -4733,7 +4756,7 @@ function renderCfTierRows() {
 		if (!res.ok) {
 			return `
 				<tr>
-					<td><div class="site-cell">${renderSiteIcon(target.icon, target.name, "is-sm")}<span class="site-name-text">${escapeHtml(target.name)}</span><span class="site-cat-pill">${escapeHtml(target.tier)}</span></div></td>
+					<td><div class="site-cell">${renderSiteIcon(target.icon, getLang() === "en" ? target.nameEn || target.name : target.name, "is-sm")}<span class="site-name-text">${escapeHtml(getLang() === "en" ? target.nameEn || target.name : target.name)}</span><span class="site-cat-pill">${escapeHtml(target.tier)}</span></div></td>
 					<td class="ip-value is-error">${escapeHtml(t("timeout"))}</td>
 					<td>-</td>
 					<td>-</td>
@@ -4749,8 +4772,8 @@ function renderCfTierRows() {
 			<tr>
 				<td>
 					<div class="site-cell">
-						${renderSiteIcon(target.icon, target.name, "is-sm")}
-						<span class="site-name-text">${escapeHtml(target.name)}</span>
+						${renderSiteIcon(target.icon, getLang() === "en" ? target.nameEn || target.name : target.name, "is-sm")}
+						<span class="site-name-text">${escapeHtml(getLang() === "en" ? target.nameEn || target.name : target.name)}</span>
 						<span class="site-cat-pill ${target.tier === "Enterprise" ? "ai" : ""}">${escapeHtml(target.tier)}</span>
 					</div>
 				</td>
@@ -5220,6 +5243,7 @@ async function runStatusSection(fresh = false) {
    十二、VIEW 10：Whois / RDAP 查询 (#/whois)
    ========================================================================== */
 async function runWhoisLookup(rawTarget) {
+	const isEn = getLang() === "en";
 	const seq = ++state.whoisRunSeq;
 	const target = String(rawTarget || "").trim();
 	const box = document.getElementById("whois-result");
@@ -5247,12 +5271,12 @@ async function runWhoisLookup(rawTarget) {
 				</div>
 			</div>
 			<div class="lookup-grid">
-				<div class="lookup-kv"><span class="lookup-k">查询对象</span><span class="lookup-v mono">${escapeHtml(rdap.query)}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">注册商 / WHOIS Server</span><span class="lookup-v">${escapeHtml(rdap.registrar || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">所属组织 / 网段 CIDR</span><span class="lookup-v mono">${escapeHtml(rdap.cidr || rdap.orgName || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">Abuse 举报邮箱</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">注册日期</span><span class="lookup-v mono">${escapeHtml(rdap.events?.registered || "-")}</span></div>
-				<div class="lookup-kv"><span class="lookup-k">到期 / 更新日期</span><span class="lookup-v mono">${escapeHtml([rdap.events?.expires || "-", rdap.events?.changed || "-"].join(" / "))}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Query" : "查询对象"}</span><span class="lookup-v mono">${escapeHtml(rdap.query)}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registrar / WHOIS server" : "注册商 / WHOIS Server"}</span><span class="lookup-v">${escapeHtml(rdap.registrar || "-")}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Organization / CIDR" : "所属组织 / 网段 CIDR"}</span><span class="lookup-v mono">${escapeHtml(rdap.cidr || rdap.orgName || "-")}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Abuse email" : "Abuse 举报邮箱"}</span><span class="lookup-v mono">${escapeHtml(rdap.abuseEmail || "-")}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered" : "注册日期"}</span><span class="lookup-v mono">${escapeHtml(rdap.events?.registered || "-")}</span></div>
+				<div class="lookup-kv"><span class="lookup-k">${isEn ? "Expires / updated" : "到期 / 更新日期"}</span><span class="lookup-v mono">${escapeHtml([rdap.events?.expires || "-", rdap.events?.changed || "-"].join(" / "))}</span></div>
 			</div>
 			${
 				rdap.status?.length
@@ -5419,7 +5443,7 @@ function updateCdnCardDom(provider, res) {
 		nodeEl.classList.remove("is-loading", "is-loading-pulse", "is-error");
 		if (!res.ok) nodeEl.classList.add("is-error");
 		nodeEl.textContent = res.ok ? res.node || "-" : t("timeout");
-		nodeEl.title = res.node || "-";
+		nodeEl.title = displayMessage(res.node || "-");
 	}
 	if (rttEl) rttEl.textContent = typeof res.rtt === "number" ? `${res.rtt} ms` : "";
 }
@@ -5551,16 +5575,18 @@ function cardModalCopiedToast(kind = cardModalKind()) {
 	return t("cardCopiedToast");
 }
 
-function buildCurrentCardDataUrl() {
+async function buildCurrentCardDataUrl() {
 	const context = state.cardModalContext;
 	const maskIp = getCardMaskEnabled();
 	if (context?.addressSnapshot) {
+		const { renderRealAddressSnapshot } = await loadAddressSnapshot();
 		return renderRealAddressSnapshot({
 			data: context.addressSnapshot.data || state.realAddressData,
 			history: context.addressSnapshot.history || state.realAddressHistory,
 			maskIp: maskIp,
 		});
 	}
+	const { renderBlockCaptureDataUrl, renderDiagnosticCardDataUrl, renderMtrCaptureDataUrl } = await loadCardExport();
 	if (context?.blockCaptureData) {
 		return renderBlockCaptureDataUrl({ data: context.blockCaptureData, maskIp });
 	}
@@ -5587,10 +5613,12 @@ async function copyCurrentCardImage(isAuto = false, seq = state.cardModalSeq) {
 	const readyTitle = cardModalReadyTitle(kind);
 	const copiedTitle = cardModalCopiedTitle(kind);
 	const copiedToast = cardModalCopiedToast(kind);
-	const dataUrl = state.lastCardDataUrl || buildCurrentCardDataUrl();
+	const dataUrl = state.lastCardDataUrl || (await buildCurrentCardDataUrl());
+	if (mySeq !== state.cardModalSeq) return;
 	state.lastCardDataUrl = dataUrl;
 	const titleEl = document.getElementById("modal-card-title");
 	const copyTextEl = document.getElementById("btn-modal-copy-text");
+	const { copyDataUrlImageToClipboard } = await loadCardExport();
 	const res = await copyDataUrlImageToClipboard(dataUrl);
 
 	// 弹窗已关闭/已被另一张卡片替换：不要再弹旧提示或改新标题
@@ -5615,19 +5643,23 @@ async function copyCurrentCardImage(isAuto = false, seq = state.cardModalSeq) {
 async function openBlockcheckCard() {
 	const bc = getLastBlockcheck();
 	if (!bc || !bc.ok) return;
-	if (bc.mode === "mtr" || bc.mode === "bgp") return;
+	if (bc.mode === "mtr") return;
 	openCardModalAndGenerate({ blockCaptureData: bc });
 }
 
-function openCardModalAndGenerate(context = null) {
+async function openCardModalAndGenerate(context = null) {
 	const seq = ++state.cardModalSeq;
 	state.cardModalContext = context;
+	state.lastCardDataUrl = "";
 	const modal = document.getElementById("card-modal");
 	const img = document.getElementById("modal-card-img");
 	const titleEl = document.getElementById("modal-card-title");
 	const copyTextEl = document.getElementById("btn-modal-copy-text");
 	if (!modal || !img) return;
-	const dataUrl = buildCurrentCardDataUrl();
+	modal.classList.add("is-open");
+	if (titleEl) titleEl.textContent = t("loading");
+	const dataUrl = await buildCurrentCardDataUrl();
+	if (seq !== state.cardModalSeq) return;
 	state.lastCardDataUrl = dataUrl;
 	img.src = dataUrl;
 	if (titleEl) titleEl.textContent = cardModalReadyTitle();
@@ -5643,8 +5675,8 @@ function closeCardModal() {
 	state.cardModalSeq += 1;
 }
 
-function downloadCurrentCard() {
-	const dataUrl = state.lastCardDataUrl || buildCurrentCardDataUrl();
+async function downloadCurrentCard() {
+	const dataUrl = state.lastCardDataUrl || (await buildCurrentCardDataUrl());
 	state.lastCardDataUrl = dataUrl;
 	const now = new Date();
 	const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}`;
@@ -5667,6 +5699,7 @@ function downloadCurrentCard() {
 			: kind === "mtr"
 				? `mtr-${safeTarget || "node"}`
 				: "ip-quality-card";
+	const { downloadDataUrl } = await loadCardExport();
 	downloadDataUrl(dataUrl, `${prefix}-${stamp}.png`);
 	const toastKey =
 		kind === "block"
@@ -6283,8 +6316,12 @@ function bindStaticClickHandlers() {
 		runDeepIntel(sample, { isManual: true });
 	});
 	document.getElementById("btn-lookup-dual-exit")?.addEventListener("click", () => {
-		const exits = [...new Set([state.summary.overseasV4, state.summary.domesticIp].filter(Boolean))];
-		const target = exits.length >= 2 ? exits.join(", ") : `${getBestPublicIp() || "1.1.1.1"}, 223.5.5.5`;
+		const { ipv4, ipv6 } = getDualStackExitPair();
+		if (!ipv4 || !ipv6) {
+			showToast(t(!ipv4 ? "dualExitMissingV4" : "dualExitMissingV6"));
+			return;
+		}
+		const target = `${ipv4}, ${ipv6}`;
 		const input = document.getElementById("lookup-input");
 		if (input) input.value = target;
 		state.userEditingLookup = false;
@@ -6459,7 +6496,7 @@ function bindStaticClickHandlers() {
 	document.getElementById("btn-whoami-json")?.addEventListener("click", () => {
 		if (!state.whoamiReport) return;
 		downloadJson(state.whoamiReport, `whoami-fingerprint-${Date.now()}.json`);
-		showToast("已导出 JSON 指纹报告");
+		showToast(getLang() === "en" ? "Fingerprint JSON report exported" : "已导出 JSON 指纹报告");
 	});
 	document.querySelectorAll("[data-whoami-mode]").forEach((btn) => {
 		btn.addEventListener("click", () => {
@@ -6623,10 +6660,10 @@ function bindStaticClickHandlers() {
 			const targetLbl = document.getElementById("trace-target-label");
 			const bestIp = getBestPublicIp();
 			if (state.traceDirection === "inbound") {
-				if (targetLbl) targetLbl.textContent = "回程目标 (本机出口 IP)";
+				if (targetLbl) targetLbl.textContent = getLang() === "en" ? "Return target (my egress IP)" : "回程目标 (本机出口 IP)";
 				if (targetInput && bestIp) targetInput.value = bestIp;
 			} else {
-				if (targetLbl) targetLbl.textContent = "目标地址";
+				if (targetLbl) targetLbl.textContent = getLang() === "en" ? "Target address" : "目标地址";
 				if (targetInput && targetInput.value === bestIp) targetInput.value = "1.1.1.1";
 			}
 		});
@@ -6682,7 +6719,7 @@ function bindStaticClickHandlers() {
 	document.getElementById("btn-trace-reverse")?.addEventListener("click", () => {
 		const bestIp = getBestPublicIp();
 		if (!bestIp) {
-			showToast("暂未获取到可追踪的公网出口 IP");
+			showToast(getLang() === "en" ? "No public egress IP available to trace yet" : "暂未获取到可追踪的公网出口 IP");
 			return;
 		}
 		state.traceDirection = "inbound";
@@ -7139,7 +7176,7 @@ async function initTraceSection() {
 	if (quota) {
 		state.traceQuota = quota;
 		const pill = document.getElementById("trace-quota-pill");
-		if (pill) pill.textContent = `Globalping 剩余 ${quota.remaining}/${quota.limit} 次/小时`;
+		if (pill) pill.textContent = getLang() === "en" ? `Globalping: ${quota.remaining}/${quota.limit} left this hour` : `Globalping 剩余 ${quota.remaining}/${quota.limit} 次/小时`;
 	}
 }
 
@@ -7147,7 +7184,7 @@ function renderTraceProbeSummary() {
 	const el = document.getElementById("trace-probe-summary");
 	if (!el || !state.traceSelectedProbe) return;
 	const p = state.traceSelectedProbe;
-	const cleanLabel = String(p.labelZh || `${p.city} (${p.country}) · AS${p.asn || "-"}`)
+	const cleanLabel = String((getLang() === "en" ? p.labelEn || p.labelZh : p.labelZh) || `${p.city} (${p.country}) · AS${p.asn || "-"}`)
 		.replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, "")
 		.replace(new RegExp(`^${p.country}\\s+`, "i"), "");
 	el.innerHTML = `${renderCountryFlagSvg(p.country)}${escapeHtml(cleanLabel)}`;
@@ -7196,13 +7233,13 @@ function renderTraceProbeDrawerList() {
 
 	const finalList = q || f !== "all" ? [...curatedItems.filter((c) => !q || c.searchKey.includes(q)), ...remoteItems] : [...curatedItems, ...remoteItems.slice(0, 18)];
 	if (!finalList.length) {
-		box.innerHTML = `<div class="card-subtitle">未匹配到在线探针，请更换关键词</div>`;
+		box.innerHTML = `<div class="card-subtitle">${getLang() === "en" ? "No online probe matches; try another keyword" : "未匹配到在线探针，请更换关键词"}</div>`;
 		return;
 	}
 
 	box.innerHTML = finalList
 		.map((p, idx) => {
-			const cleanLabel = String(p.labelZh || "")
+			const cleanLabel = String((getLang() === "en" ? p.labelEn || p.labelZh : p.labelZh) || "")
 				.replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u, "")
 				.replace(new RegExp(`^${p.country}\\s+`, "i"), "");
 			return `
@@ -7226,6 +7263,7 @@ function renderTraceProbeDrawerList() {
 }
 
 function renderTraceView() {
+	const isEn = getLang() === "en";
 	const data = state.traceResult;
 	const resCard = document.getElementById("trace-result-card");
 	if (!data || !resCard) return;
@@ -7239,14 +7277,14 @@ function renderTraceView() {
 	const barEl = document.getElementById("trace-summary-bar");
 	if (barEl) {
 		const badges = (data.routeBadges || [])
-			.map((b) => `<span class="status-chip ${b.tone}">${escapeHtml(b.label)}</span>`)
+			.map((b) => `<span class="status-chip ${b.tone}">${escapeHtml(isEn ? b.labelEn || b.label : b.label)}</span>`)
 			.join("");
 		barEl.innerHTML = `
 			<div class="trace-metrics-strip">
-				<span class="trace-metric-pill">总跳数 <strong class="num">${data.summary.hopCount}</strong></span>
-				<span class="trace-metric-pill">终跳延迟 <strong class="num">${data.summary.finalRtt ?? "-"} ms</strong></span>
-				<span class="trace-metric-pill">丢包率 <strong class="num">${data.summary.finalLoss}%</strong></span>
-				<span class="trace-metric-pill">抖动 <strong class="num">${data.summary.finalJitter !== null ? `±${data.summary.finalJitter} ms` : "-"}</strong></span>
+				<span class="trace-metric-pill">${isEn ? "Hops" : "总跳数"} <strong class="num">${data.summary.hopCount}</strong></span>
+				<span class="trace-metric-pill">${isEn ? "Final RTT" : "终跳延迟"} <strong class="num">${data.summary.finalRtt ?? "-"} ms</strong></span>
+				<span class="trace-metric-pill">${isEn ? "Loss" : "丢包率"} <strong class="num">${data.summary.finalLoss}%</strong></span>
+				<span class="trace-metric-pill">${isEn ? "Jitter" : "抖动"} <strong class="num">${data.summary.finalJitter !== null ? `±${data.summary.finalJitter} ms` : "-"}</strong></span>
 			</div>
 			${badges ? `<div class="trace-route-badges">${badges}</div>` : ""}
 		`;
@@ -7255,7 +7293,7 @@ function renderTraceView() {
 	const bodyEl = document.getElementById("trace-timeline-body");
 	if (bodyEl) {
 		const lanHtml = data.leadingLanHops?.length
-			? `<div class="trace-lan-folded">探针自身内网前置跳 (${data.leadingLanHops.length} 跳) 已自动折叠</div>`
+			? `<div class="trace-lan-folded">${isEn ? `${data.leadingLanHops.length} probe-local LAN hop(s) folded` : `探针自身内网前置跳 (${data.leadingLanHops.length} 跳) 已自动折叠`}</div>`
 			: "";
 
 		const groupsHtml = (data.groups || [])
@@ -7268,8 +7306,8 @@ function renderTraceView() {
 						<div class="trace-asn-head">
 							<div class="trace-asn-left">
 								<span class="colo-pill">${g.asnNum ? `AS${g.asnNum}` : "TIMEOUT"}</span>
-								<strong>${escapeHtml(g.org)}</strong>
-								${g.backbone ? `<span class="status-chip ${g.backbone.tone}">${escapeHtml(g.backbone.label)}</span>` : ""}
+								<strong>${escapeHtml(isEn ? g.orgEn || g.org : g.org)}</strong>
+								${g.backbone ? `<span class="status-chip ${g.backbone.tone}">${escapeHtml(isEn ? g.backbone.labelEn || g.backbone.label : g.backbone.label)}</span>` : ""}
 							</div>
 							<div class="trace-asn-right">
 								<div class="trace-delta-track"><div class="trace-delta-fill ${deltaTone}" style="width:${barW}%"></div></div>
@@ -7279,13 +7317,14 @@ function renderTraceView() {
 						<div class="trace-hop-rows">
 							${g.items
 								.map((h) => {
-									const geoHintHtml = h.geoHint ? `<div class="trace-geo-hint">${escapeHtml(h.geoHint)}</div>` : "";
+									const geoHintText = isEn ? h.geoHintEn || h.geoHint : h.geoHint;
+									const geoHintHtml = geoHintText ? `<div class="trace-geo-hint">${escapeHtml(geoHintText)}</div>` : "";
 									if (h.timeout) {
 										return `
 											<div class="trace-hop-row is-timeout">
 												<span class="trace-hop-num mono">#${h.hop}</span>
 												<span class="trace-hop-ip mono">*</span>
-												<span class="trace-hop-host card-subtitle">节点不回应探测包 (Loss 100%)</span>
+												<span class="trace-hop-host card-subtitle">${isEn ? "Hop does not reply to probes (100% loss)" : "节点不回应探测包 (Loss 100%)"}</span>
 												<span class="latency-badge bad">${escapeHtml(t("timeout"))}</span>
 											</div>
 										`;
@@ -7297,7 +7336,7 @@ function renderTraceView() {
 											${geoHintHtml}
 											<div class="trace-hop-row">
 												<span class="trace-hop-num mono">#${h.hop}</span>
-												<button type="button" class="trace-hop-ip-btn mono" data-trace-inspect-ip="${escapeHtml(h.ip)}" title="点击对该跳点做 NQ IP 体检">${escapeHtml(h.ip)}</button>
+												<button type="button" class="trace-hop-ip-btn mono" data-trace-inspect-ip="${escapeHtml(h.ip)}" title="${isEn ? "Run an NQ IP check on this hop" : "点击对该跳点做 NQ IP 体检"}">${escapeHtml(h.ip)}</button>
 												<span class="trace-hop-host">
 													<span class="mono">${escapeHtml(h.hostname && h.hostname !== h.ip ? h.hostname : "")}</span>
 													<span>${h.countryCode ? renderRegionHtml(h.countryCode, locStr, false) : escapeHtml(locStr)}</span>
@@ -7340,7 +7379,7 @@ async function startTraceAction() {
 	const target = targetInput?.value.trim() || "";
 
 	if (!target) {
-		showToast("请输入目标域名或 IP");
+		showToast(getLang() === "en" ? "Enter a target domain or IP" : "请输入目标域名或 IP");
 		return;
 	}
 
@@ -7350,7 +7389,7 @@ async function startTraceAction() {
 		startBtn.textContent = t("traceRunningBtn");
 	}
 	if (resCard) resCard.hidden = false;
-	if (bodyEl) bodyEl.innerHTML = `<div class="is-loading-pulse">正在调度 Globalping 节点追踪 ${escapeHtml(target)}...</div>`;
+	if (bodyEl) bodyEl.innerHTML = `<div class="is-loading-pulse">${getLang() === "en" ? "Dispatching a Globalping probe to trace" : "正在调度 Globalping 节点追踪"} ${escapeHtml(target)}...</div>`;
 
 	try {
 		const res = await runGlobalpingMtr({
@@ -7367,12 +7406,12 @@ async function startTraceAction() {
 		fetchGlobalpingLimits().then((q) => {
 			if (q) {
 				const pill = document.getElementById("trace-quota-pill");
-				if (pill) pill.textContent = `Globalping 剩余 ${q.remaining}/${q.limit} 次/小时`;
+				if (pill) pill.textContent = getLang() === "en" ? `Globalping: ${q.remaining}/${q.limit} left this hour` : `Globalping 剩余 ${q.remaining}/${q.limit} 次/小时`;
 			}
 		});
 	} catch (err) {
 		if (bodyEl) {
-			bodyEl.innerHTML = `<div class="lookup-result is-error">${escapeHtml(err?.message || "追踪失败")}</div>`;
+			bodyEl.innerHTML = `<div class="lookup-result is-error">${escapeHtml(err?.message || (getLang() === "en" ? "Trace failed" : "追踪失败"))}</div>`;
 		}
 	} finally {
 		state.traceRunning = false;
@@ -7495,24 +7534,24 @@ function updateGeoComboConfirm() {
 async function loadGeoLocations() {
 	if (state.geoLocations) return;
 	try {
-		const res = await fetch("/data/geo/index.json", { cache: "force-cache" });
+		const res = await fetch(versionedAsset("/data/geo/index.json"), { cache: "force-cache" });
 		if (!res.ok) throw new Error("HTTP " + res.status);
 		const index = await res.json();
 		state.geoLocations = Object.fromEntries(Object.entries(index).map(([cc, n]) => [cc, { n }]));
 		updateGeoComboConfirm();
 	} catch (e) {
-		showToast("地理选项加载失败：" + String((e && e.message) || e));
+		showToast((getLang() === "en" ? "Failed to load location options: " : "地理选项加载失败：") + String((e && e.message) || e));
 	}
 }
 
 async function loadGeoCountryShard(cc) {
 	if (!cc || state.geoLocations?.[cc]?.s) return;
 	try {
-		const res = await fetch(`/data/geo/${encodeURIComponent(cc)}.json`, { cache: "force-cache" });
+		const res = await fetch(versionedAsset(`/data/geo/${encodeURIComponent(cc)}.json`), { cache: "force-cache" });
 		if (!res.ok) throw new Error("HTTP " + res.status);
 		state.geoLocations[cc] = await res.json();
 	} catch (e) {
-		showToast("地理选项加载失败：" + String((e && e.message) || e));
+		showToast((getLang() === "en" ? "Failed to load location options: " : "地理选项加载失败：") + String((e && e.message) || e));
 	}
 }
 

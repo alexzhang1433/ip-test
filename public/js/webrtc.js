@@ -79,6 +79,7 @@ export function runWebRtcCheck(timeout = 3800) {
 				hasUdpSrflx: false,
 				stunCount: STUN_SERVERS.length,
 				status: "浏览器未启用 WebRTC",
+				statusEn: "WebRTC unavailable in this browser",
 			});
 			return;
 		}
@@ -104,12 +105,16 @@ export function runWebRtcCheck(timeout = 3800) {
 			const hasUdpSrflx = candidates.some((c) => c.protocol === "UDP" && c.candType === "srflx");
 
 			let status = "未检测到公网泄露";
+			let statusEn = "No public IP leak detected";
 			if (hasPublic) {
 				status = "检测到公网反射 IP";
+				statusEn = "Public reflexive IP detected";
 			} else if (hasMdns && entries.length === 1) {
 				status = "mDNS 隐私保护生效";
+				statusEn = "mDNS privacy protection active";
 			} else if (entries.length === 0) {
 				status = "已屏蔽或无可用候选";
+				statusEn = "Blocked or no candidates available";
 			}
 
 			resolve({
@@ -120,6 +125,7 @@ export function runWebRtcCheck(timeout = 3800) {
 				hasUdpSrflx,
 				stunCount: STUN_SERVERS.length,
 				status,
+				statusEn,
 			});
 		};
 

@@ -1,9 +1,9 @@
 /**
- * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 8 级调度对比 + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
+ * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 9 路调度对比（7 类套餐/入口） + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=514d60f4f9";
-import { fetchWithTimeout, median } from "./utils.js?v=514d60f4f9";
+import { parseTraceText } from "./split-matrix.js?v=de28715f87";
+import { fetchWithTimeout, median } from "./utils.js?v=de28715f87";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -1451,12 +1451,12 @@ export function formatColoName(colo, lang = "zh") {
  * 9 路 Cloudflare 套餐等级调度对比探针（含 one.one.one.one WARP 状态）
  */
 export const CF_TIER_TARGETS = [
-	{ id: "self", icon: "cloudflare", name: "本站边缘", tier: "Workers", domain: "self" },
-	{ id: "cf-free", icon: "cloudflare", name: "Cloudflare 官网", tier: "CF Home", domain: "www.cloudflare.com" },
+	{ id: "self", icon: "cloudflare", name: "本站边缘", nameEn: "This Site Edge", tier: "Workers", domain: "self" },
+	{ id: "cf-free", icon: "cloudflare", name: "Cloudflare 官网", nameEn: "Cloudflare Home", tier: "CF Home", domain: "www.cloudflare.com" },
 	{ id: "workers", icon: "cloudflare", name: "Cloudflare Workers", tier: "Workers", domain: "workers.cloudflare.com" },
 	{ id: "openai", icon: "openai", name: "OpenAI / ChatGPT", tier: "Enterprise", domain: "openai.com" },
 	{ id: "discord", icon: "discord", name: "Discord", tier: "Enterprise", domain: "gateway.discord.gg" },
-	{ id: "cf-cn", icon: "cloudflare", name: "Cloudflare 中国", tier: "CF CN / DNS", domain: "www.cloudflare-cn.com" },
+	{ id: "cf-cn", icon: "cloudflare", name: "Cloudflare 中国", nameEn: "Cloudflare China", tier: "CF CN / DNS", domain: "www.cloudflare-cn.com" },
 	{ id: "speed", icon: "cloudflare", name: "CF Speedtest", tier: "Speed", domain: "speed.cloudflare.com" },
 	{ id: "cdnjs", icon: "cloudflare", name: "Cloudflare cdnjs", tier: "Static CDN", domain: "cdnjs.cloudflare.com" },
 	{ id: "oneoneone", icon: "cloudflare", name: "1.1.1.1 (WARP)", tier: "WARP", domain: "one.one.one.one" },

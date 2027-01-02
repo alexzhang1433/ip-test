@@ -2,8 +2,11 @@
  * 叮当 × IP Test — Globalping 全球多节点 MTR 路由追踪与 Leaflet 路线可视化引擎
  */
 
-import { getLang } from "./i18n.js?v=514d60f4f9";
-import { escapeHtml } from "./utils.js?v=514d60f4f9";
+import { getLang } from "./i18n.js?v=de28715f87";
+import { escapeHtml } from "./utils.js?v=de28715f87";
+
+const isEnUi = () => getLang() === "en";
+const uiText = (zh, en) => (isEnUi() ? en : zh);
 
 export const CURATED_TRACE_PROBES = [
 	{ id: "sg-1", country: "SG", city: "Singapore", labelZh: "新加坡 · 主力亚太节点", labelEn: "Singapore · APAC", location: { country: "SG" } },
@@ -15,12 +18,12 @@ export const CURATED_TRACE_PROBES = [
 ];
 
 const BACKBONE_RULES = [
-	{ asns: [4809], label: "电信 CN2 (AS4809)", tone: "good" },
-	{ asns: [9929], label: "联通 9929 (AS9929)", tone: "good" },
-	{ asns: [58807], label: "移动 CMIN2 (AS58807)", tone: "good" },
-	{ asns: [4134], label: "电信 163 (AS4134)", tone: "warn" },
-	{ asns: [4837], label: "联通 4837 (AS4837)", tone: "blue" },
-	{ asns: [58453], label: "移动 CMI (AS58453)", tone: "blue" },
+	{ asns: [4809], label: "电信 CN2 (AS4809)", labelEn: "China Telecom CN2 (AS4809)", tone: "good" },
+	{ asns: [9929], label: "联通 9929 (AS9929)", labelEn: "China Unicom 9929 (AS9929)", tone: "good" },
+	{ asns: [58807], label: "移动 CMIN2 (AS58807)", labelEn: "China Mobile CMIN2 (AS58807)", tone: "good" },
+	{ asns: [4134], label: "电信 163 (AS4134)", labelEn: "China Telecom 163 (AS4134)", tone: "warn" },
+	{ asns: [4837], label: "联通 4837 (AS4837)", labelEn: "China Unicom 4837 (AS4837)", tone: "blue" },
+	{ asns: [58453], label: "移动 CMI (AS58453)", labelEn: "China Mobile CMI (AS58453)", tone: "blue" },
 	{ asns: [13335], label: "Cloudflare (AS13335)", tone: "blue" },
 	{ asns: [174], label: "Cogent Tier-1 (AS174)", tone: "neutral" },
 	{ asns: [1299], label: "Arelion/Telia Tier-1 (AS1299)", tone: "neutral" },
@@ -38,7 +41,7 @@ export function identifyBackboneTag(asnNum, hostname = "") {
 	const hit = BACKBONE_RULES.find((r) => r.asns.includes(num));
 	if (hit) {
 		if (num === 4809 && /^59\.43\./.test(hostname)) {
-			return { label: "电信 CN2 GIA/GT (59.43)", tone: "good" };
+			return { label: "电信 CN2 GIA/GT (59.43)", labelEn: "China Telecom CN2 GIA/GT (59.43)", tone: "good" };
 		}
 		return hit;
 	}
@@ -131,7 +134,7 @@ export async function runGlobalpingMtr({ target, location, protocol = "ICMP", pa
 		.replace(/^https?:\/\//i, "")
 		.split("/")[0];
 
-	if (!cleanTarget) throw new Error("请输入有效域名或 IP");
+	if (!cleanTarget) throw new Error(uiText("请输入有效域名或 IP", "Enter a valid domain or IP"));
 
 	const proto = protocol === "TCP" || protocol === "UDP" ? protocol : "ICMP";
 	const body = {
@@ -145,7 +148,7 @@ export async function runGlobalpingMtr({ target, location, protocol = "ICMP", pa
 		},
 	};
 
-	onProgress?.("正在调度 Globalping 全球探针...");
+	onProgress?.(uiText("正在调度 Globalping 全球探针...", "Dispatching a Globalping probe..."));
 	const createRes = await fetch("https://api.globalping.io/v1/measurements", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
@@ -155,11 +158,11 @@ export async function runGlobalpingMtr({ target, location, protocol = "ICMP", pa
 
 	if (!createRes.ok) {
 		const errJson = await createRes.json().catch(() => null);
-		throw new Error(errJson?.error?.message || `Globalping 创建失败 (HTTP ${createRes.status})`);
+		throw new Error(errJson?.error?.message || uiText(`Globalping 创建失败 (HTTP ${createRes.status})`, `Globalping create failed (HTTP ${createRes.status})`));
 	}
 
 	const created = await createRes.json();
-	if (!created?.id) throw new Error("Globalping 未返回测量任务 ID");
+	if (!created?.id) throw new Error(uiText("Globalping 未返回测量任务 ID", "Globalping returned no measurement ID"));
 
 	let measurement = null;
 	const deadline = Date.now() + 26000;
@@ -168,7 +171,7 @@ export async function runGlobalpingMtr({ target, location, protocol = "ICMP", pa
 	while (Date.now() < deadline) {
 		pollCount += 1;
 		await new Promise((r) => setTimeout(r, pollCount === 1 ? 1500 : 1200));
-		onProgress?.(`正在执行实时 MTR 路由跟踪 (第 ${pollCount} 次轮询)...`);
+		onProgress?.(uiText(`正在执行实时 MTR 路由跟踪 (第 ${pollCount} 次轮询)...`, `Running live MTR trace (poll ${pollCount})...`));
 
 		const pollRes = await fetch(`https://api.globalping.io/v1/measurements/${encodeURIComponent(created.id)}`, {
 			signal: AbortSignal.timeout(6000),
@@ -180,15 +183,15 @@ export async function runGlobalpingMtr({ target, location, protocol = "ICMP", pa
 
 	const firstResult = measurement?.results?.[0];
 	if (!firstResult?.result) {
-		throw new Error("路由追踪超时或所选地区当前无在线探针，请更换探针重试");
+		throw new Error(uiText("路由追踪超时或所选地区当前无在线探针，请更换探针重试", "Trace timed out or no probe is online in the selected region; try another probe"));
 	}
 	if (firstResult.result.status === "failed") {
-		throw new Error(firstResult.result.rawOutput || "该探针无法解析或到达目标地址");
+		throw new Error(firstResult.result.rawOutput || uiText("该探针无法解析或到达目标地址", "The probe could not resolve or reach the target"));
 	}
 
 	const rawHops = Array.isArray(firstResult.result.hops) ? firstResult.result.hops : [];
 	const hopIps = rawHops.map((h) => h.resolvedAddress).filter(Boolean);
-	onProgress?.("正在批量解析逐跳 ASN 与地理坐标...");
+	onProgress?.(uiText("正在批量解析逐跳 ASN 与地理坐标...", "Resolving per-hop ASN and locations..."));
 	const geoMap = await enrichHopsWithGeoJs(hopIps);
 
 	return buildStructuredTrace(cleanTarget, firstResult.probe, rawHops, geoMap, measurement.id);
@@ -264,17 +267,20 @@ function buildStructuredTrace(target, probe, rawHops, geoMap, measurementId) {
 		const h = hops[i];
 		const key = h.timeout ? "TIMEOUT" : String(h.asnNum || h.org || "UNKNOWN");
 		let geoHint = "";
+		let geoHintEn = "";
 		if (prevGeoHop && h.lat !== null && h.lon !== null) {
 			const dist = haversineKm(prevGeoHop.lat, prevGeoHop.lon, h.lat, h.lon);
 			if (dist >= 400) {
 				const minFiberRtt = Math.max(2, Math.round((dist * 2) / 200));
 				geoHint = `${prevGeoHop.city || prevGeoHop.country || "上一节点"} → ${h.city || h.countryCode} 直线 ${dist} km（理论光纤往返 ≥ ${minFiberRtt} ms）`;
+				geoHintEn = `${prevGeoHop.city || prevGeoHop.country || "Previous hop"} → ${h.city || h.countryCode}: ${dist} km straight-line (fiber RTT ≥ ${minFiberRtt} ms)`;
 			}
 			prevGeoHop = h;
 		} else if (h.lat !== null && h.lon !== null) {
 			prevGeoHop = h;
 		}
 		h.geoHint = geoHint;
+		h.geoHintEn = geoHintEn;
 
 		const lastGroup = groups[groups.length - 1];
 		if (lastGroup && lastGroup.key === key) {
@@ -286,6 +292,7 @@ function buildStructuredTrace(target, probe, rawHops, geoMap, measurementId) {
 				key,
 				asnNum: h.asnNum,
 				org: h.timeout ? "中间节点不回应 ICMP/探测包 (*)" : h.org,
+				orgEn: h.timeout ? "Hop does not reply to ICMP/probes (*)" : h.org,
 				backbone: h.backbone,
 				city: h.city || h.countryCode || "",
 				countryCode: h.countryCode || "",
@@ -325,11 +332,6 @@ function buildStructuredTrace(target, probe, rawHops, geoMap, measurementId) {
 let traceMapInstance = null;
 let traceTileLayer = null;
 
-export function syncTraceMapTheme() {
-	if (traceMapInstance) {
-		traceMapInstance.invalidateSize?.();
-	}
-}
 
 export function mountTraceLeafletMap(containerId, traceData) {
 	const el = document.getElementById(containerId);
@@ -347,7 +349,7 @@ export function mountTraceLeafletMap(containerId, traceData) {
 		points.push({
 			lat: traceData.probe.lat,
 			lon: traceData.probe.lon,
-			title: `起点探针 · ${traceData.probe.city} (${traceData.probe.country})`,
+			title: `${uiText("起点探针", "Origin probe")} · ${traceData.probe.city} (${traceData.probe.country})`,
 			sub: `${traceData.probe.asn} · ${traceData.probe.network}`,
 			kind: "probe",
 			delta: 0,
@@ -367,7 +369,7 @@ export function mountTraceLeafletMap(containerId, traceData) {
 				lat: h.lat,
 				lon: h.lon,
 				title: `#${h.hop} ${h.city || h.countryCode || "-"} (${h.ip})`,
-				sub: `${h.org} · 延迟 ${h.avg ?? "-"} ms`,
+				sub: `${h.org} · ${uiText("延迟", "RTT")} ${h.avg ?? "-"} ms`,
 				kind: "hop",
 				delta: h.delta ?? 0,
 				avg: h.avg,
@@ -381,11 +383,14 @@ export function mountTraceLeafletMap(containerId, traceData) {
 		center,
 		zoom: points.length ? 3 : 2,
 		zoomControl: true,
-		scrollWheelZoom: true,
+		scrollWheelZoom: false, // 与 IP 地图一致：默认不劫持页面滚动，点击/聚焦后启用
 		wheelPxPerZoomLevel: 90,
 		attributionControl: true,
 	});
 	traceMapInstance = map;
+	el.title = uiText("点击地图后可用滚轮缩放", "Click map to enable scroll zoom");
+	map.on("click focus", () => map.scrollWheelZoom.enable());
+	el.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
 
 	const tile = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 		attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
@@ -460,20 +465,31 @@ export function mountTraceLeafletMap(containerId, traceData) {
 export function buildTraceTextReport(traceData) {
 	if (!traceData) return "";
 	const isEn = getLang() === "en";
-	const lines = [
-		`================ 叮当 × IP Test · Globalping MTR 路由追踪 ================`,
-		`发起探针 : ${traceData.probe.city} (${traceData.probe.country}) · ${traceData.probe.asn} (${traceData.probe.network})`,
-		`追踪目标 : ${traceData.target} | 最终 IP: ${traceData.summary.finalIp}`,
-		`汇总指标 : ${traceData.summary.hopCount} 跳 | 终跳延迟 ${traceData.summary.finalRtt ?? "-"} ms | 丢包 ${traceData.summary.finalLoss}%`,
-		...(traceData.routeBadges?.length ? [`识别线路 : ${traceData.routeBadges.map((b) => b.label).join(" / ")}`] : []),
+	const badgeLabel = (b) => (isEn ? b.labelEn || b.label : b.label);
+	const lines = isEn
+		? [
+				`================ Dingdang x IP Test · Globalping MTR Trace ================`,
+				`Probe    : ${traceData.probe.city} (${traceData.probe.country}) · ${traceData.probe.asn} (${traceData.probe.network})`,
+				`Target   : ${traceData.target} | Final IP: ${traceData.summary.finalIp}`,
+				`Summary  : ${traceData.summary.hopCount} hops | Final RTT ${traceData.summary.finalRtt ?? "-"} ms | Loss ${traceData.summary.finalLoss}%`,
+				...(traceData.routeBadges?.length ? [`Route    : ${traceData.routeBadges.map(badgeLabel).join(" / ")}`] : []),
+			]
+		: [
+				`================ 叮当 × IP Test · Globalping MTR 路由追踪 ================`,
+				`发起探针 : ${traceData.probe.city} (${traceData.probe.country}) · ${traceData.probe.asn} (${traceData.probe.network})`,
+				`追踪目标 : ${traceData.target} | 最终 IP: ${traceData.summary.finalIp}`,
+				`汇总指标 : ${traceData.summary.hopCount} 跳 | 终跳延迟 ${traceData.summary.finalRtt ?? "-"} ms | 丢包 ${traceData.summary.finalLoss}%`,
+				...(traceData.routeBadges?.length ? [`识别线路 : ${traceData.routeBadges.map(badgeLabel).join(" / ")}`] : []),
+			];
+	lines.push(
 		`-------------------------------------------------------------------------`,
 		...traceData.hops.map((h) => {
-			if (h.timeout) return `#${String(h.hop).padStart(2, " ")}  *  请求超时 (Loss 100%)`;
-			const tag = h.backbone ? ` [${h.backbone.label}]` : "";
+			if (h.timeout) return `#${String(h.hop).padStart(2, " ")}  *  ${isEn ? "Request timed out" : "请求超时"} (Loss 100%)`;
+			const tag = h.backbone ? ` [${badgeLabel(h.backbone)}]` : "";
 			const loc = [h.countryCode, h.city].filter(Boolean).join(" ");
-			return `#${String(h.hop).padStart(2, " ")}  ${h.ip.padEnd(16, " ")}  ${(h.avg !== null ? `${h.avg}ms` : "-").padStart(8, " ")}  Loss:${h.loss}%  ${h.asnNum ? `AS${h.asnNum}` : "-"}  ${loc}${tag}${isEn ? "" : ""}`;
+			return `#${String(h.hop).padStart(2, " ")}  ${h.ip.padEnd(16, " ")}  ${(h.avg !== null ? `${h.avg}ms` : "-").padStart(8, " ")}  Loss:${h.loss}%  ${h.asnNum ? `AS${h.asnNum}` : "-"}  ${loc}${tag}`;
 		}),
 		`=========================================================================`,
-	];
+	);
 	return lines.join("\n");
 }

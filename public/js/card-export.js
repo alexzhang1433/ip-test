@@ -5,9 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang, t } from "./i18n.js?v=514d60f4f9";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=514d60f4f9";
-import { getPurityScoreStyle } from "./utils.js?v=514d60f4f9";
+import { getLang, t } from "./i18n.js?v=de28715f87";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=de28715f87";
+import { getPurityScoreStyle } from "./utils.js?v=de28715f87";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -424,8 +424,8 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 	ctx.fillStyle = pal.textSoft;
 	ctx.font = `600 12px ${fontUi}`;
 	ctx.fillText(
-		typeof blSum.listedCount === "number"
-			? `${isEn ? "Blacklists" : "黑名单"}: ${blSum.listedCount}/${blSum.total} ${isEn ? "listed (DNSBL 5 + external 1)" : "命中（DNSBL 5 + 外部 1）"} (Mail: ${typeof blSum.mailCount === "number" ? blSum.mailCount : "-"})`
+		typeof blSum.listedCount === "number" && blSum.total > 0
+			? `${isEn ? "Blacklists" : "黑名单"}: ${blSum.listedCount}/${blSum.total} ${isEn ? "listed (DNSBL 5 + external 1)" : "命中（DNSBL 5 + 外部 1）"} (Mail: ${typeof blSum.mailCount === "number" && blSum.total > 0 ? blSum.mailCount : "-"})`
 			: (isEn ? "Blacklists: Not Checked" : "黑名单: 未检测"),
 		rCardX + 18 + rkW + 12,
 		row1Y + 66,
@@ -607,13 +607,13 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 		fx += used + 7;
 	});
 	const blPillTxt =
-		typeof blSum.listedCount !== "number"
+		typeof blSum.listedCount !== "number" || !blSum.total
 			? isEn ? "Threat BL: Not Checked" : "高危名单: 未检测"
 			: blSum.listedCount > 0
 				? isEn ? `Threat BL ${blSum.listedCount}/${blSum.total} !` : `高危命中 ${blSum.listedCount}/${blSum.total} !`
 				: isEn ? `Threat BL 0/${blSum.total} ✓` : `高危命中 0/${blSum.total} ✓`;
 	const blPillUsed = drawPill(ctx, fx, fy, blPillTxt, {
-		...(typeof blSum.listedCount === "number" && blSum.listedCount > 0 ? { bg: pal.badBg, line: pal.badLine, ink: pal.badInk } : typeof blSum.listedCount === "number" ? { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk } : {}),
+		...(typeof blSum.listedCount === "number" && blSum.total > 0 && blSum.listedCount > 0 ? { bg: pal.badBg, line: pal.badLine, ink: pal.badInk } : typeof blSum.listedCount === "number" && blSum.total > 0 ? { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk } : { bg: pal.card, line: pal.line, ink: pal.textFaint }),
 		font: `700 11px ${fontUi}`,
 		height: 24,
 		padX: 10,
@@ -621,13 +621,13 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 	});
 	fx += blPillUsed + 7;
 	const mailPillTxt =
-		typeof blSum.mailCount !== "number"
+		typeof blSum.mailCount !== "number" || !blSum.total
 			? isEn ? "Mail BL: Not Checked" : "邮件名单: 未检测"
 			: blSum.mailCount > 0
 				? isEn ? `Mail BL ${blSum.mailCount} !` : `邮件名单 ${blSum.mailCount} !`
 				: isEn ? "Mail BL 0 ✓" : "邮件名单 0 ✓";
 	drawPill(ctx, fx, fy, mailPillTxt, {
-		...(blSum.mailCount > 0 ? { bg: pal.warnBg, line: pal.warnLine, ink: pal.warnInk } : { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk }),
+		...(typeof blSum.mailCount === "number" && blSum.total > 0 && blSum.mailCount > 0 ? { bg: pal.warnBg, line: pal.warnLine, ink: pal.warnInk } : typeof blSum.mailCount === "number" && blSum.total > 0 ? { bg: pal.goodBg, line: pal.goodLine, ink: pal.goodInk } : { bg: pal.card, line: pal.line, ink: pal.textFaint }),
 		font: `700 11px ${fontUi}`,
 		height: 24,
 		padX: 10,

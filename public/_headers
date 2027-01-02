@@ -1,29 +1,37 @@
-/
-  Cache-Control: public, max-age=0, must-revalidate
+# 安全头：CSP 的 connect-src/img-src 必须保留 https: —— 连通探针、自定义站点、
+# CDN 命中、地图瓦片与旗帜都要访问任意 HTTPS 目标，收窄会直接打断检测功能。
+# script-src 只放行本站与两个既有 JSONP 探针域名；内联 style 属性大量存在，
+# 故 style-src 需要 'unsafe-inline'（无内联事件处理，脚本仍限 self）。
+/*
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://r.inews.qq.com https://*.dns-detect.alicdn.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https: wss:; font-src 'self' data:; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(), payment=(), usb=(), serial=(), bluetooth=()
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  X-Frame-Options: SAMEORIGIN
 
+# JS/CSS 引用均带 stamp 内容哈希（?v=），可长缓存；HTML 每次校验保证新哈希及时生效。
 /css/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=31536000, immutable
 
 /js/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=31536000, immutable
 
 /vendor/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000, immutable
 
 /site-icons/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000
 
 /cdn-logo/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=2592000
 
+# geo 分片请求已带 ?v=<stamp 哈希>，发版自动换版，可长缓存。
 /data/*
-  Cache-Control: public, max-age=604800, immutable
+  Cache-Control: public, max-age=31536000, immutable

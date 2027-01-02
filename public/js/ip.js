@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=514d60f4f9";
+import { inferCountryCode } from "./i18n.js?v=de28715f87";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -14,8 +14,9 @@ import {
 	jsonpRequest,
 	maskIpAddress,
 	maskLocation,
+	displayMessage,
 	runWithRetries,
-} from "./utils.js?v=514d60f4f9";
+} from "./utils.js?v=de28715f87";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -462,6 +463,6 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate,
 export function formatWithPrivacy({ ip, location, isDomestic = false }, privacy) {
 	const displayIp = privacy.hideIp ? maskIpAddress(ip) : ip;
 	const shouldHideGeo = privacy.hideAllGeo || (privacy.hideDomesticGeo && isDomestic);
-	const displayLocation = shouldHideGeo ? maskLocation(location, isDomestic) : location;
+	const displayLocation = shouldHideGeo ? maskLocation(location, isDomestic) : displayMessage(location);
 	return { displayIp, displayLocation };
 }

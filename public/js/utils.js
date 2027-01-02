@@ -28,6 +28,9 @@ export function getPurityScoreStyle(score, isEn = false) {
 	};
 }
 
+export const isEnglishUi = () => typeof document !== "undefined" && document.documentElement.lang === "en";
+const uiText = (zh, en) => (isEnglishUi() ? en : zh);
+
 export const MESSAGES = {
 	LOADING: "检测中...",
 	TIMEOUT: "超时",
@@ -37,6 +40,18 @@ export const MESSAGES = {
 	UNKNOWN_ISP: "未知运营商",
 	UNKNOWN_LOCATION: "未知位置",
 };
+
+// MESSAGES 的中文值同时是内部哨兵值，不能直接改；只在显示层翻译。
+const MESSAGE_EN = {
+	[MESSAGES.LOADING]: "Checking...",
+	[MESSAGES.TIMEOUT]: "Timeout",
+	[MESSAGES.UNREACHABLE]: "Unreachable",
+	[MESSAGES.ERROR]: "Failed to fetch",
+	[MESSAGES.NOT_SUPPORTED]: "None / unsupported",
+	[MESSAGES.UNKNOWN_ISP]: "Unknown ISP",
+	[MESSAGES.UNKNOWN_LOCATION]: "Unknown location",
+};
+export const displayMessage = (value) => (isEnglishUi() ? MESSAGE_EN[value] || value : value);
 
 /**
  * 异步休眠
@@ -215,10 +230,9 @@ export const maskIpAddress = (ip) => {
  * 隐私脱敏：隐藏地理位置
  */
 export const maskLocation = (location, isDomestic = false) => {
-	if (!location || location === "-" || location === MESSAGES.UNKNOWN_LOCATION) {
-		return location;
-	}
-	return isDomestic ? "国内 · 已隐藏归属地" : "已隐藏地理位置";
+	if (!location || location === "-") return location;
+	if (location === MESSAGES.UNKNOWN_LOCATION) return displayMessage(location);
+	return isDomestic ? uiText("国内 · 已隐藏归属地", "China · location hidden") : uiText("已隐藏地理位置", "Location hidden");
 };
 
 /**
@@ -251,7 +265,7 @@ export const showToast = (message) => {
 /**
  * 复制文本到剪贴板并弹出提示
  */
-export const copyToClipboard = async (text, label = "内容") => {
+export const copyToClipboard = async (text, label = "") => {
 	if (!text || text === "-" || text === MESSAGES.LOADING || text === MESSAGES.ERROR) return;
 	try {
 		if (navigator.clipboard?.writeText) {
@@ -266,10 +280,11 @@ export const copyToClipboard = async (text, label = "内容") => {
 			document.execCommand("copy");
 			document.body.removeChild(textarea);
 		}
-		const compact = text.includes("\n") || text.length > 72 ? "" : `：${text}`;
-		showToast(`已复制${label}${compact}`);
+		const compact = text.includes("\n") || text.length > 72 ? "" : `${isEnglishUi() ? ": " : "："}${text}`;
+		const shownLabel = label || uiText("内容", "content");
+		showToast(isEnglishUi() ? `Copied ${shownLabel}${compact}` : `已复制${shownLabel}${compact}`);
 	} catch {
-		showToast("复制失败，请手动选中复制");
+		showToast(uiText("复制失败，请手动选中复制", "Copy failed; please select and copy manually"));
 	}
 };
 
@@ -313,7 +328,24 @@ const COUNTRY_MAP = {
 export const formatCountryCode = (code) => {
 	if (!code) return "";
 	const upper = String(code).trim().toUpperCase();
-	return COUNTRY_MAP[upper] ? `${COUNTRY_MAP[upper]} (${upper})` : upper;
+	let name = "";
+	try {
+		name = new Intl.DisplayNames([isEnglishUi() ? "en" : "zh-Hans"], { type: "region" }).of(upper) || "";
+	} catch {
+		name = "";
+	}
+	if (!name || name === upper) name = isEnglishUi() ? "" : COUNTRY_MAP[upper] || "";
+	return name && name !== upper ? `${name} (${upper})` : upper;
+};
+
+export const countryNameForCode = (code) => {
+	const upper = String(code || "").trim().toUpperCase();
+	if (!upper) return "";
+	try {
+		const name = new Intl.DisplayNames([isEnglishUi() ? "en" : "zh-Hans"], { type: "region" }).of(upper);
+		if (name && name !== upper) return name;
+	} catch {}
+	return isEnglishUi() ? upper : COUNTRY_MAP[upper] || upper;
 };
 
 /**
@@ -575,7 +607,7 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 		}
 
 		if (parsed && parsed.subs.length) {
-			const ctry = isEn ? parsed.countryName || geoObj._rawCountry || "" : geoObj._rawCountry || parsed.countryName || "";
+			const ctry = parsed.countryName || (isEn ? "" : geoObj._rawCountry || "");
 			const cc = String(geoObj.countryCode || "").toUpperCase();
 			// 若上游已携带 "译名 (English)"，仅提取其中的英文节点名，避免拼成 "达尔斯 (达尔斯 (The Dalles))"
 			const parenAsciiMatch = String(geoObj._rawCity || "").match(/\(([A-Za-z][^)]+)\)\s*$/);
@@ -585,11 +617,9 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 				(cc === "SG" && /^singapore$/i.test(rawCity)) ||
 				(cc === "HK" && /^hong kong$/i.test(rawCity)) ||
 				(cc === "MO" && /^macao|macau$/i.test(rawCity));
-			if (!isEn && rawCity && /[A-Za-z]/.test(rawCity) && !isCountryAscii && subs.length > 0) {
-				if (!subs.some((x) => x.toLowerCase().includes(rawCity.toLowerCase()))) {
-					subs[subs.length - 1] = `${subs[subs.length - 1]} (${rawCity})`;
-				}
-			}
+			// 同卡地名只用当前界面语言：中文模式不再追加英文城市名，避免中英混排。
+			void rawCity;
+			void isCountryAscii;
 			geoObj.region = parsed.state || subs[0] || "";
 			geoObj.county = parsed.county || "";
 			geoObj.city = subs[subs.length - 1] || parsed.city || "";

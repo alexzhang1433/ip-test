@@ -4,7 +4,7 @@
  * 对用户自定义域名则自动按哈希生成彩色首字母徽标。
  */
 
-import { escapeHtml } from "./utils.js?v=514d60f4f9";
+import { escapeHtml } from "./utils.js?v=de28715f87";
 
 const AVAILABLE_ICON_KEYS = new Set([
 	"cloudflare",
@@ -133,15 +133,18 @@ export function renderSiteIcon(iconKey, label = "", sizeClass = "") {
 	const extraClass = sizeClass ? ` ${escapeHtml(sizeClass)}` : "";
 
 	if (cleanKey && AVAILABLE_ICON_KEYS.has(cleanKey)) {
-		return `<span class="site-icon-wrap${extraClass}" aria-hidden="true"><img class="site-icon" src="/site-icons/${escapeHtml(cleanKey)}.svg" alt="" width="20" height="20" /></span>`;
+		return `<span class="site-icon-wrap${extraClass}" aria-hidden="true"><img class="site-icon" src="/site-icons/${escapeHtml(cleanKey)}.svg" alt="" width="20" height="20" loading="lazy" decoding="async" /></span>`;
 	}
 
 	const text = String(label || cleanKey || "?")
 		.trim()
 		.replace(/^https?:\/\//i, "")
 		.replace(/^www\./i, "");
-	const letter = (text[0] || "?").toUpperCase();
+	// 未收录品牌（如状态接口返回的 cohere/linode）：多词取首字母组合，单字取首字；
+	// title 保留完整名称，方便悬停确认这是什么服务。
+	const words = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+	const initials = (words.length > 1 ? words.slice(0, 2).map((w) => w[0]).join("") : text.slice(0, 1) || "?").toUpperCase();
 	const bg = FALLBACK_PALETTE[hashString(text) % FALLBACK_PALETTE.length];
 
-	return `<span class="site-icon-wrap site-icon-fallback${extraClass}" style="--fallback-bg:${bg}" aria-hidden="true">${escapeHtml(letter)}</span>`;
+	return `<span class="site-icon-wrap site-icon-fallback${extraClass}" style="--fallback-bg:${bg}" role="img" aria-label="${escapeHtml(text)}" title="${escapeHtml(text)}">${escapeHtml(initials)}</span>`;
 }

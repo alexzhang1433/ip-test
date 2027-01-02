@@ -1,11 +1,11 @@
 /**
- * 全球 12 家 CDN 命中节点检测
+ * 全球 11 家 CDN（12 个探针）命中节点检测
  * - 全部采用实测暴露 Access-Control-Expose-Headers 的可用探针
  * - 完整透传 AbortController.signal（修复原版超时无法中止 Bug）
  * - 移除作者私有域名 edge.hydrz.cn 与已失效节点
  */
 
-import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=514d60f4f9";
+import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=de28715f87";
 
 export const CDN_PROVIDERS = [
 	{

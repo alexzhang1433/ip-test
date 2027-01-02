@@ -6,6 +6,7 @@
 
 let s5RefInited = false;
 let s5RefAutoParam = "";
+let s5Rerender = null;
 
 export function initSocks5Ref(initialParam = "") {
 	if (!s5RefInited) {
@@ -43,6 +44,8 @@ export function initSocks5Ref(initialParam = "") {
 		const countryFilterGroup = document.getElementById('countryFilterGroup');
 		const exportGroup = document.getElementById('exportGroup');
 		const filterEmpty = document.getElementById('filterEmpty');
+		// 本页文案随全站语言切换：T(zh, en) 每次调用时读当前语言，rerender 时整页重刷
+		const T = (zh, en) => (document.documentElement.lang === 'en' ? en : zh);
 		const BASE_MAP_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 		const BASE_MAP_TILE_OPTIONS = {
 			maxZoom: 19,
@@ -67,19 +70,20 @@ export function initSocks5Ref(initialParam = "") {
 		const RESOLVE_BATCH_TIMEOUT_MS = 20000;
 		const RESOLVE_BATCH_MAX_ATTEMPTS = 3;
 		const RISK_RESULT_FILTERS = [
-			{ key: 'verylow', label: '极度纯净' },
-			{ key: 'low', label: '纯净' },
-			{ key: 'elevated', label: '轻微风险' },
-			{ key: 'high', label: '高风险' },
-			{ key: 'critical', label: '极度危险' },
-			{ key: 'unknown', label: '未知' }
+			{ key: 'verylow', labelZh: '极度纯净', labelEn: 'Ultra clean' },
+			{ key: 'low', labelZh: '纯净', labelEn: 'Clean' },
+			{ key: 'elevated', labelZh: '轻微风险', labelEn: 'Slight risk' },
+			{ key: 'high', labelZh: '高风险', labelEn: 'High risk' },
+			{ key: 'critical', labelZh: '极度危险', labelEn: 'Critical' },
+			{ key: 'unknown', labelZh: '未知', labelEn: 'Unknown' }
 		];
 		const PRIMARY_RESULT_FILTERS = [
-			{ key: 'all', label: '全部' },
-			{ key: 'success', label: '有效' },
-			{ key: 'failed', label: '失败' },
+			{ key: 'all', labelZh: '全部', labelEn: 'All' },
+			{ key: 'success', labelZh: '有效', labelEn: 'Valid' },
+			{ key: 'failed', labelZh: '失败', labelEn: 'Failed' },
 			...RISK_RESULT_FILTERS
 		];
+		const filterLabel = (filter) => (filter.labelEn ? T(filter.labelZh, filter.labelEn) : filter.label);
 		const PROTOCOL_RESULT_FILTERS = [
 			{ key: 'socks5', label: 'SOCKS5' },
 			{ key: 'http', label: 'HTTP' },
@@ -305,7 +309,7 @@ export function initSocks5Ref(initialParam = "") {
 				return backendServicePromise;
 			}
 
-			setSummaryBackendStatus('验证服务定位中...', 'loading');
+			setSummaryBackendStatus(T('验证服务定位中...', 'Locating check service...'), 'loading');
 
 			backendServicePromise = Promise.all([
 				loadCfLocations(),
@@ -323,14 +327,13 @@ export function initSocks5Ref(initialParam = "") {
 				const countryCode = String(cfLocation?.country || payload?.country || '').trim().toUpperCase();
 				const city = String(cfLocation?.city || payload?.city || '').trim();
 				const locationLabel = [countryCode, city].filter(Boolean).join(' · ');
-				const statusLabel = [countryCode, coloCode].filter(Boolean).join(' · ') || city || '未知位置';
-				const titleText = '当前实际由 Cloudflare '
-					+ (coloCode || '未知')
-					+ ' 机房'
-					+ (locationLabel ? '（' + locationLabel + '）' : '')
-					+ ' 的验证后端发起连通性测试。若被测试对象距离该测试后端过远，可能因网络延迟过高或连接超时而误报为不可用，这并不一定代表该目标在你的实际使用环境中同样不可用。';
+				const statusLabel = [countryCode, coloCode].filter(Boolean).join(' · ') || city || T('未知位置', 'Unknown location');
+				const titleText = T(
+					'当前实际由 Cloudflare ' + (coloCode || '未知') + ' 机房' + (locationLabel ? '（' + locationLabel + '）' : '') + ' 的验证后端发起连通性测试。若被测试对象距离该测试后端过远，可能因网络延迟过高或连接超时而误报为不可用，这并不一定代表该目标在你的实际使用环境中同样不可用。',
+					'Checks run from the Cloudflare ' + (coloCode || 'unknown') + ' colo' + (locationLabel ? ' (' + locationLabel + ')' : '') + '. If the target is far from this backend, high latency or timeouts may falsely report it as unavailable; that does not necessarily mean it is unavailable in your own network.'
+				);
 
-				setSummaryBackendStatus(statusLabel + ' 服务已就绪', 'ready', titleText);
+				setSummaryBackendStatus(statusLabel + T(' 服务已就绪', ' service ready'), 'ready', titleText);
 				updateSummaryBackendFlag(getFlagUrlFromCountryCode(countryCode));
 
 				return {
@@ -342,7 +345,7 @@ export function initSocks5Ref(initialParam = "") {
 				};
 			}).catch(function (error) {
 				console.error('Failed to load backend service info', error);
-				setSummaryBackendStatus('验证服务定位失败', 'error', error?.message || '');
+				setSummaryBackendStatus(T('验证服务定位失败', 'Check service location failed'), 'error', error?.message || '');
 				updateSummaryBackendFlag('');
 				return null;
 			});
@@ -393,13 +396,13 @@ export function initSocks5Ref(initialParam = "") {
 
 		function formatExitIpType(type) {
 			const text = String(type || '').trim();
-			if (!text) return '未知';
+			if (!text) return T('未知', 'Unknown');
 			const mapping = {
-				isp: '住宅',
-				hosting: '机房',
-				education: '教育',
-				government: '政府',
-				business: '商用'
+				isp: T('住宅', 'Residential'),
+				hosting: T('机房', 'Datacenter'),
+				education: T('教育', 'Education'),
+				government: T('政府', 'Government'),
+				business: T('商用', 'Business')
 			};
 			return mapping[text.toLowerCase()] || text;
 		}
@@ -432,16 +435,16 @@ export function initSocks5Ref(initialParam = "") {
 				return {
 					level: '未知',
 					className: 'is-info',
-					text: '未知'
+					text: T('未知', 'Unknown')
 				};
 			}
 
 			const percentage = score * 100;
-			if (percentage >= 100) return { level: '极度危险', className: 'is-critical', text: percentage.toFixed(2) + '% 极度危险' };
-			if (percentage >= 20) return { level: '高风险', className: 'is-high', text: percentage.toFixed(2) + '% 高风险' };
-			if (percentage >= 5) return { level: '轻微风险', className: 'is-elevated', text: percentage.toFixed(2) + '% 轻微风险' };
-			if (percentage >= 0.25) return { level: '纯净', className: 'is-low', text: percentage.toFixed(2) + '% 纯净' };
-			return { level: '极度纯净', className: 'is-verylow', text: percentage.toFixed(2) + '% 极度纯净' };
+			if (percentage >= 100) return { level: '极度危险', className: 'is-critical', text: percentage.toFixed(2) + '% ' + T('极度危险', 'Critical') };
+			if (percentage >= 20) return { level: '高风险', className: 'is-high', text: percentage.toFixed(2) + '% ' + T('高风险', 'High risk') };
+			if (percentage >= 5) return { level: '轻微风险', className: 'is-elevated', text: percentage.toFixed(2) + '% ' + T('轻微风险', 'Slight risk') };
+			if (percentage >= 0.25) return { level: '纯净', className: 'is-low', text: percentage.toFixed(2) + '% ' + T('纯净', 'Clean') };
+			return { level: '极度纯净', className: 'is-verylow', text: percentage.toFixed(2) + '% ' + T('极度纯净', 'Ultra clean') };
 		}
 
 		function formatExitRiskText(exitData) {
@@ -460,11 +463,11 @@ export function initSocks5Ref(initialParam = "") {
 				info: 'is-info',
 				bonus: 'is-safe'
 			}[tone] || 'is-danger' : (tone === 'bonus' ? 'is-neutral' : 'is-safe');
-			return '<span class="exit-detail-state ' + toneClass + '">' + (flag ? '是' : '否') + '</span>';
+			return '<span class="exit-detail-state ' + toneClass + '">' + (flag ? T('是', 'Yes') : T('否', 'No')) + '</span>';
 		}
 
 		function buildExitDetailRow(label, value, allowHtml) {
-			const content = allowHtml ? value : escapeHtml(firstNonEmpty(value, '未知'));
+			const content = allowHtml ? value : escapeHtml(firstNonEmpty(value, T('未知', 'Unknown')));
 			return '<div class="exit-detail-item"><span class="exit-detail-label">' + escapeHtml(label) + '</span><span class="exit-detail-value">' + content + '</span></div>';
 		}
 
@@ -482,13 +485,13 @@ export function initSocks5Ref(initialParam = "") {
 			const region = firstNonEmpty(exitData?.region, exitData?.location?.state);
 			const city = firstNonEmpty(exitData?.city, exitData?.location?.city);
 			const area = joinNonEmptyValues([region, city], ' / ');
-			return firstNonEmpty(area ? joinNonEmptyValues([locationPrefix, area], ' / ') : locationPrefix, '未知');
+			return firstNonEmpty(area ? joinNonEmptyValues([locationPrefix, area], ' / ') : locationPrefix, T('未知', 'Unknown'));
 		}
 
 		function formatExitTimeDetail(exitData) {
 			const timezone = firstNonEmpty(exitData?.timezone, exitData?.location?.timezone);
 			const localTime = String(firstNonEmpty(exitData?.location?.local_time)).replace('T', ' ').trim();
-			return firstNonEmpty(joinNonEmptyValues([timezone, localTime], ' / '), '未知');
+			return firstNonEmpty(joinNonEmptyValues([timezone, localTime], ' / '), T('未知', 'Unknown'));
 		}
 
 		function formatExitProviderDetail(exitData) {
@@ -502,7 +505,7 @@ export function initSocks5Ref(initialParam = "") {
 			const uniqueValues = values.filter(function (value, index) {
 				return values.indexOf(value) === index;
 			});
-			return firstNonEmpty(uniqueValues.join(' / '), '未知');
+			return firstNonEmpty(uniqueValues.join(' / '), T('未知', 'Unknown'));
 		}
 
 		function formatExitAsnDetail(exitData) {
@@ -514,7 +517,7 @@ export function initSocks5Ref(initialParam = "") {
 					asn ? asn : '',
 					route || org
 				], ' / '),
-				'未知'
+				T('未知', 'Unknown')
 			);
 		}
 
@@ -523,20 +526,20 @@ export function initSocks5Ref(initialParam = "") {
 				exitData?.company?.network,
 				exitData?.datacenter?.network,
 				exitData?.asnInfo?.route,
-				'未知'
+				T('未知', 'Unknown')
 			);
 		}
 
 		function formatExitTypeDetail(exitData) {
 			const rawCompanyType = firstNonEmpty(exitData?.company?.type);
 			const rawAsnType = firstNonEmpty(exitData?.asnInfo?.type);
-			if (!rawCompanyType && !rawAsnType) return '未知';
+			if (!rawCompanyType && !rawAsnType) return T('未知', 'Unknown');
 			const types = [];
 			[rawCompanyType, rawAsnType].forEach(function (rawType) {
 				const label = rawType ? formatExitIpType(rawType) : '';
 				if (label && !types.includes(label)) types.push(label);
 			});
-			return types.join(' / ') || '未知';
+			return types.join(' / ') || T('未知', 'Unknown');
 		}
 
 		function formatExitRegistryDetail(exitData) {
@@ -545,7 +548,7 @@ export function initSocks5Ref(initialParam = "") {
 					firstNonEmpty(exitData?.rir),
 					firstNonEmpty(exitData?.asnInfo?.rir)
 				], ' / '),
-				'未知'
+				T('未知', 'Unknown')
 			);
 		}
 
@@ -555,27 +558,27 @@ export function initSocks5Ref(initialParam = "") {
 			if (!basicCard || !securityCard) return;
 
 			basicCard.innerHTML =
-				'<h4 class="exit-detail-section-title">基本信息</h4>' +
+				'<h4 class="exit-detail-section-title">' + T('基本信息', 'Basic info') + '</h4>' +
 				'<div class="exit-detail-list">' +
-					buildExitDetailRow('地理位置', formatExitLocationDetail(exitData)) +
-					buildExitDetailRow('时区 / 当地时间', formatExitTimeDetail(exitData)) +
-					buildExitDetailRow('归属 / 机房', formatExitProviderDetail(exitData)) +
+					buildExitDetailRow(T('地理位置', 'Location'), formatExitLocationDetail(exitData)) +
+					buildExitDetailRow(T('时区 / 当地时间', 'Timezone / local time'), formatExitTimeDetail(exitData)) +
+					buildExitDetailRow(T('归属 / 机房', 'Provider / datacenter'), formatExitProviderDetail(exitData)) +
 					buildExitDetailRow('RIR', formatExitRegistryDetail(exitData)) +
-					buildExitDetailRow('ASN / 路由', formatExitAsnDetail(exitData)) +
+					buildExitDetailRow(T('ASN / 路由', 'ASN / route'), formatExitAsnDetail(exitData)) +
 				'</div>';
 
 			securityCard.innerHTML =
-				'<h4 class="exit-detail-section-title">安全检测</h4>' +
+				'<h4 class="exit-detail-section-title">' + T('安全检测', 'Security checks') + '</h4>' +
 				'<div class="exit-detail-security-grid">' +
-					buildExitDetailRow('数据中心', buildExitStateBadge(Boolean(exitData?.is_datacenter), 'warn'), true) +
-					buildExitDetailRow('代理服务器', buildExitStateBadge(Boolean(exitData?.is_proxy), 'danger'), true) +
-					buildExitDetailRow('VPN 连线', buildExitStateBadge(Boolean(exitData?.is_vpn), 'danger'), true) +
-					buildExitDetailRow('Tor 网络', buildExitStateBadge(Boolean(exitData?.is_tor), 'danger'), true) +
-					buildExitDetailRow('网络爬虫', buildExitStateBadge(Boolean(exitData?.is_crawler), 'danger'), true) +
-					buildExitDetailRow('移动网络', buildExitStateBadge(Boolean(exitData?.is_mobile), 'bonus'), true) +
-					buildExitDetailRow('卫星网络', buildExitStateBadge(Boolean(exitData?.is_satellite), 'bonus'), true) +
-					buildExitDetailRow('已知滥用', buildExitStateBadge(Boolean(exitData?.is_abuser), 'danger'), true) +
-					buildExitDetailRow('虚假 IP', buildExitStateBadge(Boolean(exitData?.is_bogon), 'danger'), true) +
+					buildExitDetailRow(T('数据中心', 'Datacenter'), buildExitStateBadge(Boolean(exitData?.is_datacenter), 'warn'), true) +
+					buildExitDetailRow(T('代理服务器', 'Proxy'), buildExitStateBadge(Boolean(exitData?.is_proxy), 'danger'), true) +
+					buildExitDetailRow(T('VPN 连线', 'VPN'), buildExitStateBadge(Boolean(exitData?.is_vpn), 'danger'), true) +
+					buildExitDetailRow(T('Tor 网络', 'Tor'), buildExitStateBadge(Boolean(exitData?.is_tor), 'danger'), true) +
+					buildExitDetailRow(T('网络爬虫', 'Crawler'), buildExitStateBadge(Boolean(exitData?.is_crawler), 'danger'), true) +
+					buildExitDetailRow(T('移动网络', 'Mobile'), buildExitStateBadge(Boolean(exitData?.is_mobile), 'bonus'), true) +
+					buildExitDetailRow(T('卫星网络', 'Satellite'), buildExitStateBadge(Boolean(exitData?.is_satellite), 'bonus'), true) +
+					buildExitDetailRow(T('已知滥用', 'Known abuser'), buildExitStateBadge(Boolean(exitData?.is_abuser), 'danger'), true) +
+					buildExitDetailRow(T('虚假 IP', 'Bogon IP'), buildExitStateBadge(Boolean(exitData?.is_bogon), 'danger'), true) +
 				'</div>';
 		}
 
@@ -599,7 +602,7 @@ export function initSocks5Ref(initialParam = "") {
 
 		function buildCopyableTarget(target) {
 			const value = String(target || '');
-			return '<button class="result-ip copy-target" type="button" data-copy-target="' + escapeHtml(value) + '" title="点击复制候选目标" aria-label="复制候选目标 ' + escapeHtml(value) + '">' + escapeHtml(value) + '</button>';
+			return '<button class="result-ip copy-target" type="button" data-copy-target="' + escapeHtml(value) + '" title="' + T('点击复制候选目标', 'Click to copy target') + '" aria-label="' + T('复制候选目标 ', 'Copy target ') + escapeHtml(value) + '">' + escapeHtml(value) + '</button>';
 		}
 
 		function normalizeBatchInputValue(value) {
@@ -779,7 +782,7 @@ export function initSocks5Ref(initialParam = "") {
 		function parseProxyUrl(value) {
 			let text = String(value || '').trim();
 			const match = text.match(/^(socks5|socks|http|https|turn|sstp):\/\/(.+)$/i);
-			if (!match) throw new Error('只支持 socks5://（或 socks://）、http://、https://、turn://、sstp:// 代理');
+			if (!match) throw new Error(T('只支持 socks5://（或 socks://）、http://、https://、turn://、sstp:// 代理', 'Only socks5:// (or socks://), http://, https://, turn://, sstp:// proxies are supported'));
 
 			const scheme = match[1].toLowerCase() === 'socks' ? 'socks5' : match[1].toLowerCase();
 			const defaultPort = getProxyDefaultPort(scheme);
@@ -810,7 +813,7 @@ export function initSocks5Ref(initialParam = "") {
 				if (host.indexOf(':') !== -1 && host.charAt(0) !== '[') host = '[' + host + ']';
 				return normalizeParsedProxyParts(scheme, auth, host, port);
 			} catch (urlError) {
-				if (urlError && /只支持|主机名|端口号/.test(urlError.message || '')) throw urlError;
+				if (urlError && /只支持|主机名|端口号|Only socks5|hostname|proxy port/i.test(urlError.message || '')) throw urlError;
 			}
 
 			const restSource = text.split('://').slice(1).join('://') || match[2];
@@ -830,7 +833,7 @@ export function initSocks5Ref(initialParam = "") {
 			let port = defaultPort;
 			if (hostPort.charAt(0) === '[') {
 				const close = hostPort.indexOf(']');
-				if (close === -1) throw new Error('IPv6 地址缺少 ]');
+				if (close === -1) throw new Error(T('IPv6 地址缺少 ]', 'IPv6 address is missing ]'));
 				host = hostPort.slice(0, close + 1);
 				if (hostPort.slice(close + 1, close + 2) === ':') port = hostPort.slice(close + 2);
 			} else {
@@ -849,11 +852,11 @@ export function initSocks5Ref(initialParam = "") {
 
 		function normalizeParsedProxyParts(scheme, auth, host, port) {
 			let cleanHost = trimTargetToken(host).replace(/^\[|\]$/g, '');
-			if (!cleanHost) throw new Error('缺少代理主机名');
+			if (!cleanHost) throw new Error(T('缺少代理主机名', 'Missing proxy hostname'));
 			if (!isClientIPv4(cleanHost) && !isClientRawIPv6(cleanHost) && !isClientDomain(cleanHost)) {
-				throw new Error('代理主机名格式无效');
+				throw new Error(T('代理主机名格式无效', 'Invalid proxy hostname'));
 			}
-			if (!isValidPortValue(port)) throw new Error('代理端口号无效');
+			if (!isValidPortValue(port)) throw new Error(T('代理端口号无效', 'Invalid proxy port'));
 
 			const finalHost = isClientRawIPv6(cleanHost) ? '[' + cleanHost + ']' : cleanHost;
 			const normalizedPort = normalizePortValue(port);
@@ -959,7 +962,7 @@ export function initSocks5Ref(initialParam = "") {
 		}
 
 		function makeAbortError(message) {
-			const error = new Error(message || '检测已停止');
+			const error = new Error(message || T('检测已停止', 'Check stopped'));
 			error.name = 'AbortError';
 			return error;
 		}
@@ -977,7 +980,7 @@ export function initSocks5Ref(initialParam = "") {
 			const hint = checkBtn.querySelector('small');
 			checkBtn.disabled = false;
 			checkBtn.classList.toggle('is-stop', isRunning);
-			if (label) label.innerText = isRunning ? '停止检测' : '开始检测';
+			if (label) label.innerText = isRunning ? T('停止检测', 'Stop') : T('开始检测', 'Start check');
 			if (hint) hint.innerText = isRunning ? 'Stop' : 'Resolve + Check';
 		}
 
@@ -985,7 +988,7 @@ export function initSocks5Ref(initialParam = "") {
 			if (!activeRun || isRunStopped(activeRun)) return;
 			activeRun.cancelled = true;
 			activeRun.controller.abort();
-			progressText.innerText = '正在停止检测...';
+			progressText.innerText = T('正在停止检测...', 'Stopping...');
 			setAppState('stopped');
 		}
 
@@ -1076,9 +1079,9 @@ export function initSocks5Ref(initialParam = "") {
 
 		function updateResolveBatchProgress(batchIndex, totalBatches, attempt) {
 			const retryText = attempt > 1
-				? '，第 ' + attempt + ' 次尝试'
+				? T('，第 ' + attempt + ' 次尝试', ', attempt ' + attempt)
 				: '';
-			progressText.innerText = '正在解析目标... 第 ' + batchIndex + ' / ' + totalBatches + ' 批' + retryText;
+			progressText.innerText = T('正在解析目标... 第 ' + batchIndex + ' / ' + totalBatches + ' 批', 'Resolving targets... batch ' + batchIndex + ' / ' + totalBatches) + retryText;
 		}
 
 		function applyResolveBatchPayload(batch, payload) {
@@ -1252,10 +1255,10 @@ export function initSocks5Ref(initialParam = "") {
 		}
 
 		function setModeVisuals(isBatch) {
-			modeLabel.innerText = isBatch ? 'Batch / 多目标' : 'Single / 单目标';
+			modeLabel.innerText = isBatch ? T('Batch / 多目标', 'Batch / multiple targets') : T('Single / 单目标', 'Single target');
 			fieldHint.innerText = isBatch
-				? '批量模式下每行一个目标，按 Ctrl + Enter 可以直接开始检测。'
-				: '按 Enter 可以直接开始检测。';
+				? T('批量模式下每行一个目标，按 Ctrl + Enter 可以直接开始检测。', 'One target per line in batch mode; press Ctrl + Enter to start.')
+				: T('按 Enter 可以直接开始检测。', 'Press Enter to start checking.');
 		}
 
 		function showEmptyState(title, description) {
@@ -1282,40 +1285,40 @@ export function initSocks5Ref(initialParam = "") {
 			statPending.innerText = String(pendingCount);
 			statFailed.innerText = String(failCount);
 
-			let headline = '等待输入';
-			let description = '当前阶段、实时统计。';
-			let meta = '结果和落地 IP 会在这里按检测进度逐步展开。';
+			let headline = T('等待输入', 'Waiting for input');
+			let description = T('当前阶段、实时统计。', 'Live stats and check overview.');
+			let meta = T('结果和落地 IP 会在这里按检测进度逐步展开。', 'Results and exit IPs will appear here as checking progresses.');
 			let pillText = 'Idle';
 
 			if (appState === 'resolving') {
-				headline = '正在解析目标';
-				description = '已接收 ' + inputCount + ' 条输入，正在展开为可检测地址。';
-				meta = '解析阶段进行中，准备把输入转换为候选目标。';
+				headline = T('正在解析目标', 'Resolving targets');
+				description = T('已接收 ' + inputCount + ' 条输入，正在展开为可检测地址。', 'Received ' + inputCount + ' inputs, expanding into checkable addresses.');
+				meta = T('解析阶段进行中，准备把输入转换为候选目标。', 'Resolving: converting inputs into candidate targets.');
 				pillText = 'Resolving';
 			} else if (appState === 'running') {
-				headline = '正在检测 ' + totalTargets + ' 个目标';
-				description = '已完成 ' + completedCount + ' 个，当前有效 ' + successCount + ' 个。';
-				meta = completedCount + ' / ' + totalTargets + ' 已完成，结果会持续追加。';
+				headline = T('正在检测 ' + totalTargets + ' 个目标', 'Checking ' + totalTargets + ' targets');
+				description = T('已完成 ' + completedCount + ' 个，当前有效 ' + successCount + ' 个。', completedCount + ' done, ' + successCount + ' valid so far.');
+				meta = completedCount + ' / ' + totalTargets + T(' 已完成，结果会持续追加。', ' done; results keep streaming in.');
 				pillText = 'Running';
 			} else if (appState === 'done') {
-				headline = '检测完成';
-				description = '有效 ' + successCount + ' / ' + totalTargets + '，失败 ' + failCount + '。';
-				meta = '本轮检测已结束，点击落地 IP 可一键复制，点击右侧箭头查看出口位置和网络信息。';
+				headline = T('检测完成', 'Check complete');
+				description = T('有效 ' + successCount + ' / ' + totalTargets + '，失败 ' + failCount + '。', 'Valid ' + successCount + ' / ' + totalTargets + ', failed ' + failCount + '.');
+				meta = T('本轮检测已结束，点击落地 IP 可一键复制，点击右侧箭头查看出口位置和网络信息。', 'Done. Click an exit IP to copy it, or the arrow for location and network details.');
 				pillText = 'Completed';
 			} else if (appState === 'empty') {
-				headline = '未解析到可检测目标';
-				description = '请检查域名、IP 或端口格式后重新尝试。';
-				meta = '这次输入没有得到有效候选目标。';
+				headline = T('未解析到可检测目标', 'No checkable targets');
+				description = T('请检查域名、IP 或端口格式后重新尝试。', 'Check the domain, IP, or port format and try again.');
+				meta = T('这次输入没有得到有效候选目标。', 'This input produced no valid candidate targets.');
 				pillText = 'Empty';
 			} else if (appState === 'error') {
-				headline = '检测过程中出现错误';
-				description = '请求被中断或远端接口异常，可以稍后再试。';
-				meta = '运行中断，结果可能不完整。';
+				headline = T('检测过程中出现错误', 'Something went wrong');
+				description = T('请求被中断或远端接口异常，可以稍后再试。', 'The request was interrupted or the remote API failed; try again later.');
+				meta = T('运行中断，结果可能不完整。', 'Run interrupted; results may be incomplete.');
 				pillText = 'Error';
 			} else if (appState === 'stopped') {
-				headline = '检测已停止';
-				description = '已完成 ' + completedCount + ' / ' + totalTargets + '，有效 ' + successCount + ' 个。';
-				meta = '本轮检测已手动停止，未开始的任务不会继续请求。';
+				headline = T('检测已停止', 'Check stopped');
+				description = T('已完成 ' + completedCount + ' / ' + totalTargets + '，有效 ' + successCount + ' 个。', completedCount + ' / ' + totalTargets + ' done, ' + successCount + ' valid.');
+				meta = T('本轮检测已手动停止，未开始的任务不会继续请求。', 'Stopped manually; queued tasks will not run.');
 				pillText = 'Stopped';
 			}
 
@@ -1468,7 +1471,7 @@ export function initSocks5Ref(initialParam = "") {
 
 		function getRiskFilterKeyFromLevel(level) {
 			const filter = RISK_RESULT_FILTERS.find(function (entry) {
-				return entry.label === level;
+				return entry.labelZh === level;
 			});
 			return filter ? filter.key : '';
 		}
@@ -1606,7 +1609,7 @@ export function initSocks5Ref(initialParam = "") {
 				});
 			});
 
-			const options = [{ key: 'all', label: '全部', count: baseRecords.length }];
+			const options = [{ key: 'all', label: T('全部', 'All'), count: baseRecords.length }];
 			Array.from(countryCounts.entries())
 				.sort(function (left, right) {
 					return right[1] - left[1] || left[0].localeCompare(right[0]);
@@ -1650,7 +1653,7 @@ export function initSocks5Ref(initialParam = "") {
 			const filter = PRIMARY_RESULT_FILTERS.find(function (entry) {
 				return entry.key === filterKey;
 			});
-			return filter ? filter.label : '全部';
+			return filter ? filterLabel(filter) : T('全部', 'All');
 		}
 
 		function areAllProtocolFiltersActive() {
@@ -1661,8 +1664,8 @@ export function initSocks5Ref(initialParam = "") {
 		}
 
 		function getProtocolFilterLabel() {
-			if (!activeProtocolFilters.length) return '协议：未选择';
-			return '协议：' + PROTOCOL_RESULT_FILTERS
+			if (!activeProtocolFilters.length) return T('协议：未选择', 'Protocol: none');
+			return T('协议：', 'Protocol: ') + PROTOCOL_RESULT_FILTERS
 				.filter(function (filter) {
 					return activeProtocolFilters.includes(filter.key);
 				})
@@ -1685,10 +1688,10 @@ export function initSocks5Ref(initialParam = "") {
 			}
 
 			if (!activeParts.length) {
-				return '筛选：全部结果';
+				return T('筛选：全部结果', 'Filter: all results');
 			}
 
-			return '筛选：' + activeParts.join(' · ') + ' (' + visibleCount + ')';
+			return T('筛选：', 'Filter: ') + activeParts.join(' · ') + ' (' + visibleCount + ')';
 		}
 
 		function updateFilterPanelState(visibleCount) {
@@ -1708,7 +1711,7 @@ export function initSocks5Ref(initialParam = "") {
 			if (shouldDisable) {
 				csvButton.setAttribute('disabled', 'disabled');
 				csvButton.setAttribute('aria-disabled', 'true');
-				csvButton.setAttribute('title', '当前筛选包含失败结果，无法导出 CSV');
+				csvButton.setAttribute('title', T(T('当前筛选包含失败结果，无法导出 CSV', 'Current filter includes failed results; CSV export unavailable'), 'Current filter includes failed results; CSV export unavailable'));
 			} else {
 				csvButton.removeAttribute('disabled');
 				csvButton.removeAttribute('aria-disabled');
@@ -1723,7 +1726,7 @@ export function initSocks5Ref(initialParam = "") {
 				resultsFilters.hidden = true;
 				filterPanel.hidden = true;
 				filterToggle.setAttribute('aria-expanded', 'false');
-				filterToggleText.innerText = '筛选：全部结果';
+				filterToggleText.innerText = T('筛选：全部结果', 'Filter: all results');
 				filterEmpty.hidden = true;
 				updateExportButtonState();
 				return;
@@ -1733,7 +1736,7 @@ export function initSocks5Ref(initialParam = "") {
 			primaryFilterGroup.innerHTML = PRIMARY_RESULT_FILTERS.map(function (filter) {
 				const count = getPrimaryFilteredRecords(filter.key).length;
 				const isActive = activePrimaryFilter === filter.key;
-				return renderFilterChip('primary-filter', filter.key, filter.label, count, isActive, count === 0 && !isActive, getRiskFilterChipClass(filter.key));
+				return renderFilterChip('primary-filter', filter.key, filterLabel(filter), count, isActive, count === 0 && !isActive, getRiskFilterChipClass(filter.key));
 			}).join('');
 
 			const primaryRecords = getPrimaryFilteredRecords(activePrimaryFilter);
@@ -1867,14 +1870,14 @@ export function initSocks5Ref(initialParam = "") {
 			].map(function (type) {
 				return normalizeExportValue(formatExitIpType(type));
 			}).filter(function (type) {
-				return type && type !== '未知';
+				return type && type !== '未知' && type !== 'Unknown';
 			});
 			return typeParts.length ? '[' + typeParts.join('/') + ']' : '';
 		}
 
 		function buildTextExportRiskTag(exitData) {
 			const riskText = normalizeExportValue(formatExitRiskText(exitData));
-			return riskText && riskText !== '未知' ? '[' + riskText + ']' : '';
+			return riskText && riskText !== '未知' && riskText !== 'Unknown' ? '[' + riskText + ']' : '';
 		}
 
 		function getRecordErrorReason(record) {
@@ -1885,10 +1888,10 @@ export function initSocks5Ref(initialParam = "") {
 			if (networkReason) return networkReason;
 
 			if (record?.status === 'error' && !data) {
-				return '失败原因未知（无响应数据，可能为接口异常或网络中断）';
+				return T('失败原因未知（无响应数据，可能为接口异常或网络中断）', 'Unknown failure (no response data; API error or network interruption)');
 			}
 
-			return '失败原因未知';
+			return T('失败原因未知', 'Unknown failure');
 		}
 
 		function sanitizeExportDescription(value) {
@@ -1968,8 +1971,8 @@ export function initSocks5Ref(initialParam = "") {
 		function getExportFileLabel() {
 			const fallbackText = getFilterToggleLabel(getCurrentFilteredRecords().length);
 			const rawText = String(filterToggleText?.innerText || fallbackText || '').trim();
-			const label = rawText.replace(/^筛选：\s*/, '').trim() || '全部结果';
-			return label.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim() || '全部结果';
+			const label = rawText.replace(/^(?:筛选：|Filter:)\s*/, '').trim() || T('全部结果', 'all-results');
+			return label.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim() || T('全部结果', 'all-results');
 		}
 
 		function getExportFileName(extension) {
@@ -2049,51 +2052,51 @@ export function initSocks5Ref(initialParam = "") {
 
 			try {
 				await writeTextToClipboard(target);
-				showToast('已复制候选目标：' + target);
+				showToast(T('已复制候选目标：', 'Target copied: ') + target);
 			} catch (error) {
 				console.error('Failed to copy candidate target', error);
-				showToast('复制失败，请检查浏览器权限', 'error');
+				showToast(T('复制失败，请检查浏览器权限', 'Copy failed; check browser permissions'), 'error');
 			}
 		}
 
 		async function handleExport(format) {
 			const records = getExportableRecords();
 			if (!records.length) {
-				showExportToast('当前筛选没有可导出的结果', 'error');
+				showExportToast(T('当前筛选没有可导出的结果', 'No results to export under the current filter'), 'error');
 				return;
 			}
 
 			try {
 				if (format === 'csv') {
 					if (hasErrorExportRecord()) {
-						showExportToast('当前筛选包含失败结果，无法导出 CSV', 'error');
+						showExportToast(T('当前筛选包含失败结果，无法导出 CSV', 'Current filter includes failed results; CSV export unavailable'), 'error');
 						return;
 					}
 
 					downloadTextFile('\ufeff' + buildCsvExport(records), getExportFileName('csv'), 'text/csv');
-					showExportToast('已开始下载 CSV 文件');
+					showExportToast(T('已开始下载 CSV 文件', 'CSV download started'));
 					return;
 				}
 
 				const textContent = buildTextExport(records);
 				if (!textContent) {
-					showExportToast('当前筛选没有可导出的 TXT 内容', 'error');
+					showExportToast(T('当前筛选没有可导出的 TXT 内容', 'No TXT content to export under the current filter'), 'error');
 					return;
 				}
 
 				if (format === 'clipboard') {
 					await writeTextToClipboard(textContent);
-					showExportToast('已经将结果导出到了粘贴板');
+					showExportToast(T('已经将结果导出到了粘贴板', 'Results copied to clipboard'));
 					return;
 				}
 
 				if (format === 'txt') {
 					downloadTextFile(textContent, getExportFileName('txt'), 'text/plain');
-					showExportToast('已开始下载 TXT 文件');
+					showExportToast(T('已开始下载 TXT 文件', 'TXT download started'));
 				}
 			} catch (error) {
 				console.error('Failed to export results', error);
-				showExportToast(format === 'clipboard' ? '粘贴板写入失败，请检查浏览器权限' : '导出失败，请稍后重试', 'error');
+				showExportToast(format === 'clipboard' ? T('粘贴板写入失败，请检查浏览器权限', 'Clipboard write failed; check browser permissions') : T('导出失败，请稍后重试', 'Export failed; try again later'), 'error');
 			}
 		}
 
@@ -2102,11 +2105,11 @@ export function initSocks5Ref(initialParam = "") {
 
 			if (isBatch) {
 				control = document.createElement('textarea');
-				control.placeholder = '每行一个代理，例如：\nsocks5://user:pass@proxy.example.com:1080\nhttp://1.1.1.1:8080\nhttps://8.8.8.8:443\nturn://test:test@167.172.34.1:3478\nsstp://vpn:vpn@vpn986755484.opengw.net:1852';
+				control.placeholder = T('每行一个代理，例如：\nsocks5://user:pass@proxy.example.com:1080\nhttp://1.1.1.1:8080\nhttps://8.8.8.8:443\nturn://test:test@167.172.34.1:3478\nsstp://vpn:vpn@vpn986755484.opengw.net:1852', 'One proxy per line, e.g.:\nsocks5://user:pass@proxy.example.com:1080\nhttp://1.1.1.1:8080\nhttps://8.8.8.8:443\nturn://test:test@167.172.34.1:3478\nsstp://vpn:vpn@vpn986755484.opengw.net:1852');
 			} else {
 				control = document.createElement('input');
 				control.type = 'text';
-				control.placeholder = '例如：socks5://user:pass@proxy.example.com:1080';
+				control.placeholder = T('例如：socks5://user:pass@proxy.example.com:1080', 'e.g. socks5://user:pass@proxy.example.com:1080');
 			}
 
 			control.id = 'inputList';
@@ -2130,7 +2133,7 @@ export function initSocks5Ref(initialParam = "") {
 
 		function formatLatency(value) {
 			if (value === undefined || value === null || value === '') {
-				return '延迟未知';
+				return T('延迟未知', 'Latency unknown');
 			}
 			const text = String(value);
 			return text.includes('ms') ? text : text + ' ms';
@@ -2138,8 +2141,8 @@ export function initSocks5Ref(initialParam = "") {
 
 		function getLatencyTooltipText(data) {
 			const coloCode = normalizeColoCode(data?.colo || data?.exit?.colo);
-			const coloText = coloCode ? 'Cloudflare ' + coloCode + ' 机房' : 'Cloudflare 测试机房';
-			return '这个延迟不是你到代理的延迟，而是 ' + coloText + ' 到代理的检测延迟。';
+			const coloText = coloCode ? 'Cloudflare ' + coloCode + T(' 机房', ' colo') : T('Cloudflare 测试机房', 'the Cloudflare test colo');
+			return T('这个延迟不是你到代理的延迟，而是 ' + coloText + ' 到代理的检测延迟。', 'This is not your latency to the proxy; it is the check latency from ' + coloText + ' to the proxy.');
 		}
 
 		function setLatencyTooltip(badge, data, latencyText) {
@@ -2155,7 +2158,13 @@ export function initSocks5Ref(initialParam = "") {
 		}
 
 		function formatExitLocation(exitData) {
-			const country = String(firstNonEmpty(exitData?.country, exitData?.countryCode, exitData?.country_code, exitData?.countryName, exitData?.location?.country) || '').trim();
+			let country = String(firstNonEmpty(exitData?.country, exitData?.countryCode, exitData?.country_code, exitData?.countryName, exitData?.location?.country) || '').trim();
+			const cc = getExitCountryCode(exitData);
+			if (cc) {
+				try {
+					country = new Intl.DisplayNames([document.documentElement.lang === 'en' ? 'en' : 'zh-CN'], { type: 'region' }).of(cc.toUpperCase()) || country;
+				} catch { /* keep source name */ }
+			}
 			const city = String(firstNonEmpty(exitData?.city, exitData?.location?.city) || '').trim();
 			return [country, city].filter(Boolean).join(' · ');
 		}
@@ -2248,14 +2257,14 @@ export function initSocks5Ref(initialParam = "") {
 
 			try {
 				await writeTextToClipboard(value);
-				showToast('已复制落地 IP：' + value);
+				showToast(T('已复制落地 IP：', 'Exit IP copied: ') + value);
 				card.classList.add('is-copied');
 				window.setTimeout(function () {
 					card.classList.remove('is-copied');
 				}, 1200);
 			} catch (error) {
 				console.error('Failed to copy exit IP', error);
-				showToast('复制失败，请检查浏览器权限', 'error');
+				showToast(T('复制失败，请检查浏览器权限', 'Copy failed; check browser permissions'), 'error');
 			}
 		}
 
@@ -2265,14 +2274,14 @@ export function initSocks5Ref(initialParam = "") {
 			if (!exitIps.length) {
 				const note = document.createElement('span');
 				note.className = 'result-detail is-compact';
-				note.innerText = '暂无可展示的出口详情';
+				note.innerText = T('暂无可展示的出口详情', 'No exit details to show');
 				container.appendChild(note);
 				return;
 			}
 
 			const label = document.createElement('span');
 			label.className = 'exit-list-label';
-			label.innerText = '落地 IP';
+			label.innerText = T('落地 IP', 'Exit IP');
 			container.appendChild(label);
 
 			exitIps.forEach(function (entry) {
@@ -2284,8 +2293,8 @@ export function initSocks5Ref(initialParam = "") {
 				copyButton.type = 'button';
 				copyButton.className = 'exit-ip-copy';
 				copyButton.innerText = entry.ip;
-				copyButton.title = '点击复制 IP';
-				copyButton.setAttribute('aria-label', '复制落地 IP ' + entry.ip);
+				copyButton.title = T('点击复制 IP', 'Click to copy IP');
+				copyButton.setAttribute('aria-label', T('复制落地 IP ', 'Copy exit IP ') + entry.ip);
 				copyButton.addEventListener('click', function () {
 					copyExitIp(card, entry.ip);
 				});
@@ -2293,8 +2302,8 @@ export function initSocks5Ref(initialParam = "") {
 				const detailToggle = document.createElement('button');
 				detailToggle.type = 'button';
 				detailToggle.className = 'exit-ip-detail-toggle';
-				detailToggle.title = '展开 / 收起 IP 详情';
-				detailToggle.setAttribute('aria-label', '展开或收起落地 IP ' + entry.ip + ' 的详细信息');
+				detailToggle.title = T('展开 / 收起 IP 详情', 'Expand / collapse IP details');
+				detailToggle.setAttribute('aria-label', T('展开或收起落地 IP ' + entry.ip + ' 的详细信息', 'Expand or collapse details for exit IP ' + entry.ip));
 				detailToggle.setAttribute('aria-expanded', 'false');
 				detailToggle.innerHTML = buildExitDetailToggleIcon();
 				detailToggle.addEventListener('click', function () {
@@ -2315,14 +2324,14 @@ export function initSocks5Ref(initialParam = "") {
 				'<div class="result-flag-overlay" aria-hidden="true"></div>' +
 				'<div class="result-top">' +
 					'<div class="result-info">' +
-						'<span class="result-label">候选目标</span>' +
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
 						buildCopyableTarget(ip) +
-						'<span class="result-detail">已加入检测队列，正在等待返回结果。</span>' +
+						'<span class="result-detail">' + T('已加入检测队列，正在等待返回结果。', 'Queued; waiting for the result.') + '</span>' +
 					'</div>' +
-					'<span class="status-badge status-pending">等待中</span>' +
+					'<span class="status-badge status-pending">' + T('等待中', 'Pending') + '</span>' +
 				'</div>' +
 				'<div class="result-meta">' +
-					buildMetaChip('准备建立检测请求', 'prep') +
+					buildMetaChip(T('准备建立检测请求', 'Preparing check request'), 'prep') +
 				'</div>' +
 				'<div class="exit-list"></div>' +
 				'<div class="map-container-wrapper">' +
@@ -2458,7 +2467,7 @@ export function initSocks5Ref(initialParam = "") {
 				const result = await fetchJsonWithTimeout('/api/check-socks5', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ proxy: target }) }, 30000, run?.controller.signal);
 				const data = normalizeCheckDataForUi(result.payload || {
 					success: false,
-					error: '检测接口没有返回有效 JSON'
+					error: T('检测接口没有返回有效 JSON', 'Check API returned no valid JSON')
 				}, target);
 				if (!result.response.ok || result.payload?.ok === false) {
 					data.success = false;
@@ -2479,25 +2488,25 @@ export function initSocks5Ref(initialParam = "") {
 
 					const locations = joinUniqueValues(exitIps.map(function (entry) {
 						return formatExitLocation(entry.exitData);
-					}), '地区未知');
+					}), T('地区未知', 'Region unknown'));
 					const networks = joinUniqueValues(exitIps.map(function (entry) {
 						return formatExitNetwork(entry.exitData);
-					}), 'ASN / 运营商未知');
+					}), T('ASN / 运营商未知', 'ASN / carrier unknown'));
 					const flagUrl = getFlagUrlFromExitIps(exitIps);
 
 					updateResultFlag(itemObj, flagUrl);
 
 					itemObj.info.innerHTML =
-						'<span class="result-label">候选目标</span>' +
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
 						buildCopyableTarget(data.link || target) +
-						'<span class="result-detail">代理验证通过，可继续查看出口位置和网络信息。</span>';
+						'<span class="result-detail">' + T('代理验证通过，可继续查看出口位置和网络信息。', 'Proxy verified; see exit location and network details below.') + '</span>';
 
 					const typeSummary = joinUniqueValues(exitIps.map(function (entry) {
 						return formatExitTypeDetail(entry.exitData);
-					}), '类型未知');
+					}), T('类型未知', 'Type unknown'));
 					const riskSummary = joinUniqueValues(exitIps.map(function (entry) {
 						return formatExitRiskText(entry.exitData);
-					}), '未知');
+					}), T('未知', 'Unknown'));
 					const riskModifier = getHighestExitRiskChipModifier(exitIps);
 					const metaParts = [
 						buildMetaChip(locations, 'location'),
@@ -2513,26 +2522,26 @@ export function initSocks5Ref(initialParam = "") {
 					itemObj.el.className = 'result-item error';
 					updateResultFlag(itemObj, '');
 					itemObj.badge.className = 'status-badge status-error';
-					itemObj.badge.innerText = '不可用';
+					itemObj.badge.innerText = T('不可用', 'Unavailable');
 					itemObj.info.innerHTML =
-						'<span class="result-label">候选目标</span>' +
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
 						buildCopyableTarget(target) +
-						'<span class="result-detail">无法通过该代理访问 www.iplocate.io，请更换目标后重试。</span>';
+						'<span class="result-detail">' + T('无法通过该代理访问 www.iplocate.io，请更换目标后重试。', 'Could not reach www.iplocate.io through this proxy; try another target.') + '</span>';
 					itemObj.meta.innerHTML =
-						buildMetaChip('检测未通过', 'error', 'meta-chip-danger') +
-						buildMetaChip(data.error || data.message || '远端返回失败结果', 'info');
+						buildMetaChip(T('检测未通过', 'Check failed'), 'error', 'meta-chip-danger') +
+						buildMetaChip(data.error || data.message || T('远端返回失败结果', 'Remote returned a failure'), 'info');
 					itemObj.exitList.innerHTML = '';
 				}
 			} catch (error) {
 				if (isRunStopped(run)) {
 					if (resultRecord) resultRecord.status = 'stopped';
 					itemObj.badge.className = 'status-badge status-error';
-					itemObj.badge.innerText = '已停止';
+					itemObj.badge.innerText = T('已停止', 'Stopped');
 					itemObj.info.innerHTML =
-						'<span class="result-label">候选目标</span>' +
+						'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
 						buildCopyableTarget(target) +
-						'<span class="result-detail">检测已手动停止，未继续请求该代理。</span>';
-					itemObj.meta.innerHTML = buildMetaChip('已停止', 'info');
+						'<span class="result-detail">' + T('检测已手动停止，未继续请求该代理。', 'Stopped manually; this proxy was not checked further.') + '</span>';
+					itemObj.meta.innerHTML = buildMetaChip(T('已停止', 'Stopped'), 'info');
 					itemObj.exitList.innerHTML = '';
 					updateProgress();
 					updateResultFilters();
@@ -2543,14 +2552,14 @@ export function initSocks5Ref(initialParam = "") {
 				itemObj.el.className = 'result-item error';
 				updateResultFlag(itemObj, '');
 				itemObj.badge.className = 'status-badge status-error';
-				itemObj.badge.innerText = '失败';
+				itemObj.badge.innerText = T('失败', 'Failed');
 				itemObj.info.innerHTML =
-					'<span class="result-label">候选目标</span>' +
+					'<span class="result-label">' + T('候选目标', 'Target') + '</span>' +
 					buildCopyableTarget(target) +
-					'<span class="result-detail">检测请求执行失败，可能是接口异常或网络中断。</span>';
+					'<span class="result-detail">' + T('检测请求执行失败，可能是接口异常或网络中断。', 'Check request failed; API error or network interruption.') + '</span>';
 				itemObj.meta.innerHTML =
-					buildMetaChip('请求异常', 'error', 'meta-chip-danger') +
-					buildMetaChip(error && error.name === 'AbortError' ? '检测请求超时' : '请稍后重试', 'retry');
+					buildMetaChip(T('请求异常', 'Request error'), 'error', 'meta-chip-danger') +
+					buildMetaChip(error && error.name === 'AbortError' ? T('检测请求超时', 'Check request timed out') : '请稍后重试', 'retry');
 				itemObj.exitList.innerHTML = '';
 			}
 
@@ -2662,8 +2671,8 @@ export function initSocks5Ref(initialParam = "") {
 			resultsDiv.innerHTML = '';
 			resetResultFilters();
 			progressBar.style.width = '0%';
-			progressText.innerText = '正在解析目标...';
-			showEmptyState('正在准备检测', '正在解析你输入的目标，请稍候。');
+			progressText.innerText = T('正在解析目标...', 'Resolving targets...');
+			showEmptyState(T('正在准备检测', 'Preparing'), T('正在解析你输入的目标，请稍候。', 'Resolving your targets, please wait.'));
 
 			completedCount = 0;
 			successCount = 0;
@@ -2729,21 +2738,21 @@ export function initSocks5Ref(initialParam = "") {
 					throwIfRunStopped(run);
 
 					const failCount = Math.max(totalTargets - successCount, 0);
-					progressText.innerText = '总计 ' + totalTargets + ' · 有效 ' + successCount + ' · 失败 ' + failCount;
+					progressText.innerText = T('总计 ' + totalTargets + ' · 有效 ' + successCount + ' · 失败 ' + failCount, 'Total ' + totalTargets + ' · valid ' + successCount + ' · failed ' + failCount);
 					setAppState('done');
 				} else {
-					progressText.innerText = '未解析到目标';
-					showEmptyState('没有可检测的候选目标', '请检查输入格式，或确认域名是否存在 A / AAAA 记录。');
+					progressText.innerText = T('未解析到目标', 'No targets resolved');
+					showEmptyState(T('没有可检测的候选目标', 'No checkable targets'), T('请检查输入格式，或确认域名是否存在 A / AAAA 记录。', 'Check the input format, or whether the domain has A / AAAA records.'));
 					setAppState('empty');
 				}
 			} catch (error) {
 				if (isRunStopped(run) || error?.name === 'AbortError') {
-					progressText.innerText = '已停止 · 已完成 ' + completedCount + ' / ' + totalTargets + ' · 有效 ' + successCount;
+					progressText.innerText = T('已停止 · 已完成 ' + completedCount + ' / ' + totalTargets + ' · 有效 ' + successCount, 'Stopped · ' + completedCount + ' / ' + totalTargets + ' done · ' + successCount + ' valid');
 					setAppState('stopped');
 				} else {
 					console.error(error);
-					progressText.innerText = '系统错误';
-					showEmptyState('检测流程中断', '请求过程中发生异常，请稍后重试。');
+					progressText.innerText = T('系统错误', 'System error');
+					showEmptyState(T('检测流程中断', 'Check interrupted'), T('请求过程中发生异常，请稍后重试。', 'An error occurred during the request; try again later.'));
 					setAppState('error');
 				}
 			} finally {
@@ -2752,6 +2761,18 @@ export function initSocks5Ref(initialParam = "") {
 			}
 		});
 
+		s5Rerender = function () {
+			setModeVisuals(Boolean(batchMode.checked));
+			setCheckButtonRunning(Boolean(activeRun));
+			renderDashboard();
+			updateResultFilters();
+			if (!resultRecords.length && appState === 'idle') {
+				showEmptyState(T('等待开始检测', 'Waiting to start'), T('输入目标后，检测结果和出口信息会在这里展示。', 'Enter targets and results plus exit info will show here.'));
+				progressText.innerText = T('尚未开始', 'Not started');
+			}
+			backendServicePromise = null;
+			loadBackendServiceInfo();
+		};
 		setModeVisuals(false);
 		bindInputShortcut();
 		renderDashboard();
@@ -2775,4 +2796,6 @@ export function initSocks5Ref(initialParam = "") {
 	}
 }
 
-export function rerenderSocks5Ref() {}
+export function rerenderSocks5Ref() {
+	if (s5Rerender) s5Rerender();
+}

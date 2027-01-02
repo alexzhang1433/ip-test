@@ -13,8 +13,8 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=514d60f4f9" />
-    <link rel="stylesheet" href="/css/socks5-ref.css?v=514d60f4f9" />
+    <link rel="stylesheet" href="/css/style.css?v=de28715f87" />
+    <!-- socks5-ref.css 仅进入 #/socks5 时由 main.js 懒加载，首屏不拉 -->
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -81,7 +81,7 @@
                 <a href="#/cloudflare" class="menu-option menu-nav-link" data-route="/cloudflare" role="menuitem">
                   <div class="menu-nav-text">
                     <strong data-i18n="navCf">Cloudflare 调度 &amp; 测速</strong>
-                    <span data-i18n="navCfDesc">8 级套餐 PoP 调度与边缘下载带宽测速</span>
+                    <span data-i18n="navCfDesc">9 路 CF 调度 PoP 对比与边缘下载带宽测速</span>
                   </div>
                 </a>
                 <a href="#/cloud" class="menu-option menu-nav-link" data-route="/cloud" role="menuitem">
@@ -414,7 +414,7 @@
             <button type="button" class="preset-btn" data-lookup-preset="github.com">github.com</button>
             <button type="button" class="preset-btn" data-lookup-preset="223.5.5.5">223.5.5.5</button>
             <button type="button" class="preset-btn is-accent" id="btn-lookup-batch-preset" data-i18n="btnBatchPreset">批量对比示例</button>
-            <button type="button" class="preset-btn is-accent" id="btn-lookup-dual-exit" data-i18n="btnBatchDualExit">对比本机双出口</button>
+            <button type="button" class="preset-btn is-accent" id="btn-lookup-dual-exit" data-i18n="btnBatchDualExit" data-i18n-title="btnBatchDualExitTitle" title="对比海外代理 IPv4 与双栈出口 IPv6（海外 IPv6 优先，否则国内 IPv6）">对比本机双栈出口 IPv4/IPv6</button>
           </div>
 
           <div id="intel-history-bar" class="preset-row intel-history-row" hidden></div>
@@ -673,7 +673,7 @@
       </section>
 
       <!-- ================================================================
-           VIEW 4: 连通测试中心 (#/link) — 3 站极速预览 + 35 站连通点阵 + 12 CDN + 9 路探针
+           VIEW 4: 连通测试中心 (#/link) — 3 站极速预览 + 35 站连通点阵 + 11 家 CDN + 9 路探针
            ================================================================ -->
       <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速">
         <div class="module-bridge-strip stagger-item" style="--stagger: 0">
@@ -681,7 +681,7 @@
           <div class="section-jump-bar" style="margin-bottom: 0" role="navigation" aria-label="页内区块跳转">
             <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 3 站快览</button>
             <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes33">35 站连通点阵</button>
-            <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">12 家全球 CDN</button>
+            <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">11 家全球 CDN</button>
             <button type="button" class="filter-pill" data-jump-target="link-probes-card" data-i18n="jumpProbes10">9 路多源出口</button>
           </div>
         </div>
@@ -724,12 +724,12 @@
             <div class="card-title-group">
               <span class="accent-dot tone-olive"></span>
               <div>
-                <h2 class="card-title" data-i18n="secProbeTitle">全球 35 站连通性与 10 点波动点阵</h2>
+                <h2 class="card-title" id="link-probes-title" data-i18n="secProbeTitle">全球 35 站连通性与 10 点波动点阵</h2>
                 <div class="card-subtitle" data-i18n="probeSub">覆盖中国大陆 (11) / 日本 (5) / 美国与北美 (10) / 全球与开发 (9)，取多轮中位数延迟</div>
               </div>
             </div>
             <div class="header-actions">
-              <span id="probe-summary" class="card-subtitle">点击单卡可单独重测</span>
+              <span id="probe-summary" class="card-subtitle" data-i18n="probeSummaryIdle">点击单卡可单独重测</span>
               <button id="btn-live-probe" class="action-chip-btn" type="button" data-i18n="btnLiveProbe">开启持续监测</button>
               <button id="btn-retest-probes" class="action-chip-btn" type="button" data-i18n="btnRetestProbes">重测全部 35 站</button>
             </div>
@@ -773,8 +773,8 @@
             <div class="card-title-group">
               <span class="accent-dot tone-blue"></span>
               <div>
-                <h2 class="card-title" data-i18n="secCdnTitle">全球 12 家 CDN 命中节点矩阵</h2>
-                <div class="card-subtitle">探测各家国际 CDN 实际响应你的边缘 PoP 与往返耗时</div>
+                <h2 class="card-title" data-i18n="secCdnTitle">全球 11 家 CDN 命中节点矩阵</h2>
+                <div class="card-subtitle" data-i18n="cdnCardSub">探测 11 家国际 CDN（12 个探针）实际响应你的边缘 PoP 与往返耗时</div>
               </div>
             </div>
             <button id="btn-retest-cdn" class="action-chip-btn" type="button" data-i18n="btnRetestCdn">重测 CDN</button>
@@ -850,15 +850,15 @@
           </div>
 
           <div class="feature-badges-strip">
-            <span class="feature-pill">🔒 4 路随机子域直探</span>
-            <span class="feature-pill">⚡ 毫秒级结果汇总</span>
-            <span class="feature-pill">🎯 国内/海外分流对比</span>
-            <span class="feature-pill">🛡️ 零日志无存储</span>
+            <span class="feature-pill" data-i18n="leakPillDnsSubdomain">🔒 4 路随机子域直探</span>
+            <span class="feature-pill" data-i18n="leakPillFast">⚡ 毫秒级结果汇总</span>
+            <span class="feature-pill" data-i18n="leakPillSplit">🎯 国内/海外分流对比</span>
+            <span class="feature-pill" data-i18n="leakPillNoLog">🛡️ 零日志无存储</span>
           </div>
 
           <div id="dns-verdict-banner" class="verdict-banner neutral">
-            <span id="dns-diagnosis-chip" class="status-chip neutral">正在分析...</span>
-            <span id="dns-verdict-desc" class="card-subtitle">正在汇总各路径实际承载 DNS 递归请求的解析器归属...</span>
+            <span id="dns-diagnosis-chip" class="status-chip neutral" data-i18n="leakDnsAnalyzing">正在分析...</span>
+            <span id="dns-verdict-desc" class="card-subtitle" data-i18n="leakDnsAnalyzingDesc">正在汇总各路径实际承载 DNS 递归请求的解析器归属...</span>
           </div>
 
           <div id="dns-list" class="detail-list">
@@ -867,8 +867,8 @@
 
           <div class="faq-list" style="margin-top: 16px">
             <details class="faq-item">
-              <summary>什么是 DNS 泄露？如何避免 DNS 泄露？</summary>
-              <p>使用海外代理时，若海外 DNS 探针仍返回本地电信/联通/移动 IP，说明 DNS 解析绕过了代理。请在代理客户端开启 Fake-IP 或远程 DNS 分流，并关闭浏览器不受代理规则控制的 DoH 设置。</p>
+              <summary data-i18n="leakDnsFaqQ">什么是 DNS 泄露？如何避免 DNS 泄露？</summary>
+              <p data-i18n="leakDnsFaqA">使用海外代理时，若海外 DNS 探针仍返回本地电信/联通/移动 IP，说明 DNS 解析绕过了代理。请在代理客户端开启 Fake-IP 或远程 DNS 分流，并关闭浏览器不受代理规则控制的 DoH 设置。</p>
             </details>
           </div>
         </div>
@@ -886,25 +886,25 @@
           </div>
 
           <div class="feature-badges-strip">
-            <span class="feature-pill">🔍 4 节点 STUN 并发探测</span>
-            <span class="feature-pill">🛡️ UDP 代理分流校验</span>
-            <span class="feature-pill">🏠 mDNS 匿名化识别</span>
+            <span class="feature-pill" data-i18n="leakRtcPillStun">🔍 4 节点 STUN 并发探测</span>
+            <span class="feature-pill" data-i18n="leakRtcPillUdp">🛡️ UDP 代理分流校验</span>
+            <span class="feature-pill" data-i18n="leakRtcPillMdns">🏠 mDNS 匿名化识别</span>
           </div>
 
           <div id="webrtc-verdict-banner" class="verdict-banner neutral">
-            <span id="webrtc-status-badge" class="status-chip neutral">等待探测</span>
-            <span id="webrtc-verdict-desc" class="card-subtitle">正在采集浏览器 ICE Candidate 地址...</span>
+            <span id="webrtc-status-badge" class="status-chip neutral" data-i18n="leakRtcWaiting">等待探测</span>
+            <span id="webrtc-verdict-desc" class="card-subtitle" data-i18n="leakRtcWaitingDesc">正在采集浏览器 ICE Candidate 地址...</span>
           </div>
 
           <div class="table-scroll">
             <table class="data-table" id="webrtc-table">
               <thead>
                 <tr>
-                  <th>候选 IP 地址</th>
-                  <th>地址分类</th>
-                  <th>传输协议</th>
-                  <th>候选类型</th>
-                  <th>端口</th>
+                  <th data-i18n="webrtcColIp">候选 IP 地址</th>
+                  <th data-i18n="webrtcColClass">地址分类</th>
+                  <th data-i18n="webrtcColProto">传输协议</th>
+                  <th data-i18n="webrtcColType">候选类型</th>
+                  <th data-i18n="webrtcColPort">端口</th>
                 </tr>
               </thead>
               <tbody id="webrtc-candidates-body"></tbody>
@@ -913,8 +913,8 @@
 
           <div class="faq-list" style="margin-top: 16px">
             <details class="faq-item">
-              <summary>为什么 WebRTC 容易暴露真实 IP？`mDNS` 算泄露吗？</summary>
-              <p>部分 HTTP 代理未接管浏览器的 UDP 流量，会导致 STUN 协商直接走本地宽带暴露 <code>srflx</code> 公网地址；现代浏览器将局域网 IP 隐藏为 <code>.local</code> mDNS 域名属于正常匿名保护。建议开启 TUN 模式或在浏览器禁用非代理 UDP。</p>
+              <summary data-i18n="leakRtcFaqQ">为什么 WebRTC 容易暴露真实 IP？mDNS 算泄露吗？</summary>
+              <p data-i18n="leakRtcFaqA">部分 HTTP 代理未接管浏览器的 UDP 流量，会导致 STUN 协商直接走本地宽带暴露 srflx 公网地址；现代浏览器将局域网 IP 隐藏为 .local mDNS 域名属于正常匿名保护。建议开启 TUN 模式或在浏览器禁用非代理 UDP。</p>
             </details>
           </div>
         </div>
@@ -930,7 +930,7 @@
               <span class="accent-dot tone-blue"></span>
               <div>
                 <h2 class="card-title" data-i18n="cfPageTitle">Cloudflare 全景诊断与边缘测速</h2>
-                <div class="card-subtitle" data-i18n="cfPageSub">排查本站与 8 级 CF 套餐调度 PoP 差异（检测是否绕道 LAX/SJC）、TLS 密钥交换协议及浏览器直连边缘下载带宽</div>
+                <div class="card-subtitle" data-i18n="cfPageSub">排查本站与 9 路 CF 调度入口（7 类套餐/入口，含重复等级对照）的 PoP 差异（检测是否绕道 LAX/SJC）、TLS 密钥交换协议及浏览器直连边缘下载带宽</div>
               </div>
             </div>
             <button id="btn-retest-cf-tier" class="action-chip-btn" type="button" data-i18n="btnRetestCfTier">重测 CF 调度</button>
@@ -944,8 +944,8 @@
             <div class="card-title-group">
               <span class="accent-dot tone-olive"></span>
               <div>
-                <h2 class="card-title" data-i18n="secCfTierTitle">8 级 Cloudflare 边缘调度对比</h2>
-                <div class="card-subtitle" data-i18n="cfTierSub">对比 Free / 企业站 / Workers / 1.1.1.1 / Speedtest 命中的实际节点与耗时</div>
+                <h2 class="card-title" data-i18n="secCfTierTitle">9 路 Cloudflare 边缘调度对比</h2>
+                <div class="card-subtitle" data-i18n="cfTierSub">对比本站 / 官网 / Workers / 企业站（OpenAI、Discord）/ CF 中国 / Speedtest / cdnjs / WARP 命中的实际节点与耗时</div>
               </div>
             </div>
           </div>
@@ -953,11 +953,11 @@
             <table class="data-table" id="cf-tier-table">
               <thead>
                 <tr>
-                  <th>服务 / 等级</th>
-                  <th>出口 IP</th>
-                  <th>命中机房 (Colo)</th>
-                  <th>协议 / 密钥交换 (KEX)</th>
-                  <th>耗时</th>
+                  <th data-i18n="cfColService">服务 / 等级</th>
+                  <th data-i18n="cfColExitIp">出口 IP</th>
+                  <th data-i18n="cfColColo">命中机房 (Colo)</th>
+                  <th data-i18n="cfColProto">协议 / 密钥交换 (KEX)</th>
+                  <th data-i18n="cfColRtt">耗时</th>
                 </tr>
               </thead>
               <tbody id="cf-tier-body"></tbody>
@@ -976,15 +976,15 @@
             </div>
             <div id="cf-speedtest-panel" class="cf-speedtest-panel">
               <div class="speed-metrics-row">
-                <div class="speed-metric"><span class="speed-label">边缘延迟</span><strong id="cf-sp-rtt" class="num">-</strong></div>
-                <div class="speed-metric"><span class="speed-label">抖动 Jitter</span><strong id="cf-sp-jitter" class="num">-</strong></div>
-                <div class="speed-metric"><span class="speed-label">平均下载</span><strong id="cf-sp-avg" class="num">-</strong></div>
-                <div class="speed-metric"><span class="speed-label">峰值速率</span><strong id="cf-sp-peak" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label" data-i18n="cfMetricRtt">边缘延迟</span><strong id="cf-sp-rtt" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label" data-i18n="cfMetricJitter">抖动 Jitter</span><strong id="cf-sp-jitter" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label" data-i18n="cfMetricAvg">平均下载</span><strong id="cf-sp-avg" class="num">-</strong></div>
+                <div class="speed-metric"><span class="speed-label" data-i18n="cfMetricPeak">峰值速率</span><strong id="cf-sp-peak" class="num">-</strong></div>
               </div>
               <div class="speed-progress-track">
                 <div id="cf-sp-bar" class="speed-progress-fill" style="width: 0%"></div>
               </div>
-              <div id="cf-sp-status" class="card-subtitle">点击上方按钮直接从浏览器向 speed.cloudflare.com 发起渐进下载测速</div>
+              <div id="cf-sp-status" class="card-subtitle" data-i18n="cfSpeedIdle">点击上方按钮直接从浏览器向 speed.cloudflare.com 发起渐进下载测速</div>
             </div>
           </div>
 
@@ -1154,7 +1154,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">综合体检</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeAllInOne">综合体检</span>
                   <span class="cli-desc" data-i18n="cliBenchNq">NodeQuality (NQ) 全项 IP / 网络 / 流媒体体检</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-nq" data-i18n="btnCopyCmd">复制</button>
@@ -1168,7 +1168,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">IP体检</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeIpCheck">IP体检</span>
                   <span class="cli-desc" data-i18n="cliBenchIpq">IPQuality 专项风险库 &amp; 流媒体解锁体检</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ipq" data-i18n="btnCopyCmd">复制</button>
@@ -1182,7 +1182,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">网络质量</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeNetQuality">网络质量</span>
                   <span class="cli-desc" data-i18n="cliBenchNetq">NetQuality 三网延迟、丢包与国际互联测评</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-netq" data-i18n="btnCopyCmd">复制</button>
@@ -1196,7 +1196,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-terra">融合怪</span>
+                  <span class="cli-badge tone-terra" data-i18n="cliBadgeFusion">融合怪</span>
                   <span class="cli-desc" data-i18n="cliBenchEcs">ECS 融合怪全能机器硬件 / 线路 / 解锁评测</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ecs" data-i18n="btnCopyCmd">复制</button>
@@ -1210,7 +1210,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">性能跑分</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeBench">性能跑分</span>
                   <span class="cli-desc" data-i18n="cliBenchYabs">YABS CPU Geekbench / 磁盘 IO / 国际 iperf3</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-yabs" data-i18n="btnCopyCmd">复制</button>
@@ -1224,7 +1224,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">回程路由</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeReturnRoute">回程路由</span>
                   <span class="cli-desc" data-i18n="cliBenchNt">NextTrace 安装与三网回程路由可视化追踪</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-nt" data-i18n="btnCopyCmd">复制</button>
@@ -1238,7 +1238,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-terra">流媒体</span>
+                  <span class="cli-badge tone-terra" data-i18n="cliBadgeStreaming">流媒体</span>
                   <span class="cli-desc" data-i18n="cliBenchUnlock">RegionRestrictionCheck 多地区流媒体解锁检测</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-unlock" data-i18n="btnCopyCmd">复制</button>
@@ -1252,7 +1252,7 @@
             <div class="cli-card" data-script-cat="benchmark">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">系统优化</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeSysTune">系统优化</span>
                   <span class="cli-desc" data-i18n="cliBenchBbr">一键启用 Linux 内核原生 BBR + FQ 拥塞控制</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-bbr" data-i18n="btnCopyCmd">复制</button>
@@ -1267,7 +1267,7 @@
             <div class="cli-card" data-script-cat="sys">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">系统工具</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSysTools">系统工具</span>
                   <span class="cli-desc" data-i18n="cliSysLaoWang">老王系统工具箱 · 服务器综合管理与运维脚本</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-lw" data-i18n="btnCopyCmd">复制</button>
@@ -1281,7 +1281,7 @@
             <div class="cli-card" data-script-cat="sys">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">节点脚本</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeNodeScript">节点脚本</span>
                   <span class="cli-desc" data-i18n="cliSysDingdang">叮当节点一键脚本 · singbox.dingdang.de5.net 命令生成器（默认 rep 覆盖安装）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ddn" data-i18n="btnCopyCmd">复制</button>
@@ -1347,7 +1347,7 @@ bash &lt;(curl -Ls https://raw.githubusercontent.com/jyucoeng/singbox-tools/refs
             <div class="cli-card" data-script-cat="sys">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">超流量断网</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeTrafficCut">超流量断网</span>
                   <span class="cli-desc" data-i18n="cliSysTraffic">超流量断网（保留 SSH）· 流量达到上限后自动断网但保留 SSH / DNS，月初恢复</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-traffic" data-i18n="btnCopyCmd">复制</button>
@@ -1378,7 +1378,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="sys">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">系统更新</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSysUpdate">系统更新</span>
                   <span class="cli-desc" data-i18n="cliSysUpdateDebian">系统更新脚本 · Debian / Ubuntu（更新软件源并安装常用工具）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-update-debian" data-i18n="btnCopyCmd">复制</button>
@@ -1392,7 +1392,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="sys">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">系统更新</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeSysUpdate">系统更新</span>
                   <span class="cli-desc" data-i18n="cliSysUpdateAlpine">系统更新脚本 · Alpine（更新软件源并安装常用工具）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-update-alpine" data-i18n="btnCopyCmd">复制</button>
@@ -1406,7 +1406,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="cli">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSiteCli">本站 CLI</span>
                   <span class="cli-desc" data-i18n="cliDescMain">终端查看完整出口画像（自动识别 curl）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-main" data-i18n="btnCopyCmd">复制</button>
@@ -1420,7 +1420,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="cli">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSiteCli">本站 CLI</span>
                   <span class="cli-desc" data-i18n="cliDescIp">分别获取纯文本 IPv4 / IPv6（DDNS 脚本适用）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-ip" data-i18n="btnCopyCmd">复制</button>
@@ -1434,7 +1434,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="cli">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSiteCli">本站 CLI</span>
                   <span class="cli-desc" data-i18n="cliDescJson">获取结构化 JSON（含 ASN / CF 节点 / 协议）</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-json" data-i18n="btnCopyCmd">复制</button>
@@ -1448,7 +1448,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="cli">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-olive">本站 CLI</span>
+                  <span class="cli-badge tone-olive" data-i18n="cliBadgeSiteCli">本站 CLI</span>
                   <span class="cli-desc" data-i18n="cliDescHead">通过 HTTP 响应头读取实时边缘元数据</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-head" data-i18n="btnCopyCmd">复制</button>
@@ -1462,7 +1462,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="diag">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">耗时剖析</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeTiming">耗时剖析</span>
                   <span class="cli-desc" data-i18n="cliDiagTiming">测速 curl 分段耗时 (DNS / TCP / TLS / TTFB)</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-timing" data-i18n="btnCopyCmd">复制</button>
@@ -1476,7 +1476,7 @@ bash traffic_ctrl.sh req</code>
             <div class="cli-card" data-script-cat="diag">
               <div class="cli-card-top">
                 <div class="cli-title-wrap">
-                  <span class="cli-badge tone-blue">出口查询</span>
+                  <span class="cli-badge tone-blue" data-i18n="cliBadgeEgress">出口查询</span>
                   <span class="cli-desc" data-i18n="cliDiagDig">使用 OpenDNS 快速查验本地终端公网出口 IP</span>
                 </div>
                 <button class="cli-copy-btn" type="button" data-copy-target="cli-cmd-dig" data-i18n="btnCopyCmd">复制</button>
@@ -1556,14 +1556,14 @@ bash traffic_ctrl.sh req</code>
               <span class="intel-subtitle" data-i18n="whoamiSimTitle">想装成在哪儿上网？</span>
               <select id="whoami-sim-select" class="text-input compact-select" aria-label="目标地区模拟">
                 <option value="AUTO" data-i18n="whoamiSimIpDefault">IP 所在地 (自动)</option>
-                <option value="US">🇺🇸 美国 (US · America/New_York)</option>
-                <option value="SG">🇸🇬 新加坡 (SG · Asia/Singapore)</option>
-                <option value="JP">🇯🇵 日本 (JP · Asia/Tokyo)</option>
-                <option value="GB">🇬🇧 英国 (GB · Europe/London)</option>
-                <option value="DE">🇩🇪 德国 (DE · Europe/Berlin)</option>
-                <option value="HK">🇭🇰 中国香港 (HK · Asia/Hong_Kong)</option>
-                <option value="TW">🇹🇼 中国台湾 (TW · Asia/Taipei)</option>
-                <option value="CN">🇨🇳 中国大陆 (CN · Asia/Shanghai)</option>
+                <option value="US" data-i18n="whoamiSimUs">🇺🇸 美国 (US · America/New_York)</option>
+                <option value="SG" data-i18n="whoamiSimSg">🇸🇬 新加坡 (SG · Asia/Singapore)</option>
+                <option value="JP" data-i18n="whoamiSimJp">🇯🇵 日本 (JP · Asia/Tokyo)</option>
+                <option value="GB" data-i18n="whoamiSimGb">🇬🇧 英国 (GB · Europe/London)</option>
+                <option value="DE" data-i18n="whoamiSimDe">🇩🇪 德国 (DE · Europe/Berlin)</option>
+                <option value="HK" data-i18n="whoamiSimHk">🇭🇰 中国香港 (HK · Asia/Hong_Kong)</option>
+                <option value="TW" data-i18n="whoamiSimTw">🇹🇼 中国台湾 (TW · Asia/Taipei)</option>
+                <option value="CN" data-i18n="whoamiSimCn">🇨🇳 中国大陆 (CN · Asia/Shanghai)</option>
               </select>
             </div>
             <div id="whoami-sim-results" class="whoami-sim-results"></div>
@@ -1673,7 +1673,8 @@ bash traffic_ctrl.sh req</code>
 							</span>
 						</div>
 					</div>
-					<div class="header-note">基于 Cloudflare Pages 的 SOCKS5 / HTTP / HTTPS / TURN / SSTP 代理检测工具，支持单个或批量代理解析、可用性验证与出口信息查看。</div>
+					<div class="header-note" data-i18n="s5HeaderNote">基于 Cloudflare Pages 的 SOCKS5 / HTTP / HTTPS / TURN / SSTP 代理检测工具，支持单个或批量代理解析、可用性验证与出口信息查看。</div>
+				<div class="header-note s5-tls-note" data-i18n="s5TlsNote">⚠ 检测说明：隧道内 TLS 仅校验握手完整性，不校验目标证书链；结果只作连通与出口探测，请勿据此判断目标站点身份可信。</div>
 				</header>
 
 				<main class="site-main">
@@ -1682,25 +1683,25 @@ bash traffic_ctrl.sh req</code>
 							<div class="panel-header">
 								<div>
 									<p class="section-kicker">Workspace</p>
-									<h2 class="panel-title">开始检测</h2>
-									<p class="panel-copy">输入单个代理链接、IP:端口、域名:端口或一整段列表，支持 SOCKS5 / HTTP / HTTPS / TURN / SSTP。缺少协议头时会自动按 socks5:// 处理。</p>
+									<h2 class="panel-title" data-i18n="s5PanelTitle">开始检测</h2>
+									<p class="panel-copy" data-i18n="s5PanelCopy">输入单个代理链接、IP:端口、域名:端口或一整段列表，支持 SOCKS5 / HTTP / HTTPS / TURN / SSTP。缺少协议头时会自动按 socks5:// 处理。</p>
 								</div>
-								<div class="panel-badge">实时解析与验证</div>
+								<div class="panel-badge" data-i18n="s5PanelBadge">实时解析与验证</div>
 							</div>
 
 							<div class="input-zone">
-								<label class="field-label" for="inputList">代理链接 / 域名代理</label>
+								<label class="field-label" for="inputList" data-i18n="s5FieldLabel">代理链接 / 域名代理</label>
 								<div class="input-wrapper" id="inputContainer">
-									<input class="input-control" type="text" id="inputList" placeholder="例如：socks5://user:pass@proxy.example.com:1080">
+									<input class="input-control" type="text" id="inputList" data-i18n-placeholder="s5InputPlaceholder" placeholder="例如：socks5://user:pass@proxy.example.com:1080">
 								</div>
-								<p class="field-hint" id="fieldHint">按 Enter 可以直接开始检测。</p>
+								<p class="field-hint" id="fieldHint" data-i18n="s5FieldHint">按 Enter 可以直接开始检测。</p>
 							</div>
 
 							<div class="control-row">
 								<div class="mode-card">
 									<div class="mode-copy">
-										<strong>批量检测</strong>
-										<div class="mode-state" id="modeLabel">Single / 单目标</div>
+										<strong data-i18n="s5BatchLabel">批量检测</strong>
+										<div class="mode-state" id="modeLabel" data-i18n="s5ModeSingle">Single / 单目标</div>
 									</div>
 									<label class="switch">
 										<input type="checkbox" id="batchMode">
@@ -1709,7 +1710,7 @@ bash traffic_ctrl.sh req</code>
 								</div>
 
 								<button class="primary-btn" id="checkBtn" type="button">
-									<span>开始检测</span>
+									<span data-i18n="s5CheckBtn">开始检测</span>
 									<small>Resolve + Check</small>
 								</button>
 							</div>
@@ -1722,17 +1723,17 @@ bash traffic_ctrl.sh req</code>
 								<div class="summary-top">
 									<div class="summary-copy">
 										<p class="section-kicker">Summary</p>
-										<h3 class="summary-title" id="summaryHeadline">等待输入</h3>
-										<p class="summary-description" id="summaryDescription">实时统计和检测概览。</p>
+										<h3 class="summary-title" id="summaryHeadline" data-i18n="s5SummaryHeadline">等待输入</h3>
+										<p class="summary-description" id="summaryDescription" data-i18n="s5SummaryDesc">实时统计和检测概览。</p>
 									</div>
 									<div class="summary-backend">
-										<span class="panel-badge summary-backend-badge state-loading" id="summaryBackendBadge">验证服务定位中...</span>
+										<span class="panel-badge summary-backend-badge state-loading" id="summaryBackendBadge" data-i18n="s5BackendLocating">验证服务定位中...</span>
 									</div>
 								</div>
 								<div id="progressContainer" class="progress-container">
 									<div class="progress-head">
-										<span>检测进度</span>
-										<span id="progressText">尚未开始</span>
+										<span data-i18n="s5ProgressLabel">检测进度</span>
+										<span id="progressText" data-i18n="s5ProgressIdle">尚未开始</span>
 									</div>
 									<div class="progress-track">
 										<div id="progressBar" class="progress-bar"></div>
@@ -1740,19 +1741,19 @@ bash traffic_ctrl.sh req</code>
 								</div>
 								<div class="summary-grid">
 									<div class="metric-card">
-										<span>目标数</span>
+										<span data-i18n="s5StatTotal">目标数</span>
 										<strong id="statTotal">0</strong>
 									</div>
 									<div class="metric-card">
-										<span>有效</span>
+										<span data-i18n="s5StatValid">有效</span>
 										<strong id="statSuccess">0</strong>
 									</div>
 									<div class="metric-card">
-										<span>待完成</span>
+										<span data-i18n="s5StatPending">待完成</span>
 										<strong id="statPending">0</strong>
 									</div>
 									<div class="metric-card">
-										<span>失败</span>
+										<span data-i18n="s5StatFailed">失败</span>
 										<strong id="statFailed">0</strong>
 									</div>
 								</div>
@@ -1764,8 +1765,8 @@ bash traffic_ctrl.sh req</code>
 						<div class="results-header">
 							<div>
 								<p class="section-kicker">Results</p>
-								<h2 class="results-title">检测结果</h2>
-								<p class="results-subtitle" id="resultMeta">结果和落地 IP 会在这里按检测进度逐步展开。</p>
+								<h2 class="results-title" data-i18n="s5ResultsTitle">检测结果</h2>
+								<p class="results-subtitle" id="resultMeta" data-i18n="s5ResultMetaIdle">结果和落地 IP 会在这里按检测进度逐步展开。</p>
 							</div>
 							<div class="results-pill state-idle" id="resultPill">Idle</div>
 						</div>
@@ -1777,14 +1778,14 @@ bash traffic_ctrl.sh req</code>
 								<span></span>
 							</div>
 							<div class="empty-copy">
-								<h3 id="emptyStateTitle">等待开始检测</h3>
-								<p id="emptyStateDescription">输入目标后，检测结果和出口信息会在这里展示。</p>
+								<h3 id="emptyStateTitle" data-i18n="s5EmptyTitle">等待开始检测</h3>
+								<p id="emptyStateDescription" data-i18n="s5EmptyDesc">输入目标后，检测结果和出口信息会在这里展示。</p>
 							</div>
 						</div>
 
 						<div class="results-filters" id="resultsFilters" hidden>
 							<button class="filter-toggle" id="filterToggle" type="button" aria-expanded="false">
-								<span id="filterToggleText">筛选：全部结果</span>
+								<span id="filterToggleText" data-i18n="s5FilterAll">筛选：全部结果</span>
 								<span class="filter-toggle-icon" aria-hidden="true">
 									<svg viewBox="0 0 12 12" fill="none">
 										<path d="M2.5 4.25L6 7.75L9.5 4.25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -1793,28 +1794,28 @@ bash traffic_ctrl.sh req</code>
 							</button>
 							<div class="filter-panel" id="filterPanel" hidden>
 								<div class="filter-row">
-									<span class="filter-row-label">风控</span>
+									<span class="filter-row-label" data-i18n="s5FilterRisk">风控</span>
 									<div class="filter-options" id="primaryFilterGroup" aria-label="风控评级筛选"></div>
 								</div>
 								<div class="filter-row">
-									<span class="filter-row-label">协议</span>
+									<span class="filter-row-label" data-i18n="s5FilterProto">协议</span>
 									<div class="filter-options" id="protocolFilterGroup" aria-label="代理协议筛选"></div>
 								</div>
 								<div class="filter-row">
-									<span class="filter-row-label">地区</span>
+									<span class="filter-row-label" data-i18n="s5FilterRegion">地区</span>
 									<div class="filter-options" id="countryFilterGroup" aria-label="出口地区筛选"></div>
 								</div>
 								<div class="filter-row">
-									<span class="filter-row-label">导出</span>
+									<span class="filter-row-label" data-i18n="s5FilterExport">导出</span>
 									<div class="filter-options export-options" id="exportGroup" aria-label="导出当前筛选结果">
-										<button class="filter-chip export-chip" type="button" data-export-format="clipboard">粘贴板</button>
-										<button class="filter-chip export-chip" type="button" data-export-format="txt">TXT文件</button>
-										<button class="filter-chip export-chip" type="button" data-export-format="csv">CSV文件</button>
+										<button class="filter-chip export-chip" type="button" data-export-format="clipboard" data-i18n="s5ExportClipboard">粘贴板</button>
+										<button class="filter-chip export-chip" type="button" data-export-format="txt" data-i18n="s5ExportTxt">TXT文件</button>
+										<button class="filter-chip export-chip" type="button" data-export-format="csv" data-i18n="s5ExportCsv">CSV文件</button>
 									</div>
 								</div>
 							</div>
 						</div>
-						<div class="filter-empty" id="filterEmpty" hidden>当前筛选没有匹配的检测结果。</div>
+						<div class="filter-empty" id="filterEmpty" hidden data-i18n="s5FilterEmpty">当前筛选没有匹配的检测结果。</div>
 						<div id="results" class="results-list"></div>
 					</section>
 
@@ -1837,7 +1838,7 @@ bash traffic_ctrl.sh req</code>
               </div>
             </div>
             <div class="header-actions">
-              <span id="trace-quota-pill" class="card-pill tone-blue num">Globalping 就绪</span>
+              <span id="trace-quota-pill" class="card-pill tone-blue num" data-i18n="traceQuotaReady">Globalping 就绪</span>
             </div>
           </div>
 
@@ -1848,7 +1849,7 @@ bash traffic_ctrl.sh req</code>
             </div>
             <div class="trace-options-inline">
               <label class="trace-opt-label">
-                <span>协议</span>
+                <span data-i18n="traceOptProto">协议</span>
                 <select id="trace-proto-select" class="text-input compact-select">
                   <option value="ICMP" selected>ICMP</option>
                   <option value="TCP">TCP 443</option>
@@ -1856,11 +1857,11 @@ bash traffic_ctrl.sh req</code>
                 </select>
               </label>
               <label class="trace-opt-label">
-                <span>包数</span>
+                <span data-i18n="traceOptPackets">包数</span>
                 <select id="trace-packets-select" class="text-input compact-select">
-                  <option value="3" selected>3 包/跳</option>
-                  <option value="5">5 包/跳</option>
-                  <option value="8">8 包/跳</option>
+                  <option value="3" selected data-i18n="tracePackets3">3 包/跳</option>
+                  <option value="5" data-i18n="tracePackets5">5 包/跳</option>
+                  <option value="8" data-i18n="tracePackets8">8 包/跳</option>
                 </select>
               </label>
             </div>
@@ -1868,14 +1869,14 @@ bash traffic_ctrl.sh req</code>
 
           <form id="trace-form" class="trace-form" novalidate>
             <div class="trace-probe-box">
-              <span class="trace-box-k">发起探针</span>
+              <span class="trace-box-k" data-i18n="traceProbeLabel">发起探针</span>
               <div class="trace-probe-row">
                 <span id="trace-probe-summary" class="trace-probe-val">🇸🇬 Singapore · AS59253 (推荐)</span>
                 <button type="button" id="btn-trace-toggle-probes" class="action-chip-btn" data-i18n="traceSwitchProbe">更换 / 搜探针</button>
               </div>
             </div>
             <div class="trace-target-box">
-              <span class="trace-box-k" id="trace-target-label">目标地址</span>
+              <span class="trace-box-k" id="trace-target-label" data-i18n="traceTargetLabel">目标地址</span>
               <input
                 id="trace-target-input"
                 class="text-input mono"
@@ -1890,7 +1891,7 @@ bash traffic_ctrl.sh req</code>
           </form>
 
           <div class="lookup-presets">
-            <span>常用节点/目标：</span>
+            <span data-i18n="tracePresetsLabel">常用节点/目标：</span>
             <button type="button" class="preset-btn" data-trace-preset="1.1.1.1">1.1.1.1</button>
             <button type="button" class="preset-btn" data-trace-preset="claude.ai">claude.ai</button>
             <button type="button" class="preset-btn" data-trace-preset="github.com">github.com</button>
@@ -1904,17 +1905,17 @@ bash traffic_ctrl.sh req</code>
                 id="trace-probe-search"
                 class="text-input compact-input"
                 type="search"
-                placeholder="搜索城市 / 国家码 / 运营商 / ASN，例如 HK、Tokyo、CN2、AS4134"
+                data-i18n-placeholder="traceProbeSearchPlaceholder" placeholder="搜索城市 / 国家码 / 运营商 / ASN，例如 HK、Tokyo、CN2、AS4134"
               />
               <div class="filter-bar">
-                <button type="button" class="filter-pill is-active" data-trace-probe-type="all">全部探针</button>
-                <button type="button" class="filter-pill" data-trace-probe-type="region">亚太精选</button>
-                <button type="button" class="filter-pill" data-trace-probe-type="us">北美</button>
-                <button type="button" class="filter-pill" data-trace-probe-type="eu">欧洲</button>
+                <button type="button" class="filter-pill is-active" data-trace-probe-type="all" data-i18n="traceProbeTypeAll">全部探针</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="region" data-i18n="traceProbeTypeApac">亚太精选</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="us" data-i18n="traceProbeTypeUs">北美</button>
+                <button type="button" class="filter-pill" data-trace-probe-type="eu" data-i18n="traceProbeTypeEu">欧洲</button>
               </div>
             </div>
             <div id="trace-probe-list" class="trace-probe-list">
-              <div class="is-loading-pulse">正在拉取 Globalping 全球在线探针列表...</div>
+              <div class="is-loading-pulse" data-i18n="traceProbeLoading">正在拉取 Globalping 全球在线探针列表...</div>
             </div>
           </div>
         </div>
@@ -1922,8 +1923,8 @@ bash traffic_ctrl.sh req</code>
         <div id="trace-map-card" class="content-card accent-olive stagger-item" style="--stagger: 1">
           <div class="intel-subhead">
             <div>
-              <span class="intel-subtitle">全球路由跳点实时可视化地图（支持鼠标滚轮缩放）</span>
-              <div id="trace-map-legend" class="card-subtitle">绿线 &lt;15ms · 黄线 15–50ms · 橙/红线 &gt;50ms · 虚线为未定位跳转</div>
+              <span class="intel-subtitle" data-i18n="traceMapTitle">全球路由跳点实时可视化地图（点击地图后可滚轮缩放）</span>
+              <div id="trace-map-legend" class="card-subtitle" data-i18n="traceMapLegend">绿线 &lt;15ms · 黄线 15–50ms · 橙/红线 &gt;50ms · 虚线为未定位跳转</div>
             </div>
             <div class="header-actions">
               <button type="button" id="btn-trace-fit" class="action-chip-btn" data-i18n="traceFitBtn">聚焦全路径</button>
@@ -1939,7 +1940,7 @@ bash traffic_ctrl.sh req</code>
             <div class="card-title-group">
               <span class="accent-dot tone-terra"></span>
               <div>
-                <h2 class="card-title" id="trace-result-title">路由追踪明细</h2>
+                <h2 class="card-title" id="trace-result-title" data-i18n="traceResultTitle">路由追踪明细</h2>
                 <div class="card-subtitle" id="trace-result-sub">-</div>
               </div>
             </div>
@@ -2037,6 +2038,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=514d60f4f9"></script>
+    <script type="module" src="/js/main.js?v=de28715f87"></script>
 </body>
 </html>
