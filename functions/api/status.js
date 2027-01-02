@@ -116,17 +116,44 @@ async function refresh() {
   return data;
 }
 
-export async function onRequestGet({ request }) {
+// Cache API 共享缓存（同机房多 isolate 共享），让 fresh 冷却不只在本 isolate 内生效
+const SHARED_KEY = new Request("https://status-cache.invalid/v1");
+async function sharedGet() {
+  try {
+    const hit = await caches.default.match(SHARED_KEY);
+    if (!hit) return null;
+    const parsed = JSON.parse(await hit.text());
+    return parsed && parsed.data ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+function sharedPut(entry, waitUntil) {
+  try {
+    const put = caches.default.put(SHARED_KEY, new Response(JSON.stringify(entry), {
+      headers: { "content-type": "application/json", "cache-control": "max-age=120" },
+    }));
+    if (waitUntil) waitUntil(put.catch(() => {}));
+  } catch (e) { /* 共享缓存失败不影响响应 */ }
+}
+
+export async function onRequestGet({ request, waitUntil }) {
   const url = new URL(request.url);
   const fresh = url.searchParams.get("fresh") === "1";
-  const age = Date.now() - cache.t;
   // fresh 也受最小间隔约束：10 秒内重复 fresh 直接回缓存，防刷扇出（26 家 + 事件接口）
-  if (cache.data && ((!fresh && age < CACHE_TTL) || (fresh && age < FRESH_MIN_INTERVAL_MS))) {
-    return json(cache.data);
+  const usable = (entry) => entry && entry.data &&
+    Date.now() - entry.t < (fresh ? FRESH_MIN_INTERVAL_MS : CACHE_TTL);
+  if (usable(cache)) return json(cache.data);
+  const shared = await sharedGet();
+  if (usable(shared)) {
+    cache = shared;
+    return json(shared.data);
   }
-  // 并发请求（含 fresh）共享同一份扇出
+  // 并发请求（含 fresh）共享同一份扇出（本 isolate 内）
   if (!inflight) {
-    inflight = refresh().finally(() => { inflight = null; });
+    inflight = refresh()
+      .then((data) => { sharedPut(cache, waitUntil); return data; })
+      .finally(() => { inflight = null; });
   }
   try {
     return json(await inflight);
