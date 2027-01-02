@@ -2,8 +2,8 @@
  * 叮当 × IP Test — Globalping 全球多节点 MTR 路由追踪与 Leaflet 路线可视化引擎
  */
 
-import { getLang } from "./i18n.js?v=791e67dff2";
-import { escapeHtml } from "./utils.js?v=791e67dff2";
+import { getLang } from "./i18n.js?v=d4a42dc070";
+import { escapeHtml } from "./utils.js?v=d4a42dc070";
 
 const isEnUi = () => getLang() === "en";
 const uiText = (zh, en) => (isEnUi() ? en : zh);

@@ -5,7 +5,7 @@
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=791e67dff2";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=d4a42dc070";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;

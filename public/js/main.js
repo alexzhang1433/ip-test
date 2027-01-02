@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=791e67dff2";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=791e67dff2";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=791e67dff2";
-import { runDnsChecks } from "./dns.js?v=791e67dff2";
+} from "./ai-cf.js?v=d4a42dc070";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=d4a42dc070";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=d4a42dc070";
+import { runDnsChecks } from "./dns.js?v=d4a42dc070";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=791e67dff2";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=791e67dff2";
+} from "./i18n.js?v=d4a42dc070";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=d4a42dc070";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=791e67dff2";
-import { renderSiteIcon } from "./site-icons.js?v=791e67dff2";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=791e67dff2";
+} from "./probe.js?v=d4a42dc070";
+import { renderSiteIcon } from "./site-icons.js?v=d4a42dc070";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=d4a42dc070";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=791e67dff2";
-import { runWebRtcCheck } from "./webrtc.js?v=791e67dff2";
+} from "./utils.js?v=d4a42dc070";
+import { runWebRtcCheck } from "./webrtc.js?v=d4a42dc070";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=791e67dff2";
+} from "./trace.js?v=d4a42dc070";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=791e67dff2";
+} from "./real-address.js?v=d4a42dc070";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=791e67dff2").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=d4a42dc070").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=791e67dff2").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=d4a42dc070").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=791e67dff2").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=d4a42dc070").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=791e67dff2").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=d4a42dc070").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=791e67dff2").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=d4a42dc070").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -5547,8 +5547,13 @@ function updateIpRowDom(src, data) {
 
 	const shouldHideGeo =
 		state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && src.isDomestic);
+	// 国内行取最富归属地：cf-cn 自身只有「中国 (CN)」占位，
+	// 同 IP 的 ipip/tencent 探针结果（中国 广西 柳州 电信）要补进来
+	const rowLocation = src.isDomestic
+		? richestGeo(data.location, domesticProbeGeoForIp(data.ip))
+		: data.location;
 	const { displayIp, displayLocation } = formatWithPrivacy(
-		{ ip: data.ip, location: data.location, isDomestic: src.isDomestic },
+		{ ip: data.ip, location: rowLocation, isDomestic: src.isDomestic },
 		state.privacy,
 	);
 
@@ -5590,6 +5595,16 @@ function updateIpRowDom(src, data) {
 		geoEl.innerHTML = data.ok ? renderRegionHtml(data.countryCode, localizedLoc, shouldHideGeo) : "-";
 	}
 	if (rttEl) rttEl.textContent = typeof data.rtt === "number" ? `${data.rtt} ms` : "";
+}
+
+// 国内探针晚到（ipip 补出省市）时重绘全部国内行，
+// 让先到的 cf-cn 行从「China」占位换成完整归属地
+function refreshDomesticIpRows() {
+	for (const src of IP_SOURCES) {
+		if (!src.isDomestic) continue;
+		const data = state.ipRows.get(src.id);
+		if (data) updateIpRowDom(src, data);
+	}
 }
 
 function updateCdnCardDom(provider, res) {
@@ -5884,6 +5899,7 @@ function ensureDomesticProbed() {
 	runAllIpChecks(null, (source, data) => {
 		state.ipRows.set(source.id, data);
 		updateIpRowDom(source, data);
+		refreshDomesticIpRows();
 		// 探针行先到先重绘分流表，不等 summary 合并
 		renderSplitMatrixRows();
 	}, (summary) => {
@@ -6144,6 +6160,7 @@ async function runCoreHomeDiagnostics(full = false) {
 			(source, data) => {
 				state.ipRows.set(source.id, data);
 				updateIpRowDom(source, data);
+				if (source.isDomestic) refreshDomesticIpRows();
 				renderSummaryCards();
 			},
 			(summary) => {
