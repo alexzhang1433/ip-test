@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=922e5d2f27";
+} from "./ai-cf.js?v=d1ddf6b56d";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=922e5d2f27";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=922e5d2f27";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=922e5d2f27";
-import { runDnsChecks } from "./dns.js?v=922e5d2f27";
+} from "./card-export.js?v=d1ddf6b56d";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=d1ddf6b56d";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=d1ddf6b56d";
+import { runDnsChecks } from "./dns.js?v=d1ddf6b56d";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=922e5d2f27";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=922e5d2f27";
+} from "./i18n.js?v=d1ddf6b56d";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=d1ddf6b56d";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=922e5d2f27";
-import { renderSiteIcon } from "./site-icons.js?v=922e5d2f27";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=922e5d2f27";
+} from "./probe.js?v=d1ddf6b56d";
+import { renderSiteIcon } from "./site-icons.js?v=d1ddf6b56d";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=d1ddf6b56d";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	showToast,
-} from "./utils.js?v=922e5d2f27";
-import { runWebRtcCheck } from "./webrtc.js?v=922e5d2f27";
+} from "./utils.js?v=d1ddf6b56d";
+import { runWebRtcCheck } from "./webrtc.js?v=d1ddf6b56d";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -76,29 +76,29 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=922e5d2f27";
+} from "./trace.js?v=d1ddf6b56d";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=922e5d2f27";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=922e5d2f27";
+} from "./real-address.js?v=d1ddf6b56d";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=d1ddf6b56d";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=922e5d2f27").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=d1ddf6b56d").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=922e5d2f27").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=d1ddf6b56d").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=922e5d2f27").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=d1ddf6b56d").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -2327,8 +2327,17 @@ function triggerHomePurityAutoFetch() {
 						state.summary.overseasV4Geo = json.location;
 						renderSummaryCards();
 					} else if (ip === state.summary.domesticIp && json.location) {
-						state.summary.domesticGeo = json.location;
-						renderSummaryCards();
+						// 国内归属地以国内探针（ipip/腾讯）为准，intel 国外库对国内段
+						// 常给首都默认坐标的假精度，只在探针无归属地时兜底填
+						const curGeo = (state.summary.domesticGeo || "").trim();
+						if (!curGeo || curGeo === "-") {
+							state.summary.domesticGeo = json.location;
+							renderSummaryCards();
+							if (state.aiStarted) {
+								renderAiDedicatedSummary();
+								renderAiConsistency();
+							}
+						}
 					}
 					if (state.currentRoute === "/whoami" && state.whoamiStarted) {
 						refreshWhoamiSnapshot();

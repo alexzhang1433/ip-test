@@ -5,7 +5,7 @@
  * - 移除作者私有域名 edge.hydrz.cn 与已失效节点
  */
 
-import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=922e5d2f27";
+import { MESSAGES, fetchWithTimeout, runWithRetries } from "./utils.js?v=d1ddf6b56d";
 
 export const CDN_PROVIDERS = [
 	{
