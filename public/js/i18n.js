@@ -216,6 +216,9 @@ export const DICT = {
 		raSearchState: "搜索州/省",
 		raSearchCity: "搜索城市",
 		raGenerate: "生成地址",
+		raInputPlaceholder: "留空使用当前出口 IP，或输入 IP / 域名",
+		raInputAria: "目标 IP 或地址",
+		raModeGroupAria: "输入模式",
 		raHistoryTitle: "历史记录",
 		raHistorySub: "最近 20 条生成记录（本地保存）",
 		raExportHistory: "导出 JSON",
@@ -881,6 +884,9 @@ export const DICT = {
 		raSearchState: "Search state",
 		raSearchCity: "Search city",
 		raGenerate: "Generate",
+		raInputPlaceholder: "Leave empty to use current egress IP, or enter an IP / domain",
+		raInputAria: "Target IP or address",
+		raModeGroupAria: "Input mode",
 		raHistoryTitle: "History",
 		raHistorySub: "Last 20 generated records (saved locally)",
 		raExportHistory: "Export JSON",
@@ -1370,6 +1376,10 @@ export function applyStaticI18n() {
 	document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
 		const key = el.dataset.i18nPlaceholder;
 		if (key) el.setAttribute("placeholder", t(key));
+	});
+	document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+		const key = el.dataset.i18nAria;
+		if (key) el.setAttribute("aria-label", t(key));
 	});
 	document.querySelectorAll("[data-i18n-title]").forEach((el) => {
 		const key = el.dataset.i18nTitle;

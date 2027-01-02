@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=d0ba58b8f9" />
+    <link rel="stylesheet" href="/css/style.css?v=cbb8151431" />
     <!-- socks5-ref.css 仅进入 #/socks5 时由 main.js 懒加载，首屏不拉 -->
   </head>
   <body>
@@ -1576,7 +1576,7 @@ bash traffic_ctrl.sh req</code>
       <!-- ================================================================
            VIEW 14: 真实地址生成器 (#/address)
            ================================================================ -->
-      <section id="view-address" class="page-view" hidden aria-label="真实地址生成器">
+      <section id="view-address" class="page-view" hidden aria-label="真实地址生成器" data-i18n-aria="raTitle">
         <div class="content-card accent-olive stagger-item" style="--stagger: 0">
           <div class="card-header">
             <div class="card-title-group">
@@ -1595,12 +1595,12 @@ bash traffic_ctrl.sh req</code>
           </div>
 
           <div class="ra-controls">
-            <div class="home-purity-switcher" role="group" aria-label="输入模式">
+            <div class="home-purity-switcher" role="group" aria-label="输入模式" data-i18n-aria="raModeGroupAria">
               <button type="button" class="filter-pill is-active" data-ra-mode="ip" data-i18n="raModeIp">IP / 域名</button>
               <button type="button" class="filter-pill" data-ra-mode="address" data-i18n="raModeAddress">地址反查</button>
             </div>
             <form id="ra-form" class="ra-form">
-              <input id="ra-input" class="text-input" type="text" placeholder="留空使用当前出口 IP，或输入 IP / 域名" aria-label="目标 IP 或地址" />
+              <input id="ra-input" class="text-input" type="text" data-i18n-placeholder="raInputPlaceholder" placeholder="留空使用当前出口 IP，或输入 IP / 域名" data-i18n-aria="raInputAria" aria-label="目标 IP 或地址" />
               <button type="submit" id="btn-ra-generate" class="action-chip-btn" data-i18n="raGenerate">生成地址</button>
             </form>
             <div id="ra-address-picker" class="ra-address-picker" hidden>
@@ -1610,17 +1610,17 @@ bash traffic_ctrl.sh req</code>
                 </button>
                 <div id="ra-address-popover" class="ra-address-popover" hidden>
                   <div class="ra-combo" data-ra-level="country">
-                    <input id="ra-country-search" class="ra-combo-input" type="text" placeholder="请选择国家" aria-label="搜索国家" autocomplete="off" />
+                    <input id="ra-country-search" class="ra-combo-input" type="text" data-i18n-placeholder="raSelectCountry" placeholder="请选择国家" data-i18n-aria="raSearchCountry" aria-label="搜索国家" autocomplete="off" />
                     <span class="ra-combo-arrow" aria-hidden="true">▾</span>
                     <div id="ra-country-list" class="ra-combo-list" hidden></div>
                   </div>
                   <div class="ra-combo" data-ra-level="state">
-                    <input id="ra-state-search" class="ra-combo-input" type="text" placeholder="选择州" aria-label="搜索州/省" autocomplete="off" disabled />
+                    <input id="ra-state-search" class="ra-combo-input" type="text" data-i18n-placeholder="raSelectState" placeholder="选择州" data-i18n-aria="raSearchState" aria-label="搜索州/省" autocomplete="off" disabled />
                     <span class="ra-combo-arrow" aria-hidden="true">▾</span>
                     <div id="ra-state-list" class="ra-combo-list" hidden></div>
                   </div>
                   <div class="ra-combo" data-ra-level="city">
-                    <input id="ra-city-search" class="ra-combo-input" type="text" placeholder="选择城市" aria-label="搜索城市" autocomplete="off" disabled />
+                    <input id="ra-city-search" class="ra-combo-input" type="text" data-i18n-placeholder="raSelectCity" placeholder="选择城市" data-i18n-aria="raSearchCity" aria-label="搜索城市" autocomplete="off" disabled />
                     <span class="ra-combo-arrow" aria-hidden="true">▾</span>
                     <div id="ra-city-list" class="ra-combo-list" hidden></div>
                   </div>
@@ -2038,6 +2038,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=d0ba58b8f9"></script>
+    <script type="module" src="/js/main.js?v=cbb8151431"></script>
 </body>
 </html>
