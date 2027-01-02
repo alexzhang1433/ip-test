@@ -2,7 +2,7 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=39e2db76a0";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=f26c434247";
 
 const COMMON_TEST_FONTS = [
 	"Arial",
@@ -1378,13 +1378,16 @@ export async function collectWhoamiReport(appState) {
 	}
 
 	let batteryText = "-";
+	let batteryTextEn = "-";
 	try {
 		if (navigator.getBattery) {
 			const bat = await navigator.getBattery();
 			batteryText = `${Math.round((bat.level || 0) * 100)}% (${bat.charging ? "充电中" : "电池"})`;
+			batteryTextEn = `${Math.round((bat.level || 0) * 100)}% (${bat.charging ? "charging" : "on battery"})`;
 		}
 	} catch {
 		batteryText = "受限/不支持";
+		batteryTextEn = "restricted / unsupported";
 	}
 
 	let voicesCount = 0;
@@ -1400,7 +1403,9 @@ export async function collectWhoamiReport(appState) {
 	const webdriver = Boolean(navigator.webdriver);
 	const cookieEnabled = Boolean(navigator.cookieEnabled);
 	const dnt = navigator.doNotTrack || window.doNotTrack || "未开启";
+	const dntEn = navigator.doNotTrack || window.doNotTrack || "off";
 	const gpc = navigator.globalPrivacyControl ? "开启 (1)" : "未开启";
+	const gpcEn = navigator.globalPrivacyControl ? "on (1)" : "off";
 	const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches || false;
 	const p3Color = window.matchMedia?.("(color-gamut: p3)")?.matches ? "Display-P3" : "sRGB";
 	const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -1432,6 +1437,7 @@ export async function collectWhoamiReport(appState) {
 
 	const serverSkewMs = typeof connProbe.serverSkewMs === "number" ? connProbe.serverSkewMs : null;
 	const gpuShort = cleanGpuName(webgl.renderer);
+	const gpuShortEn = cleanGpuName(webgl.renderer, true);
 	const deviceTier = classifyDeviceTier(gpuShort, cores, refreshHz, webgl.isVm);
 	const crossHwHash = await sha256Short(`${screen.width}x${screen.height}|${cores}|${webgl.renderer}|${fonts.hash}`);
 	const fingerprintId = await sha256Short(`${crossHwHash}|${canvas.hash}|${audio.hash}|${tz}|${languages.join(",")}`);
@@ -1841,7 +1847,7 @@ export async function collectWhoamiReport(appState) {
 			disguisePenalty: 10,
 			privacyPenalty: 0,
 			detailZh: fpBrowserFlag ? `硬件驱动表现异常 (${gpuShort})` : `硬件组合自然 (${gpuShort})`,
-			detailEn: fpBrowserFlag ? `Software/VM renderer (${gpuShort})` : `Hardware profile normal (${gpuShort})`,
+			detailEn: fpBrowserFlag ? `Software/VM renderer (${gpuShortEn})` : `Hardware profile normal (${gpuShortEn})`,
 			fixZh: "启用真实硬件加速渲染，避免露馅的 SwiftShader / 异常低配虚拟环境",
 			fixEn: "Enable hardware WebGL acceleration on normal profiles",
 		},
@@ -1892,7 +1898,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: "未开启广告拦截或 GPC 隐私保护",
 			failTitleEn: "No AdBlock or GPC shield active",
 			detailZh: `AdBlock=${adBlock ? "已启用" : "未检出"} · GPC=${gpc} · DNT=${dnt}`,
-			detailEn: `AdBlock=${adBlock ? "Yes" : "No"} · GPC=${gpc}`,
+			detailEn: `AdBlock=${adBlock ? "Yes" : "No"} · GPC=${gpcEn} · DNT=${dntEn}`,
 			fixZh: "建议配合 uBlock Origin 与开启 GPC（Global Privacy Control）减少第三方追踪脚本",
 			fixEn: "Enable uBlock Origin & Global Privacy Control",
 		},
@@ -1984,6 +1990,23 @@ export async function collectWhoamiReport(appState) {
 		!edgeMatchesExit && effectiveExitAsn && effectiveExitAsn !== "-" && effectiveExitAsn !== edge.asn
 			? `CF Edge: ${edge.colo || "-"} · 海外出口: ${effectiveExitAsn}`
 			: `CF Edge: ${edge.colo || "-"}`;
+	const edgeSubLineEn = !edgeMatchesExit
+		? `${edgeOwnLoc} · overseas proxy exit: ${bestOverIp}${exitCountry ? ` (${exitCountry})` : ""}`
+		: edgeLocClean;
+	const connSubLineEn =
+		connProbe.status === "unavailable"
+			? connProbe.isLocalDev
+				? `HTTP RTT ${connProbe.httpRtt ?? "-"} ms · local preview, no public TCP handshake sample`
+				: `HTTP RTT ${connProbe.httpRtt ?? "-"} ms · no CF handshake sample yet`
+			: `Edge handshake ${connProbe.edgeRtt} ms vs browser RTT ${connProbe.httpRtt} ms · gap +${connProbe.gapMs} ms (${connProbe.ratio}x)${
+					!edgeMatchesExit && connProbe.status === "direct_likely"
+						? ` (direct to this edge; overseas sites exit via ${exitCountry || "proxy"})`
+						: ""
+				}`;
+	const asnSubLineEn =
+		!edgeMatchesExit && effectiveExitAsn && effectiveExitAsn !== "-" && effectiveExitAsn !== edge.asn
+			? `CF Edge: ${edge.colo || "-"} · overseas exit: ${effectiveExitAsn}`
+			: `CF Edge: ${edge.colo || "-"}`;
 
 	const groups = [
 		{
@@ -1993,14 +2016,17 @@ export async function collectWhoamiReport(appState) {
 			items: [
 				{
 					name: "边缘节点所见 IP",
+					nameEn: "IP Seen by Edge",
 					rarity: "常见",
 					prefixHtml: renderCountryFlagSvg(edgeMatchesExit ? exitCountry || edgeOwnCc : edgeOwnCc),
 					val: edgeMatchesExit ? edge.ip || bestOverIp || "-" : edgeOwnIp,
 					sub: edgeSubLine,
+					subEn: edgeSubLineEn,
 					src: "CF-Connecting-IP",
 				},
 				{
 					name: "实际连接端识别 (双层 RTT)",
+					nameEn: "Actual Connector (Dual RTT)",
 					rarity: connProbe.status === "proxy_suspected" ? "独一份" : "常见",
 					prefixHtml: connProbe.status === "proxy_suspected" ? renderProxyNodeIconSvg() : renderOsIconSvg(uaMeta.os),
 					val:
@@ -2011,15 +2037,25 @@ export async function collectWhoamiReport(appState) {
 								: connProbe.isLocalDev
 									? "仅公网边缘节点可用（当前本地调试）"
 									: "边缘握手探针暂未返回",
+					valEn:
+						connProbe.status === "proxy_suspected"
+							? `Relay / proxy node connected (not your ${uaMeta.os})`
+							: connProbe.status === "direct_likely"
+								? `Likely direct from your ${uaMeta.os}`
+								: connProbe.isLocalDev
+									? "Public edge only (local preview now)"
+									: "Edge handshake probe not back yet",
 					sub: connSubLine,
+					subEn: connSubLineEn,
 					src: "CF clientTcpRtt vs /api/ping",
 				},
-				{ name: "运营商 ASN", rarity: "常见", val: edge.asn || effectiveExitAsn || "-", sub: asnSubLine, src: "request.cf.asn" },
-				{ name: "协议与 TLS 套件", rarity: "常见", val: `${edge.httpProtocol || "-"} / ${edge.tlsVersion || "-"}`, sub: edge.tlsCipher || "-", src: "request.cf.tlsCipher" },
-				{ name: "时钟偏差 (客户端-服务器)", rarity: "常见", val: serverSkewMs !== null ? `${serverSkewMs} ms` : "-", sub: Math.abs(serverSkewMs || 0) > 5000 ? "时钟偏移较大" : "时间同步正常", src: "Date.now()" },
-				{ name: "代理头 (Via / Forwarded)", rarity: proxyHeaderPresent ? "少见" : "常见", val: proxyHeaderPresent ? `${hdrs.via || hdrs.forwarded}` : "无透明代理头", sub: "HTTP Header", src: "Request Headers" },
+				{ name: "运营商 ASN", nameEn: "ISP ASN", rarity: "常见", val: edge.asn || effectiveExitAsn || "-", sub: asnSubLine, subEn: asnSubLineEn, src: "request.cf.asn" },
+				{ name: "协议与 TLS 套件", nameEn: "Protocol & TLS Cipher", rarity: "常见", val: `${edge.httpProtocol || "-"} / ${edge.tlsVersion || "-"}`, sub: edge.tlsCipher || "-", src: "request.cf.tlsCipher" },
+				{ name: "时钟偏差 (客户端-服务器)", nameEn: "Clock Skew (Client-Server)", rarity: "常见", val: serverSkewMs !== null ? `${serverSkewMs} ms` : "-", sub: Math.abs(serverSkewMs || 0) > 5000 ? "时钟偏移较大" : "时间同步正常", subEn: Math.abs(serverSkewMs || 0) > 5000 ? "Large clock offset" : "Clock in sync", src: "Date.now()" },
+				{ name: "代理头 (Via / Forwarded)", nameEn: "Proxy Headers (Via / Forwarded)", rarity: proxyHeaderPresent ? "少见" : "常见", val: proxyHeaderPresent ? `${hdrs.via || hdrs.forwarded}` : "无透明代理头", valEn: proxyHeaderPresent ? `${hdrs.via || hdrs.forwarded}` : "No transparent proxy headers", sub: "HTTP Header", src: "Request Headers" },
 				{
 					name: "WebRTC 暴露",
+					nameEn: "WebRTC Exposure",
 					rarity: rtcLeak ? "少见" : "常见",
 					val: rtcPending
 						? "探测中..."
@@ -2030,15 +2066,30 @@ export async function collectWhoamiReport(appState) {
 								: rtcPublicEntries.length > 0
 									? `反射 IP 匹配出口 (${rtcPub})`
 									: "STUN 无暴露候选",
+					valEn: rtcPending
+						? "Probing..."
+						: rtcLeak
+							? `${rtcLocalCount} private / ${rtcPub || "-"}`
+							: rtcHasMdns
+								? "mDNS protection active"
+								: rtcPublicEntries.length > 0
+									? `Reflexive IP matches exit (${rtcPub})`
+									: "No STUN candidates exposed",
 					sub: rtcPending
 						? "正在向 4 组 STUN 发起探测"
 						: rtc?.candidates?.length
 							? `${rtcStunCount} 路 STUN · 共 ${rtc.candidates.length} 个 ICE 候选`
 							: `${rtcStunCount} 路 STUN · 无活跃候选`,
+					subEn: rtcPending
+						? "Probing 4 STUN servers"
+						: rtc?.candidates?.length
+							? `${rtcStunCount} STUN · ${rtc.candidates.length} ICE candidates`
+							: `${rtcStunCount} STUN · no active candidates`,
 					src: "RTCPeerConnection",
 				},
 				{
 					name: "递归 DNS 出口",
+					nameEn: "Recursive DNS Exit",
 					rarity: dnsLeakFlag ? "少见" : "常见",
 					val: dnsLeakFlag
 						? `疑回落国内 (${leakedDnsItem.ip})`
@@ -2051,7 +2102,19 @@ export async function collectWhoamiReport(appState) {
 									: firstOverDns
 										? `${firstOverDns.ip}${dnsIspClean}`
 										: "待测",
+					valEn: dnsLeakFlag
+						? `Suspected domestic fallback (${leakedDnsItem.ip})`
+						: dnsPending && overDnsItems.length === 0
+							? "Probing..."
+							: dnsFailed
+								? "Global probes timed out"
+								: dnsDomesticOnly
+									? `Domestic DNS only (${dnsItems[0]?.ip || "-"})`
+									: firstOverDns
+										? `${firstOverDns.ip}${dnsIspClean}`
+										: "Pending",
 					sub: dnsDetailZh,
+					subEn: dnsDetailEn,
 					src: "EDNS / Fastly / Surfshark",
 				},
 			],
@@ -2061,11 +2124,11 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "二、浏览器发送的请求头",
 			titleEn: "2. HTTP Request Headers",
 			items: [
-				{ name: "User-Agent", rarity: "常见", val: hdrs.userAgent || ua, sub: `${uaMeta.os} · ${uaMeta.browser}`, src: "Header / navigator" },
-				{ name: "Accept-Language", rarity: "常见", val: hdrs.acceptLanguage || languages.join(", "), sub: "服务器直接读取语言偏好", src: "Accept-Language" },
-				{ name: "Sec-CH-UA 品牌", rarity: "常见", val: hdrs.secChUa || "未发送", sub: hdrs.secChUaPlatform || "-", src: "Client Hints" },
-				{ name: "Accept-Encoding", rarity: "常见", val: hdrs.acceptEncoding || "-", sub: "压缩算法特征", src: "Accept-Encoding" },
-				{ name: "DNT / Sec-GPC", rarity: "少见", val: `DNT=${hdrs.dnt || "-"} · GPC=${hdrs.secGpc || gpc}`, sub: "隐私拒绝追踪信号", src: "Privacy Headers" },
+				{ name: "User-Agent", nameEn: "User-Agent", rarity: "常见", val: hdrs.userAgent || ua, sub: `${uaMeta.os} · ${uaMeta.browser}`, src: "Header / navigator" },
+				{ name: "Accept-Language", nameEn: "Accept-Language", rarity: "常见", val: hdrs.acceptLanguage || languages.join(", "), sub: "服务器直接读取语言偏好", subEn: "Language preference read directly by servers", src: "Accept-Language" },
+				{ name: "Sec-CH-UA 品牌", nameEn: "Sec-CH-UA Brands", rarity: "常见", val: hdrs.secChUa || "未发送", valEn: hdrs.secChUa || "Not sent", sub: hdrs.secChUaPlatform || "-", src: "Client Hints" },
+				{ name: "Accept-Encoding", nameEn: "Accept-Encoding", rarity: "常见", val: hdrs.acceptEncoding || "-", sub: "压缩算法特征", subEn: "Compression algorithm traits", src: "Accept-Encoding" },
+				{ name: "DNT / Sec-GPC", nameEn: "DNT / Sec-GPC", rarity: "少见", val: `DNT=${hdrs.dnt || "-"} · GPC=${hdrs.secGpc || gpc}`, valEn: `DNT=${hdrs.dnt || "-"} · GPC=${hdrs.secGpc || gpcEn}`, sub: "隐私拒绝追踪信号", subEn: "Do-not-track privacy signals", src: "Privacy Headers" },
 			],
 		},
 		{
@@ -2073,10 +2136,10 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "三、语言、时区与地区特征",
 			titleEn: "3. Locale & Timezone",
 			items: [
-				{ name: "系统时区 (Intl)", rarity: "常见", val: tz, sub: `UTC 偏移 ${-new Date().getTimezoneOffset() / 60} 小时`, src: "Intl.DateTimeFormat" },
-				{ name: "浏览器语言列表", rarity: "常见", val: languages.join(", "), sub: `区域: ${intlOpts.locale || "-"}`, src: "navigator.languages" },
-				{ name: "时钟制式与历法", rarity: "常见", val: `${hourCycle} · ${intlOpts.calendar || "gregory"}`, sub: intlOpts.numberingSystem || "latn", src: "Intl.resolvedOptions" },
-				{ name: "朗读语音 (TTS) 数量", rarity: voicesCount > 40 ? "少见" : "常见", val: `${voicesCount} 个可用语音包`, sub: "不同系统版本 TTS 库数量差异明显", src: "speechSynthesis" },
+				{ name: "系统时区 (Intl)", nameEn: "System Timezone (Intl)", rarity: "常见", val: tz, sub: `UTC 偏移 ${-new Date().getTimezoneOffset() / 60} 小时`, subEn: `UTC offset ${-new Date().getTimezoneOffset() / 60}h`, src: "Intl.DateTimeFormat" },
+				{ name: "浏览器语言列表", nameEn: "Browser Languages", rarity: "常见", val: languages.join(", "), sub: `区域: ${intlOpts.locale || "-"}`, subEn: `Locale: ${intlOpts.locale || "-"}`, src: "navigator.languages" },
+				{ name: "时钟制式与历法", nameEn: "Hour Cycle & Calendar", rarity: "常见", val: `${hourCycle} · ${intlOpts.calendar || "gregory"}`, sub: intlOpts.numberingSystem || "latn", src: "Intl.resolvedOptions" },
+				{ name: "朗读语音 (TTS) 数量", nameEn: "TTS Voices", rarity: voicesCount > 40 ? "少见" : "常见", val: `${voicesCount} 个可用语音包`, valEn: `${voicesCount} voices available`, sub: "不同系统版本 TTS 库数量差异明显", subEn: "TTS library size varies by OS version", src: "speechSynthesis" },
 			],
 		},
 		{
@@ -2084,14 +2147,14 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "四、核心指纹哈希与防追踪",
 			titleEn: "4. Core Fingerprints",
 			items: [
-				{ name: "综合浏览器指纹 ID", rarity: "独一份", val: fingerprintId, sub: "仅限同一浏览环境组合摘要", src: "SHA-256" },
-				{ name: "跨浏览器硬件编号", rarity: "少见", val: crossHwHash, sub: "屏幕 + 核心 + GPU + 字体哈希", src: "Cross-Browser" },
-				{ name: "Canvas 2D 指纹", rarity: canvas.noisy ? "少见" : "常见", val: canvas.hash, sub: canvas.noisy ? "检出防指纹随机噪声" : "渲染稳定", src: "CanvasRenderingContext2D" },
-				{ name: "WebGL 渲染哈希", rarity: "少见", val: webgl.hash, sub: `${webgl.extCount} 个扩展 · 最大纹理 ${webgl.maxTextureSize || "-"}`, src: "WebGL" },
-				{ name: "Audio 音频上下文指纹", rarity: "少见", val: audio.hash, sub: audio.supported ? `采样特征和 ${audio.sum}` : "被拦截或不支持", src: "OfflineAudioContext" },
-				{ name: "已识别系统字体", rarity: fonts.count > 16 ? "少见" : "常见", val: `${fonts.count} / ${COMMON_TEST_FONTS.length} (${fonts.hash})`, sub: fonts.list.slice(0, 6).join(", ") || "-", src: "Canvas measureText" },
-				{ name: "Math / DOMRect 指纹", rarity: "常见", val: `${mathHash} / ${domRectHash}`, sub: "JS 浮点引擎与排版引擎微小差异", src: "Math & getBoundingClientRect" },
-				{ name: "API Hook / 篡改检测", rarity: apiSuspects.length ? "独一份" : "常见", val: apiSuspects.length ? apiSuspects.join(", ") : "无异常篡改", sub: "校验关键原型 toString", src: "Function.toString" },
+				{ name: "综合浏览器指纹 ID", nameEn: "Browser Fingerprint ID", rarity: "独一份", val: fingerprintId, sub: "仅限同一浏览环境组合摘要", subEn: "Digest of this browsing environment only", src: "SHA-256" },
+				{ name: "跨浏览器硬件编号", nameEn: "Cross-Browser Hardware ID", rarity: "少见", val: crossHwHash, sub: "屏幕 + 核心 + GPU + 字体哈希", subEn: "Screen + cores + GPU + fonts hash", src: "Cross-Browser" },
+				{ name: "Canvas 2D 指纹", nameEn: "Canvas 2D Fingerprint", rarity: canvas.noisy ? "少见" : "常见", val: canvas.hash, sub: canvas.noisy ? "检出防指纹随机噪声" : "渲染稳定", subEn: canvas.noisy ? "Anti-fingerprint noise detected" : "Stable rendering", src: "CanvasRenderingContext2D" },
+				{ name: "WebGL 渲染哈希", nameEn: "WebGL Render Hash", rarity: "少见", val: webgl.hash, sub: `${webgl.extCount} 个扩展 · 最大纹理 ${webgl.maxTextureSize || "-"}`, subEn: `${webgl.extCount} extensions · max texture ${webgl.maxTextureSize || "-"}`, src: "WebGL" },
+				{ name: "Audio 音频上下文指纹", nameEn: "Audio Context Fingerprint", rarity: "少见", val: audio.hash, sub: audio.supported ? `采样特征和 ${audio.sum}` : "被拦截或不支持", subEn: audio.supported ? `Sample sum ${audio.sum}` : "Blocked or unsupported", src: "OfflineAudioContext" },
+				{ name: "已识别系统字体", nameEn: "Detected System Fonts", rarity: fonts.count > 16 ? "少见" : "常见", val: `${fonts.count} / ${COMMON_TEST_FONTS.length} (${fonts.hash})`, sub: fonts.list.slice(0, 6).join(", ") || "-", src: "Canvas measureText" },
+				{ name: "Math / DOMRect 指纹", nameEn: "Math / DOMRect Fingerprint", rarity: "常见", val: `${mathHash} / ${domRectHash}`, sub: "JS 浮点引擎与排版引擎微小差异", subEn: "JS float & layout engine quirks", src: "Math & getBoundingClientRect" },
+				{ name: "API Hook / 篡改检测", nameEn: "API Hook / Tamper Check", rarity: apiSuspects.length ? "独一份" : "常见", val: apiSuspects.length ? apiSuspects.join(", ") : "无异常篡改", valEn: apiSuspects.length ? apiSuspects.join(", ") : "No tampering found", sub: "校验关键原型 toString", subEn: "Checks key prototype toString", src: "Function.toString" },
 			],
 		},
 		{
@@ -2099,12 +2162,12 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "五、硬件与屏幕显示环境",
 			titleEn: "5. Device & Display",
 			items: [
-				{ name: "操作系统与架构", rarity: "常见", prefixHtml: renderOsIconSvg(uaMeta.os), val: `${uaMeta.os} ${highEntropy.platformVersion || ""}`.trim(), sub: `${highEntropy.architecture || navigator.platform || "-"} ${highEntropy.bitness || ""}`.trim(), src: "userAgentData" },
-				{ name: "屏幕分辨率 / 刷新率", rarity: refreshHz > 75 ? "少见" : "常见", val: `${screen.width}×${screen.height} @ ${window.devicePixelRatio || 1}x`, sub: `实测 ${refreshHz} Hz · 色深 ${screen.colorDepth}bit · ${p3Color}`, src: "screen + rAF" },
-				{ name: "显卡型号 (GPU)", rarity: webgl.isVm ? "独一份" : "常见", val: gpuShort, sub: `${webgl.vendor || "-"}${webgl.isVm ? " [疑似虚拟机/软渲染]" : ""} · 原始驱动: ${webgl.renderer}`, src: "WEBGL_debug_renderer" },
-				{ name: "CPU 核心 / 设备内存", rarity: "常见", val: `${cores} 线程 / ${memory}`, sub: `可用窗口 ${window.innerWidth}×${window.innerHeight}`, src: "navigator.hardware" },
-				{ name: "媒体硬件与电源", rarity: "常见", val: devicesSummary, sub: `电池: ${batteryText}`, src: "mediaDevices / Battery" },
-				{ name: "网络状况与存储配额", rarity: "常见", val: netConnText, sub: `可用配额 ${storageQuota}`, src: "connection / storage" },
+				{ name: "操作系统与架构", nameEn: "OS & Architecture", rarity: "常见", prefixHtml: renderOsIconSvg(uaMeta.os), val: `${uaMeta.os} ${highEntropy.platformVersion || ""}`.trim(), sub: `${highEntropy.architecture || navigator.platform || "-"} ${highEntropy.bitness || ""}`.trim(), src: "userAgentData" },
+				{ name: "屏幕分辨率 / 刷新率", nameEn: "Screen / Refresh Rate", rarity: refreshHz > 75 ? "少见" : "常见", val: `${screen.width}×${screen.height} @ ${window.devicePixelRatio || 1}x`, sub: `实测 ${refreshHz} Hz · 色深 ${screen.colorDepth}bit · ${p3Color}`, subEn: `Measured ${refreshHz} Hz · ${screen.colorDepth}-bit color · ${p3Color}`, src: "screen + rAF" },
+				{ name: "显卡型号 (GPU)", nameEn: "GPU Model", rarity: webgl.isVm ? "独一份" : "常见", val: gpuShort, valEn: gpuShortEn, sub: `${webgl.vendor || "-"}${webgl.isVm ? " [疑似虚拟机/软渲染]" : ""} · 原始驱动: ${webgl.renderer}`, subEn: `${webgl.vendor || "-"}${webgl.isVm ? " [suspected VM / software renderer]" : ""} · raw driver: ${webgl.renderer}`, src: "WEBGL_debug_renderer" },
+				{ name: "CPU 核心 / 设备内存", nameEn: "CPU Cores / Memory", rarity: "常见", val: `${cores} 线程 / ${memory}`, valEn: `${cores} threads / ${memory}`, sub: `可用窗口 ${window.innerWidth}×${window.innerHeight}`, subEn: `Viewport ${window.innerWidth}×${window.innerHeight}`, src: "navigator.hardware" },
+				{ name: "媒体硬件与电源", nameEn: "Media Devices & Battery", rarity: "常见", val: devicesSummary, sub: `电池: ${batteryText}`, subEn: `Battery: ${batteryTextEn}`, src: "mediaDevices / Battery" },
+				{ name: "网络状况与存储配额", nameEn: "Network & Storage Quota", rarity: "常见", val: netConnText, sub: `可用配额 ${storageQuota}`, subEn: `Quota available ${storageQuota}`, src: "connection / storage" },
 			],
 		},
 		{
@@ -2112,13 +2175,24 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "六、浏览器隐私与脚本特征",
 			titleEn: "6. Privacy & Scripts",
 			items: [
-				{ name: "自动化 (WebDriver)", rarity: webdriver ? "独一份" : "常见", val: webdriver ? "已检出 (true)" : "正常会话 (false)", sub: "反爬虫关键字段", src: "navigator.webdriver" },
-				{ name: "广告拦截与深色偏好", rarity: "常见", val: `AdBlock: ${adBlock ? "已启用" : "未检出"}`, sub: `系统配色偏好: ${prefersDark ? "Dark" : "Light"}`, src: "Bait DOM / matchMedia" },
-				{ name: "Cookie 与本地存储", rarity: "常见", val: `Cookie=${cookieEnabled ? "开启" : "禁用"}`, sub: `localStorage=${typeof localStorage !== "undefined" ? "可用" : "受限"} · IndexedDB=${typeof indexedDB !== "undefined" ? "可用" : "受限"}`, src: "Storage APIs" },
-				{ name: "Privacy Sandbox 免Cookie接口", rarity: "常见", val: `Topics=${typeof document.browsingTopics === "function" ? "开放" : "无"} · SharedStorage=${typeof window.sharedStorage !== "undefined" ? "开放" : "无"}`, sub: "Chrome 广告沙盒 API 开放度", src: "Chrome Privacy Sandbox" },
+				{ name: "自动化 (WebDriver)", nameEn: "Automation (WebDriver)", rarity: webdriver ? "独一份" : "常见", val: webdriver ? "已检出 (true)" : "正常会话 (false)", valEn: webdriver ? "Detected (true)" : "Normal session (false)", sub: "反爬虫关键字段", subEn: "Key anti-bot field", src: "navigator.webdriver" },
+				{ name: "广告拦截与深色偏好", nameEn: "AdBlock & Color Scheme", rarity: "常见", val: `AdBlock: ${adBlock ? "已启用" : "未检出"}`, valEn: `AdBlock: ${adBlock ? "enabled" : "not detected"}`, sub: `系统配色偏好: ${prefersDark ? "Dark" : "Light"}`, subEn: `System color scheme: ${prefersDark ? "Dark" : "Light"}`, src: "Bait DOM / matchMedia" },
+				{ name: "Cookie 与本地存储", nameEn: "Cookies & Local Storage", rarity: "常见", val: `Cookie=${cookieEnabled ? "开启" : "禁用"}`, valEn: `Cookies ${cookieEnabled ? "enabled" : "disabled"}`, sub: `localStorage=${typeof localStorage !== "undefined" ? "可用" : "受限"} · IndexedDB=${typeof indexedDB !== "undefined" ? "可用" : "受限"}`, subEn: `localStorage=${typeof localStorage !== "undefined" ? "available" : "restricted"} · IndexedDB=${typeof indexedDB !== "undefined" ? "available" : "restricted"}`, src: "Storage APIs" },
+				{ name: "Privacy Sandbox 免Cookie接口", nameEn: "Privacy Sandbox APIs", rarity: "常见", val: `Topics=${typeof document.browsingTopics === "function" ? "开放" : "无"} · SharedStorage=${typeof window.sharedStorage !== "undefined" ? "开放" : "无"}`, valEn: `Topics=${typeof document.browsingTopics === "function" ? "exposed" : "absent"} · SharedStorage=${typeof window.sharedStorage !== "undefined" ? "exposed" : "absent"}`, sub: "Chrome 广告沙盒 API 开放度", subEn: "Chrome ad sandbox API exposure", src: "Chrome Privacy Sandbox" },
 			],
 		},
 	];
+
+	// 英文模式字段兜底：rarity 统一映射，语言中性的 val/sub 复用原值
+	const RARITY_EN = { "常见": "Common", "少见": "Uncommon", "独一份": "Unique" };
+	for (const g of groups) {
+		for (const it of g.items) {
+			it.nameEn ??= it.name;
+			it.rarityEn ??= RARITY_EN[it.rarity] || it.rarity;
+			it.valEn ??= it.val;
+			it.subEn ??= it.sub;
+		}
+	}
 
 	const totalItems = groups.reduce((s, g) => s + g.items.length, 0);
 
@@ -2129,6 +2203,7 @@ export async function collectWhoamiReport(appState) {
 		uaMeta,
 		highEntropy,
 		gpuShort,
+		gpuShortEn,
 		deviceTierZh: deviceTier.zh,
 		deviceTierEn: deviceTier.en,
 		tz,
@@ -2141,6 +2216,7 @@ export async function collectWhoamiReport(appState) {
 		p3Color,
 		prefersDark,
 		batteryText,
+		batteryTextEn,
 		localHour: new Date().getHours(),
 		hasPrivacySandbox,
 		canvas,
@@ -2150,7 +2226,9 @@ export async function collectWhoamiReport(appState) {
 		adBlock,
 		webdriver,
 		gpc,
+		gpcEn,
 		dnt,
+		dntEn,
 		exitCountry,
 		exitRegion,
 		exitCounty,
@@ -2305,7 +2383,9 @@ export function evaluateTargetSimulation(report, targetCc, appState) {
 				hintZh: "探测中...",
 				hintEn: "Probing...",
 				current: report.dnsPending ? "探测中..." : report.dnsLeakFlag ? "混入直连 DNS" : "一致",
+				currentEn: report.dnsPending ? "Probing..." : report.dnsLeakFlag ? "Domestic DNS mixed in" : "Aligned",
 				expected: "与出口同向",
+				expectedEn: "Same direction as exit",
 			},
 			{
 				labelZh: "WebRTC 出口",
@@ -2315,7 +2395,9 @@ export function evaluateTargetSimulation(report, targetCc, appState) {
 				hintZh: "STUN 探测中...",
 				hintEn: "Probing STUN...",
 				current: report.rtcPending ? "探测中..." : report.rtcLeak ? "暴露真实地址" : "无泄露",
+				currentEn: report.rtcPending ? "Probing..." : report.rtcLeak ? "Real address exposed" : "No leak",
 				expected: "无直连泄露",
+				expectedEn: "No direct leak",
 			},
 		],
 	};
@@ -2356,9 +2438,9 @@ export function buildOpenRtbPreview(report, appState) {
 /**
  * 清洗浏览器冗长的 ANGLE/Direct3D 显卡字符串，提取简洁可读的 GPU 型号
  */
-export function cleanGpuName(rawRenderer) {
+export function cleanGpuName(rawRenderer, isEn = false) {
 	const raw = String(rawRenderer || "").trim();
-	if (!raw || raw === "-") return "未知显卡";
+	if (!raw || raw === "-") return isEn ? "Unknown GPU" : "未知显卡";
 	let cleaned = raw;
 	const angleMatch = raw.match(/^ANGLE\s*\((.+)\)$/i);
 	if (angleMatch) {
@@ -2861,7 +2943,7 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 			: "looks like an everyday office or home machine";
 
 	const p3 = isEn
-		? `You're browsing on ${storyHl(report.uaMeta.os, "default", "UA / userAgentData", osIconHtml, true)} with <strong>${escStory(report.uaMeta.browser)}</strong>, screen <strong>${escStory(`${screen.width}×${screen.height} · ${report.refreshHz} Hz`)}</strong>, GPU ${storyHl(report.gpuShort, gpuTone, "Cleaned WebGL renderer")}: ${storyHl(gpuFeelEn, gpuTone)}.`
+		? `You're browsing on ${storyHl(report.uaMeta.os, "default", "UA / userAgentData", osIconHtml, true)} with <strong>${escStory(report.uaMeta.browser)}</strong>, screen <strong>${escStory(`${screen.width}×${screen.height} · ${report.refreshHz} Hz`)}</strong>, GPU ${storyHl(report.gpuShortEn || report.gpuShort, gpuTone, "Cleaned WebGL renderer")}: ${storyHl(gpuFeelEn, gpuTone)}.`
 		: `你面前用的是一台 ${storyHl(report.uaMeta.os, "default", "由 UA 与 Client Hints 识别", osIconHtml, true)} 设备，浏览器是 <strong>${escStory(report.uaMeta.browser)}</strong>，屏幕 <strong>${escStory(`${screen.width}×${screen.height} · ${report.refreshHz} Hz`)}</strong>，显卡识别为 ${storyHl(report.gpuShort, gpuTone, "WebGL 渲染器型号")}：${storyHl(gpuFeelZh, gpuTone)}。`;
 
 	// 4. 网络出口、分流数、连接端实测、WebRTC 与 DNS 诊断
@@ -2933,7 +3015,7 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 	const periodZh = hour < 6 ? "凌晨" : hour < 12 ? "上午" : hour < 14 ? "中午" : hour < 19 ? "下午" : "晚上";
 	const batClean = report.batteryText && report.batteryText !== "-" && report.batteryText !== "受限/不支持";
 	const batPartZh = batClean ? `，设备电量 ${storyHl(report.batteryText, "default")}` : "";
-	const batPartEn = batClean ? `, battery ${storyHl(report.batteryText, "default")}` : "";
+	const batPartEn = batClean ? `, battery ${storyHl(report.batteryTextEn || report.batteryText, "default")}` : "";
 	const botPartZh = report.webdriver
 		? storyHl("带有 WebDriver 自动化标记（极易被反爬拦截）", "danger")
 		: storyHl("未检出 WebDriver 自动化控制标记", "good");
@@ -2952,36 +3034,64 @@ export function buildWhoamiStory(report, disguiseStats, isEn = false) {
 	};
 }
 
-export function buildWhoamiTextReport(report, disguiseStats) {
+export function buildWhoamiTextReport(report, disguiseStats, isEn = false) {
 	const cp = report.connProbe || {};
 	const authStats = Array.isArray(report.checks) ? evaluateDisguiseScore(report.checks, "disguise") : disguiseStats;
 	const privStats = Array.isArray(report.checks) ? evaluateDisguiseScore(report.checks, "privacy") : disguiseStats;
 	const persona = inferWebsitePersonaCountry(report);
 	const personaZh = COUNTRY_DEMONYM[persona.country]?.zh || persona.country || "-";
+	const personaEn = COUNTRY_DEMONYM[persona.country]?.en || persona.country || "-";
 	const runnerUpZh = persona.runnerUp ? COUNTRY_DEMONYM[persona.runnerUp]?.zh || persona.runnerUp : "";
-	let personaText = persona.isDifferentFromExit
-		? `${personaZh} (当前挂 ${report.exitCountry} 代理)`
-		: personaZh;
-	if (persona.confidence === "low" && runnerUpZh) {
-		personaText += ` / 把握较低，接近 ${runnerUpZh}`;
+	const runnerUpEn = persona.runnerUp ? COUNTRY_DEMONYM[persona.runnerUp]?.en || persona.runnerUp : "";
+	let personaText = isEn
+		? persona.isDifferentFromExit
+			? `${personaEn} (via ${report.exitCountry} proxy)`
+			: personaEn
+		: persona.isDifferentFromExit
+			? `${personaZh} (当前挂 ${report.exitCountry} 代理)`
+			: personaZh;
+	if (persona.confidence === "low" && (isEn ? runnerUpEn : runnerUpZh)) {
+		personaText += isEn ? ` / low confidence, close to ${runnerUpEn}` : ` / 把握较低，接近 ${runnerUpZh}`;
 	}
-	const connText =
-		cp.status === "proxy_suspected"
+	const connText = isEn
+		? cp.status === "proxy_suspected"
+			? `Relay/proxy node connected (not your ${report.uaMeta.os} | edge handshake ${cp.edgeRtt}ms vs browser ${cp.httpRtt}ms, gap +${cp.gapMs}ms)`
+			: cp.status === "direct_likely"
+				? `Likely direct from your ${report.uaMeta.os} (edge handshake ${cp.edgeRtt}ms vs browser ${cp.httpRtt}ms)`
+				: `Local preview, pending (no edge handshake, browser ${cp.httpRtt ?? "-"}ms)`
+		: cp.status === "proxy_suspected"
 			? `中转/代理节点代连 (非本机 ${report.uaMeta.os} | 边缘握手 ${cp.edgeRtt}ms vs 浏览器 ${cp.httpRtt}ms, 剪刀差 +${cp.gapMs}ms)`
 			: cp.status === "direct_likely"
 				? `疑似本机 ${report.uaMeta.os} 直连 (边缘握手 ${cp.edgeRtt}ms vs 浏览器 ${cp.httpRtt}ms)`
 				: `本地预览待测 (边缘握手暂无, 浏览器 ${cp.httpRtt ?? "-"}ms)`;
-	const lines = [
-		"================ 叮当 × IP Test · 「你是谁」指纹体检报告 ================",
-		`指纹 ID    : ${report.fingerprintId} (跨浏览器硬件: ${report.crossHwHash})`,
-		`综合评级   : 真人可信度 ${authStats.grade} (${authStats.score}/100 · ${authStats.exposedCount}/${authStats.activeCount} 暴露) | 抗追踪隐私 ${privStats.grade} (${privStats.score}/100 · ${privStats.exposedCount}/${privStats.activeCount} 暴露)`,
-		`环境画像   : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @${report.refreshHz}Hz`,
-		`显卡 GPU   : ${report.gpuShort || cleanGpuName(report.webgl.renderer)} (${report.deviceTierZh || "-"})`,
-		`语言/时区  : ${report.languages.join(", ")} | ${report.tz}`,
-		`出口对照   : 推断画像=${personaText} | 出口位置=${report.exitLocationFull || report.exitCountry || "-"} (${report.exitAsn}) | 分流数=${report.uniqueSplitIps}`,
-		`连接端检测 : ${connText}`,
-		`Hash 摘要  : Canvas=${report.canvas.hash}${report.canvas.noisy ? "(噪声)" : ""} | WebGL=${report.webgl.hash} | Audio=${report.audio.hash}`,
-		"========================================================================",
-	];
+	const exitPlaceText =
+		isEn && /[\u4e00-\u9fff]/.test(report.exitLocationFull || "")
+			? report.exitCountry || "-"
+			: report.exitLocationFull || report.exitCountry || "-";
+	const lines = isEn
+		? [
+				"================ Dingdang x IP Test - Whoami Fingerprint Report ================",
+				`Fingerprint : ${report.fingerprintId} (cross-browser HW: ${report.crossHwHash})`,
+				`Grades      : Authenticity ${authStats.grade} (${authStats.score}/100, ${authStats.exposedCount}/${authStats.activeCount} exposed) | Anti-tracking ${privStats.grade} (${privStats.score}/100, ${privStats.exposedCount}/${privStats.activeCount} exposed)`,
+				`Environment : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @${report.refreshHz}Hz`,
+				`GPU         : ${report.gpuShortEn || cleanGpuName(report.webgl.renderer, true)} (${report.deviceTierEn || "-"})`,
+				`Language/TZ : ${report.languages.join(", ")} | ${report.tz}`,
+				`Exit check  : persona=${personaText} | exit=${exitPlaceText} (${report.exitAsn}) | split exits=${report.uniqueSplitIps}`,
+				`Connector   : ${connText}`,
+				`Hashes      : Canvas=${report.canvas.hash}${report.canvas.noisy ? " (noise)" : ""} | WebGL=${report.webgl.hash} | Audio=${report.audio.hash}`,
+				"========================================================================",
+			]
+		: [
+				"================ 叮当 × IP Test · 「你是谁」指纹体检报告 ================",
+				`指纹 ID    : ${report.fingerprintId} (跨浏览器硬件: ${report.crossHwHash})`,
+				`综合评级   : 真人可信度 ${authStats.grade} (${authStats.score}/100 · ${authStats.exposedCount}/${authStats.activeCount} 暴露) | 抗追踪隐私 ${privStats.grade} (${privStats.score}/100 · ${privStats.exposedCount}/${privStats.activeCount} 暴露)`,
+				`环境画像   : ${report.uaMeta.os} / ${report.uaMeta.browser} | ${screen.width}x${screen.height} @${report.refreshHz}Hz`,
+				`显卡 GPU   : ${report.gpuShort || cleanGpuName(report.webgl.renderer)} (${report.deviceTierZh || "-"})`,
+				`语言/时区  : ${report.languages.join(", ")} | ${report.tz}`,
+				`出口对照   : 推断画像=${personaText} | 出口位置=${exitPlaceText} (${report.exitAsn}) | 分流数=${report.uniqueSplitIps}`,
+				`连接端检测 : ${connText}`,
+				`Hash 摘要  : Canvas=${report.canvas.hash}${report.canvas.noisy ? "(噪声)" : ""} | WebGL=${report.webgl.hash} | Audio=${report.audio.hash}`,
+				"========================================================================",
+			];
 	return lines.join("\n");
 }

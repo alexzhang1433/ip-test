@@ -1,11 +1,11 @@
 /**
- * 全球主流网站连通性与 10 点延迟波动检测（首页 3 站快览 + 20 站 4 大分区 + 自定义站点 + 持续采样）
- * - 首页快览 (6 站)：字节 / 淘宝 / 微信 / GitHub / Cloudflare / YouTube
- * - 分区全量测速 (32 站)：中国大陆 (9) / 日本 (5) / 美国 (10) / 全球与开发 (8)
+ * 全球主流网站连通性与 10 点延迟波动检测（首页 3 站快览 + 35 站 4 大分区 + 自定义站点 + 持续采样）
+ * - 首页快览 (3 站)：字节 / 淘宝 / 微信
+ * - 分区全量测速 (35 站)：中国大陆 (11) / 日本 (5) / 美国 (10) / 全球与开发 (9)
  * - 支持最多 8 个自定义域名（localStorage 持久化）与每站最多 10 点历史波动点阵
  */
 
-import { fetchWithTimeout, median, sleep } from "./utils.js?v=39e2db76a0";
+import { fetchWithTimeout, median, sleep } from "./utils.js?v=f26c434247";
 
 const CUSTOM_SITES_KEY = "ip-test-custom-sites";
 const MAX_CUSTOM_SITES = 8;

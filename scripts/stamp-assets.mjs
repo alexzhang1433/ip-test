@@ -30,11 +30,12 @@ const jsFiles = fs.readdirSync(jsDir).filter((f) => f.endsWith(".js")).sort();
 const versionedFiles = [
   ...jsFiles.map((f) => path.join(jsDir, f)),
   path.join(pub, "css", "style.css"),
+  path.join(pub, "css", "socks5-ref.css"),
   path.join(pub, "vendor", "leaflet", "leaflet.css"),
   path.join(pub, "vendor", "leaflet", "leaflet.js"),
 ];
 
-const IMPORT_RE = /(from\s+["'])(\.\/[A-Za-z0-9_.-]+\.js)(?:\?v=[0-9a-f]+)?(["'])/g;
+const IMPORT_RE = /((?:from\s+|import\s*\(\s*)["'])(\.\/[A-Za-z0-9_.-]+\.js)(?:\?v=[0-9a-f]+)?(["'])/g;
 
 function stripVersionQueries(text) {
   return text.replace(IMPORT_RE, "$1$2$3");
@@ -70,6 +71,7 @@ let htmlChanges = 0;
 const htmlRefs = [
   [/href="\/css\/style\.css(?:\?v=[0-9a-f]+)?"/g, `href="/css/style.css?v=${version}"`],
   [/src="\/js\/main\.js(?:\?v=[0-9a-f]+)?"/g, `src="/js/main.js?v=${version}"`],
+  [/href="\/css\/socks5-ref\.css(?:\?v=[0-9a-f]+)?"/g, `href="/css/socks5-ref.css?v=${version}"`],
   [/href="\/vendor\/leaflet\/leaflet\.css(?:\?v=[0-9a-f]+)?"/g, `href="/vendor/leaflet/leaflet.css?v=${version}"`],
   [/src="\/vendor\/leaflet\/leaflet\.js(?:\?v=[0-9a-f]+)?"/g, `src="/vendor/leaflet/leaflet.js?v=${version}"`],
 ];

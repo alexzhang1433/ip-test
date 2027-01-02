@@ -4,9 +4,7 @@
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
-  "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, HEAD, OPTIONS",
-  "access-control-allow-headers": "content-type",
+  // 同源接口不发 ACAO，跨站浏览器读不到响应；同源校验在 _middleware
 };
 
 export function json(obj, status = 200) {
@@ -118,7 +116,7 @@ export function textReport(req) {
     "ASN      : " + (m.asn || "-"),
     "CF Edge  : " + (m.colo || "-"),
     "Protocol : " + (m.httpProtocol || "-") + " / " + (m.tlsVersion || "-"),
-    "TCP RTT  : " + m.tcpRtt + " ms",
+    "边缘 TCP RTT（CF 实测）  : " + m.tcpRtt + " ms",
     "Timezone : " + (m.timezone || "-"),
   ];
   return lines.join("\n") + "\n";
@@ -352,8 +350,6 @@ async function fetchAsnBotClass(asnNumber) {
   const url = "https://api.123169.xyz/api/info/asn/botclass/" + encodeURIComponent(String(asnNumber));
   const headers = {
     "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
-    origin: "https://ippure.com",
-    referer: "https://ippure.com/",
     accept: "application/json",
   };
   const controller = new AbortController();
@@ -488,8 +484,6 @@ async function fetchIppureRisk(target) {
   const url = "https://api.123169.xyz/api/info/ip-risk/" + encodeURIComponent(target);
   const headers = {
     "user-agent": "Mozilla/5.0 (compatible; dingdang-ip-test/1.0)",
-    origin: "https://ippure.com",
-    referer: "https://ippure.com/",
     accept: "application/json",
   };
   const controller = new AbortController();

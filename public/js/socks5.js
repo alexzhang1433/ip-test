@@ -2492,7 +2492,7 @@ export function initSocks5Ref(initialParam = "") {
 			const resultRecord = itemObj.record;
 
 			try {
-				const result = await fetchJsonWithTimeout('/api/check-socks5?proxy=' + encodeURIComponent(target), {}, 30000, run?.controller.signal);
+				const result = await fetchJsonWithTimeout('/api/check-socks5', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ proxy: target }) }, 30000, run?.controller.signal);
 				const data = normalizeCheckDataForUi(result.payload || {
 					success: false,
 					error: '检测接口没有返回有效 JSON'

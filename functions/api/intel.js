@@ -6,7 +6,8 @@ export async function onRequestGet({ request }) {
   const lang = url.searchParams.get("lang") || "zh";
   if (!target) return json({ ok: false, error: "缺少 target" }, 400);
   try {
-    return json(await intel(target, lang));
+    const data = await intel(target, lang);
+    return json({ ...data, countryName: data.country });
   } catch (e) {
     return json({ ok: false, error: String((e && e.message) || e) }, 502);
   }

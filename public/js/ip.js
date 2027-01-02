@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=39e2db76a0";
+import { inferCountryCode } from "./i18n.js?v=f26c434247";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -15,7 +15,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	runWithRetries,
-} from "./utils.js?v=39e2db76a0";
+} from "./utils.js?v=f26c434247";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -129,7 +129,7 @@ export const IP_SOURCES = [
 		fetch: async ({ signal }) => {
 			const start = performance.now();
 			const res = await fetchWithTimeout(
-				"https://www.cloudflare-cn.com/cdn-cgi/trace",
+				"https://www.cloudflare.com/cdn-cgi/trace",
 				{ signal, referrerPolicy: "no-referrer", credentials: "omit" },
 				4500,
 			);
@@ -354,7 +354,9 @@ export async function fetchEdgeProfile() {
 	}
 }
 
-export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate) {
+export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate, options = {}) {
+	// options.sourceIds：只跑指定探针（首屏默认仅海外 v4/v6 两卡，国内/多源点击后跑）
+	const activeSources = options.sourceIds ? IP_SOURCES.filter((s) => options.sourceIds.includes(s.id)) : IP_SOURCES;
 	const resultsMap = new Map();
 
 	const computeSummary = () => {
@@ -405,11 +407,11 @@ export async function runAllIpChecks(onEdgeUpdate, onRowUpdate, onSummaryUpdate)
 		});
 	};
 
-	const edgePromise = fetchEdgeProfile().then((profile) => {
+	const edgePromise = options.skipEdge ? Promise.resolve() : fetchEdgeProfile().then((profile) => {
 		onEdgeUpdate?.(profile);
 	});
 
-	const sourcePromises = IP_SOURCES.map(async (source) => {
+	const sourcePromises = activeSources.map(async (source) => {
 		try {
 			const retries = source.stack === "v6" ? 1 : 2;
 			const data = await runWithRetries(({ signal }) => source.fetch({ signal }), {

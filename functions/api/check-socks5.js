@@ -1,6 +1,5 @@
 // Check Socks5：检测 SOCKS5 代理可用性并返回出口信息（对齐参考站 /check /resolve /resolve-batch /locations）
-// GET  /api/check-socks5?proxy=socks5://user:pass@host:1080
-// GET  /api/check-socks5?socks5=host:port
+// POST /api/check-socks5  { "proxy": "socks5://user:pass@host:1080" }（密码不走 URL）
 // GET  /api/check-socks5?action=resolve&proxyip=host:port
 // POST /api/check-socks5?action=resolve-batch  { "targets": [...] }
 // GET  /api/check-socks5?action=locations
@@ -24,8 +23,7 @@ async function handleLocations() {
       headers: {
         "content-type": "application/json; charset=utf-8",
         "cache-control": "public, max-age=3600",
-        "access-control-allow-origin": "*",
-      },
+              },
     });
   } catch (error) {
     return json({ error: error?.message || String(error) }, 502);
@@ -66,26 +64,28 @@ export async function onRequestGet({ request }) {
     }
   }
 
-  const raw = (url.searchParams.get("proxy") || url.searchParams.get("socks5") || "").trim();
-  if (!raw) {
-    return json({ success: false, error: "缺少 proxy 参数，例如 ?proxy=socks5://host:1080 或 ?socks5=host:port" }, 400);
+  if (url.searchParams.get("proxy") || url.searchParams.get("socks5")) {
+    return json({ success: false, error: "请用 POST body 传 proxy，避免密码进 URL 日志" }, 400);
   }
-  const colo = request.cf?.colo ?? null;
-  const result = await checkSocks5(raw, { connectFn: connect, colo });
-  return json(result);
+  return json({ success: false, error: "缺少 action 或请用 POST 检测" }, 400);
 }
 
 export async function onRequestPost({ request }) {
   const url = new URL(request.url);
   const action = (url.searchParams.get("action") || "").toLowerCase();
-  if (action !== "resolve-batch") return json({ error: "不支持的 action" }, 400);
-
   let payload;
   try {
     payload = await request.json();
   } catch {
     return json({ error: "无效的 JSON 请求体" }, 400);
   }
+  if (!action) {
+    const raw = String(payload?.proxy || payload?.socks5 || "").trim();
+    if (!raw) return json({ success: false, error: "缺少 proxy" }, 400);
+    const colo = request.cf?.colo ?? null;
+    return json(await checkSocks5(raw, { connectFn: connect, colo }));
+  }
+  if (action !== "resolve-batch") return json({ error: "不支持的 action" }, 400);
   const list = Array.isArray(payload?.targets)
     ? payload.targets
     : (Array.isArray(payload?.proxyips) ? payload.proxyips : []);

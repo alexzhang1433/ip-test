@@ -5,14 +5,15 @@
  * 并去重汇总后通过同源 /api/geoip-batch 一次补全归属地与 ASN。
  */
 
-import { getLang, inferCountryCode } from "./i18n.js?v=39e2db76a0";
-import { fetchWithTimeout } from "./utils.js?v=39e2db76a0";
+import { getLang, inferCountryCode } from "./i18n.js?v=f26c434247";
+import { fetchWithTimeout } from "./utils.js?v=f26c434247";
 
 export const SPLIT_GROUPS = [
 	{ id: "all", labelZh: "全部站点", labelEn: "All" },
 	{ id: "domestic", labelZh: "国内对照", labelEn: "China" },
 	{ id: "ai", labelZh: "AI 服务", labelEn: "AI" },
 	{ id: "social", labelZh: "社媒社区", labelEn: "Social" },
+	{ id: "crypto", labelZh: "加密与金融", labelEn: "Crypto & Finance" },
 	{ id: "tools", labelZh: "工具与开发", labelEn: "Dev & Tools" },
 ];
 
@@ -21,18 +22,18 @@ export const SPLIT_SITES = [
 	{ id: "cf-cn", category: "domestic", icon: "cloudflare", name: "Cloudflare 中国", nameEn: "Cloudflare CN", domain: "www.cloudflare-cn.com" },
 	{ id: "qualcomm-cn", category: "domestic", icon: "qualcomm", name: "高通中国 (支持 v6)", nameEn: "Qualcomm CN (v6)", domain: "www.qualcomm.cn" },
 
-	// AI 服务 (9)
+	// AI 服务 (3)
 	{ id: "openai", category: "ai", icon: "openai", name: "OpenAI", nameEn: "OpenAI", domain: "openai.com" },
 	{ id: "claude", category: "ai", icon: "claude", name: "Claude", nameEn: "Claude", domain: "claude.ai" },
 	{ id: "anthropic", category: "ai", icon: "anthropic", name: "Anthropic", nameEn: "Anthropic", domain: "anthropic.com", fallbacks: ["docs.anthropic.com", "console.anthropic.com"] },
 
-	// 社媒与影音 (6)
+	// 社媒与影音 (1)
 	{ id: "crunchyroll", category: "social", icon: "crunchyroll", name: "Crunchyroll", nameEn: "Crunchyroll", domain: "crunchyroll.com" },
 
-	// 加密与跨境金融 (5)
+	// 加密与跨境金融 (1)
 	{ id: "wise", category: "crypto", icon: "wise", name: "Wise", nameEn: "Wise", domain: "wise.com" },
 
-	// 工具与静态开发 (14)
+	// 工具与静态开发 (13)
 	{ id: "notion", category: "tools", icon: "notion", name: "Notion", nameEn: "Notion", domain: "notion.so" },
 	{ id: "deepl", category: "tools", icon: "deepl", name: "DeepL", nameEn: "DeepL", domain: "deepl.com" },
 	{ id: "zoom", category: "tools", icon: "zoom", name: "Zoom", nameEn: "Zoom", domain: "st1.zoom.us" },
