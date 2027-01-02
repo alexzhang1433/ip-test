@@ -38,7 +38,7 @@ async function lookupOne(ip, lang) {
       isp: d.isp?.isp || "",
       org: d.isp?.org || "",
       asn: d.isp?.asn ? (d.isp.asn + " " + (d.isp.org || d.isp.isp || "")).trim() : "",
-      location: [loc.country_code, loc.state, loc.city].filter(Boolean).join(" · "),
+      location: [lang === "en" ? loc.country || loc.country_code : zhCountryName(loc.country_code, loc.country), loc.state, loc.city].filter(Boolean).join(" · "),
     };
   } catch (e) {
     const d = await fetchJson("https://api.ip.sb/geoip/" + encodeURIComponent(ip), {}, 6500);
@@ -62,7 +62,7 @@ async function lookupOne(ip, lang) {
       isp: d.isp || d.organization || "",
       org: d.asn_organization || d.organization || "",
       asn: d.asn ? ("AS" + d.asn + " " + (d.asn_organization || "")).trim() : "",
-      location: [d.country_code, d.region, d.city].filter(Boolean).join(" · "),
+      location: [lang === "en" ? d.country || d.country_code : zhCountryName(d.country_code, d.country), d.region, d.city].filter(Boolean).join(" · "),
     };
   }
 }

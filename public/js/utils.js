@@ -2,6 +2,8 @@
  * 通用工具库：安全请求、超时重试、JSONP、隐私脱敏、剪贴板与 Toast 提示
  */
 
+import { localizePlaceName } from "./node-locale.js?v=d0ba58b8f9";
+
 // 严格对齐 IPPure 6 段风险刻度 (0/15/25/40/50/70/100 => 100-risk: 86/76/61/51/31/0)
 const PURITY_SCORE_TIERS = [
 	{ min: 86, tier: "tier-90", color: "#15803d", softBg: "#dcfce7", border: "#86efac", zh: "极度纯净", en: "Ultra Clean" },
@@ -607,7 +609,7 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 		}
 
 		if (parsed && parsed.subs.length) {
-			const ctry = parsed.countryName || (isEn ? "" : geoObj._rawCountry || "");
+			const ctry = parsed.countryName || countryNameForLang(geoObj.countryCode, isEn) || (isEn ? "" : geoObj._rawCountry || "");
 			const cc = String(geoObj.countryCode || "").toUpperCase();
 			// 若上游已携带 "译名 (English)"，仅提取其中的英文节点名，避免拼成 "达尔斯 (达尔斯 (The Dalles))"
 			const parenAsciiMatch = String(geoObj._rawCity || "").match(/\(([A-Za-z][^)]+)\)\s*$/);
@@ -620,6 +622,7 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 			// 同卡地名只用当前界面语言：中文模式不再追加英文城市名，避免中英混排。
 			void rawCity;
 			void isCountryAscii;
+			if (ctry) geoObj.country = ctry;
 			geoObj.region = parsed.state || subs[0] || "";
 			geoObj.county = parsed.county || "";
 			geoObj.city = subs[subs.length - 1] || parsed.city || "";
@@ -638,3 +641,95 @@ export async function enrichGeoWithClientRgeo(geoObj, isEn = false) {
 /**
  * 切换中英文界面时，轻量同步「你是谁」报告中的地名语言，避免重跑全部耗时探针
  */
+
+/** 按目标语言取国家名（不依赖当前 document.lang，语言切换中途也准）。 */
+export function countryNameForLang(code, isEn) {
+	const upper = String(code || "").trim().toUpperCase();
+	if (!upper) return "";
+	try {
+		const name = new Intl.DisplayNames([isEn ? "en" : "zh-Hans"], { type: "region" }).of(upper);
+		if (name && name !== upper) return name;
+	} catch {}
+	return isEn ? upper : COUNTRY_MAP[upper] || upper;
+}
+
+const HAS_CJK = /[\u3400-\u9fff]/;
+const HAS_LETTER = /[A-Za-z]/;
+
+/**
+ * 单个地名片段是否符合界面语言：英文模式不留汉字、中文模式不留纯英文词
+ * （已知译名先互译；国家代码/数字等中性片段保留）。不符合返回 ""，宁可少一级也不混排。
+ */
+export function localizeGeoPart(part, isEn) {
+	const raw = String(part || "").trim();
+	if (!raw || raw === "-" || /^\([A-Za-z]{2}\)$/.test(raw)) return "";
+	const localized = localizePlaceName(raw, isEn);
+	if (isEn) return HAS_CJK.test(localized) ? "" : localized;
+	if (HAS_CJK.test(localized)) return localized;
+	// 中文模式：纯英文地名无已知译名则丢弃；2 字母代码等中性片段保留
+	return HAS_LETTER.test(localized) && localized.length > 2 ? "" : localized;
+}
+
+/**
+ * 把结构化 geo 对象（country/region/city/subdivisions/location 任意组合）拼成
+ * 当前语言不混排的归属地字符串。国家名按 countryCode 用 Intl 重算，
+ * 省/市优先 subdivisions，其次 region/city，最后拆 location 兜底。
+ */
+export function localizeGeoDisplay(geo, isEn) {
+	if (!geo) return "";
+	const cc = String(geo.countryCode || geo.country_code || "").trim().toUpperCase();
+	const country = cc ? countryNameForLang(cc, isEn) : localizeGeoPart(geo.country, isEn);
+	let subs = [];
+	if (Array.isArray(geo.subdivisions) && geo.subdivisions.length) subs = geo.subdivisions;
+	else if (geo.region || geo.city) subs = [geo.region, geo.county, geo.city, geo.district];
+	else if (geo.location) subs = String(geo.location).split(/\s*[·,，]\s*/).slice(cc || geo.country ? 1 : 0);
+	const parts = [];
+	for (const part of [country, ...subs]) {
+		const localized = localizeGeoPart(part, isEn);
+		if (localized && !parts.some((x) => x.toLowerCase() === localized.toLowerCase())) parts.push(localized);
+	}
+	return parts.join(" · ");
+}
+
+/** 只有冻结字符串时的归属地本地化：首段按国家代码重算，其余片段逐个过滤混排。 */
+export function localizeGeoText(text, countryCode, isEn) {
+	const raw = String(text || "").trim();
+	if (!raw || raw === "-") return raw;
+	const cc = String(countryCode || "").trim().toUpperCase();
+	let segments = raw.split(/\s*[·,，]\s*/).filter(Boolean);
+	// 国内探针空格拼地名（"中国 广东 深圳"）：含汉字且无分隔符时按空格拆
+	if (segments.length === 1 && HAS_CJK.test(raw) && /\s/.test(raw) && !/\([A-Za-z]{2}\)\s*$/.test(raw)) {
+		segments = raw.split(/\s+/).filter(Boolean);
+	}
+	const parts = [];
+	segments.forEach((seg, idx) => {
+		if (idx === 0 && cc) {
+			const country = countryNameForLang(cc, isEn);
+			if (country) parts.push(country);
+			return;
+		}
+		const localized = localizeGeoPart(seg, isEn);
+		if (localized && !parts.some((x) => x.toLowerCase() === localized.toLowerCase())) parts.push(localized);
+	});
+	if (!parts.length && cc) return countryNameForLang(cc, isEn);
+	return parts.join(" · ");
+}
+
+/**
+ * 语言切换/新数据到达时把 geo 对象重算到目标语言：有坐标先按目标语言逆地理，
+ * 再用 localizeGeoDisplay 回填 location/country，保证所有展示面同语言不混排。
+ */
+export async function relocalizeGeoObject(geo, isEn) {
+	if (!geo || typeof geo !== "object") return geo;
+	await enrichGeoWithClientRgeo(geo, isEn);
+	const display = localizeGeoDisplay(geo, isEn);
+	if (display) geo.location = display;
+	const cc = String(geo.countryCode || geo.country_code || "").trim().toUpperCase();
+	if (cc) geo.country = countryNameForLang(cc, isEn);
+	if (geo.region) geo.region = localizeGeoPart(geo.region, isEn);
+	if (geo.city) geo.city = localizeGeoPart(geo.city, isEn);
+	if (Array.isArray(geo.subdivisions)) {
+		geo.subdivisions = geo.subdivisions.map((x) => localizeGeoPart(x, isEn)).filter(Boolean);
+	}
+	return geo;
+}

@@ -4,6 +4,8 @@
  * 差异：去掉历史记录与出口地图；检测/解析接口指向本站 /api/check-socks5。
  */
 
+import { localizeGeoPart } from "./utils.js?v=d0ba58b8f9";
+
 let s5RefInited = false;
 let s5RefAutoParam = "";
 let s5Rerender = null;
@@ -2165,7 +2167,8 @@ export function initSocks5Ref(initialParam = "") {
 					country = new Intl.DisplayNames([document.documentElement.lang === 'en' ? 'en' : 'zh-CN'], { type: 'region' }).of(cc.toUpperCase()) || country;
 				} catch { /* keep source name */ }
 			}
-			const city = String(firstNonEmpty(exitData?.city, exitData?.location?.city) || '').trim();
+			const cityRaw = String(firstNonEmpty(exitData?.city, exitData?.location?.city) || '').trim();
+			const city = localizeGeoPart(cityRaw, document.documentElement.lang === 'en');
 			return [country, city].filter(Boolean).join(' · ');
 		}
 

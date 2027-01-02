@@ -823,6 +823,8 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       region: a.regionName,
       city: a.city,
       isp: a.isp,
+      latitude: Number.isFinite(Number(a.lat)) ? Number(a.lat) : undefined,
+      longitude: Number.isFinite(Number(a.lon)) ? Number(a.lon) : undefined,
     });
   }
   if (b) {
@@ -833,6 +835,8 @@ function buildIntel(ip, lang, a, b, risk = {}) {
       region: b.region,
       city: b.city,
       isp: b.connection?.isp || b.connection?.org || "",
+      latitude: Number.isFinite(Number(b.latitude)) ? Number(b.latitude) : undefined,
+      longitude: Number.isFinite(Number(b.longitude)) ? Number(b.longitude) : undefined,
     });
   }
   if (risk.ipinfo) {

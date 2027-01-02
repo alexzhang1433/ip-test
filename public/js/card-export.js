@@ -5,9 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang, t } from "./i18n.js?v=de28715f87";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=de28715f87";
-import { getPurityScoreStyle } from "./utils.js?v=de28715f87";
+import { getLang, t } from "./i18n.js?v=d0ba58b8f9";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=d0ba58b8f9";
+import { getPurityScoreStyle, localizeGeoDisplay } from "./utils.js?v=d0ba58b8f9";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -280,14 +280,8 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 			? isEn ? `Native (${regCc})` : `原生 IP (${regCc})`
 			: "-";
 	const rpkiTag = data.rpki?.state === "valid" ? "RPKI Valid ✓" : `RPKI: ${data.rpki?.state || "-"}`;
-	const dedupGeo = Array.from(
-		new Set(
-			String(data.location || "")
-				.split(/[·,]/)
-				.map((s) => s.trim())
-				.filter(Boolean),
-		),
-	)
+	const dedupGeo = (localizeGeoDisplay(data, isEn) || "")
+		.split(" · ")
 		.slice(0, 2)
 		.join(" · ");
 	const cnSummary =
@@ -683,7 +677,7 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 		ctx.font = `800 12px ${fontUi}`;
 		ctx.fillText(fitText(ctx, s.provider, mColW - 18), mx + 9, my + 19);
 
-		const cityTxt = [s.countryCode || "-", s.city || ""].filter(Boolean).join(" · ");
+		const cityTxt = localizeGeoDisplay(s, isEn) || s.countryCode || "-";
 		drawPill(ctx, mx + 9, my + 27, cityTxt, {
 			...st,
 			font: `700 10.5px ${fontUi}`,
@@ -694,7 +688,7 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 
 		ctx.fillStyle = pal.textFaint;
 		ctx.font = `600 10px ${fontUi}`;
-		ctx.fillText(fitText(ctx, s.isp || (s.isBilibili ? "国内参考" : "-"), mColW - 18), mx + 9, my + 60);
+		ctx.fillText(fitText(ctx, s.isp || (s.isBilibili ? (isEn ? "CN ref" : "国内参考") : "-"), mColW - 18), mx + 9, my + 60);
 	});
 
 	// 底部极简三段式小字水印（运行时域名）

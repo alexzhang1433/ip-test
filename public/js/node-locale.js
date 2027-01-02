@@ -205,6 +205,30 @@ export function formatNodeLocation(location, isEn) {
     .join(", ");
 }
 
+const PLACE_EN = {};
+for (const [en, zh] of Object.entries({ ...COUNTRY_ZH, ...PLACE_ZH })) {
+  if (!(zh in PLACE_EN)) PLACE_EN[zh] = en;
+}
+// 东京都/大阪府等带行政后缀的常见译名，逆地理中文名转英文时用
+Object.assign(PLACE_EN, {
+  "东京都": "Tokyo", "大阪府": "Osaka", "京都府": "Kyoto", "北海道": "Hokkaido",
+  "千叶县": "Chiba", "神奈川县": "Kanagawa", "埼玉县": "Saitama", "爱知县": "Aichi",
+  "福冈县": "Fukuoka", "兵库县": "Hyogo", "中野区": "Nakano", "新宿区": "Shinjuku",
+  "涩谷区": "Shibuya", "港区": "Minato", "千代田区": "Chiyoda", "中央区": "Chuo",
+  "印西市": "Inzai", "千叶市": "Chiba", "横滨市": "Yokohama", "川崎市": "Kawasaki",
+});
+
+/** 单个地名按界面语言转换：已知译名互译，未知原样返回（调用方再按文字脚本过滤混排）。 */
+export function localizePlaceName(name, isEn) {
+  const raw = String(name || "").trim();
+  if (!raw) return "";
+  // "中野区 (Tokyo)" 这类上游混排：英文取括号内，中文取括号外
+  const paren = raw.match(/^(.+?)\s*\(([A-Za-z][^)]*)\)\s*$/);
+  if (paren) return isEn ? paren[2].trim() : paren[1].trim();
+  if (isEn) return PLACE_EN[raw] || raw;
+  return COUNTRY_ZH[raw] || PLACE_ZH[raw] || raw;
+}
+
 export function formatNodeProvider(provider, isEn) {
   const raw = String(provider || "").trim();
   if (!raw) return "-";

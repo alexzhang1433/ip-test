@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=de28715f87";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=de28715f87";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=de28715f87";
-import { runDnsChecks } from "./dns.js?v=de28715f87";
+} from "./ai-cf.js?v=d0ba58b8f9";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=d0ba58b8f9";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=d0ba58b8f9";
+import { runDnsChecks } from "./dns.js?v=d0ba58b8f9";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=de28715f87";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=de28715f87";
+} from "./i18n.js?v=d0ba58b8f9";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=d0ba58b8f9";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=de28715f87";
-import { renderSiteIcon } from "./site-icons.js?v=de28715f87";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=de28715f87";
+} from "./probe.js?v=d0ba58b8f9";
+import { renderSiteIcon } from "./site-icons.js?v=d0ba58b8f9";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=d0ba58b8f9";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -55,13 +55,18 @@ import {
 	getPurityScoreStyle,
 	maskIpAddress,
 	enrichGeoWithClientRgeo,
+	localizeGeoDisplay,
+	localizeGeoPart,
+	localizeGeoText,
+	relocalizeGeoObject,
+	countryNameForLang,
 	maskLocation,
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=de28715f87";
-import { runWebRtcCheck } from "./webrtc.js?v=de28715f87";
+} from "./utils.js?v=d0ba58b8f9";
+import { runWebRtcCheck } from "./webrtc.js?v=d0ba58b8f9";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -69,17 +74,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=de28715f87";
+} from "./trace.js?v=d0ba58b8f9";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=de28715f87";
+} from "./real-address.js?v=d0ba58b8f9";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=de28715f87").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=d0ba58b8f9").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -100,19 +105,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=de28715f87").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=d0ba58b8f9").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=de28715f87").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=d0ba58b8f9").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=de28715f87").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=d0ba58b8f9").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=de28715f87").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=d0ba58b8f9").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -881,30 +886,86 @@ function closeDropdownMenus() {
 	});
 }
 
+/** intel 对象连同多源对照行一起重算到当前语言（坐标逆地理 + 混排过滤）。 */
+async function relocalizeIntelGeo(data, isEn) {
+	if (!data) return data;
+	await relocalizeGeoObject(data, isEn);
+	const sources = data.geoCompare?.sources || [];
+	await Promise.all(sources.map((src) => relocalizeGeoObject(src, isEn)));
+	return data;
+}
+
+/**
+ * 语言切换后把所有已缓存 geo 重算到新语言：home intel、分流表、IP 体检、
+ * whoami 详情，并回填首页右卡/双栈卡的冻结字符串，最后重绘各动态区。
+ * 静态 data-i18n 只换标题，动态行（纯净度预览、归属地）必须靠这里刷新。
+ */
+async function relocalizeAllGeo() {
+	const isEn = getLang() === "en";
+	const jobs = [];
+	for (const intel of state.homeIntelCache.values()) jobs.push(relocalizeIntelGeo(intel, isEn));
+	for (const geo of state.splitGeoMap ? Object.values(state.splitGeoMap) : []) jobs.push(relocalizeGeoObject(geo, isEn));
+	if (state.whoamiGeoDetail) jobs.push(relocalizeIntelGeo(state.whoamiGeoDetail, isEn));
+	if (state.ipIntelLastData?.data && !state.homeIntelCache.has(state.ipIntelLastData.data.ip)) {
+		jobs.push(relocalizeIntelGeo(state.ipIntelLastData.data, isEn));
+	}
+	await Promise.all(jobs);
+	if (getLang() !== (isEn ? "en" : "zh")) return; // 切换途中又切回，丢弃过期回填
+	const s = state.summary;
+	const overIntel = s.overseasV4 ? state.homeIntelCache.get(s.overseasV4) : null;
+	if (overIntel?.location) s.overseasV4Geo = overIntel.location;
+	const domIntel = s.domesticIp ? state.homeIntelCache.get(s.domesticIp) : null;
+	if (domIntel?.location && localizeGeoText(s.domesticGeo, s.domesticCode, isEn) !== s.domesticGeo) {
+		// 国内归属地原以国内探针为准；仅当现文案与新语言不符（混排/异语）时用 intel 兜底
+		s.domesticGeo = domIntel.location;
+	}
+	for (const [ipKey, geoKey] of [["overseasV6", "overseasV6Geo"], ["domesticV6", "domesticV6Geo"]]) {
+		const ip = s[ipKey];
+		const geo = ip ? state.splitGeoMap?.[ip] || state.homeIntelCache.get(ip) : null;
+		if (geo?.location) s[geoKey] = geo.location;
+	}
+	renderHero();
+	renderSummaryCards();
+	renderHomeBridgeSummary();
+	renderSplitMatrixRows();
+	renderUniqueExitPills();
+	if (state.ipIntelLastData) renderIpIntelResult(state.ipIntelLastData.data, state.ipIntelLastData.rdap);
+	if (state.aiStarted) {
+		renderAiDedicatedSummary();
+		renderAiConsistency();
+	}
+	if (state.whoamiReport) {
+		syncWhoamiReportGeoLang(state.whoamiReport, state, isEn).then(() => renderWhoamiView());
+	}
+	renderDiagnosticReport();
+}
+
 function rerenderDynamicLanguageViews() {
 	updateBaselineUi();
 	renderHero();
 	renderSummaryCards();
 	renderHomePurityCard();
+	renderHomeBridgeSummary();
 	renderHomeQuickGrid();
 	renderUniqueExitPills();
 	renderSplitFilterBar();
 	renderSplitMatrixRows();
 	IP_SOURCES.forEach((src) => {
 		const row = document.getElementById(`ip-row-${src.id}`);
-		const tagEl = row?.querySelector(".ip-source-tag");
-		if (tagEl) tagEl.textContent = getLang() === "en" ? src.tagEn || src.tag : src.tag;
+		const nameEl = row?.querySelector(".ip-source-name");
+		if (nameEl) nameEl.textContent = getLang() === "en" ? src.nameEn || src.name : src.name;
 		const data = state.ipRows.get(src.id);
 		if (data) updateIpRowDom(src, data);
+		else {
+			const tagEl = row?.querySelector(".ip-source-tag");
+			if (tagEl) tagEl.textContent = getLang() === "en" ? src.tagEn || src.tag : src.tag;
+		}
 	});
 	if (state.ipIntelLastData) {
 		renderIpIntelResult(state.ipIntelLastData.data, state.ipIntelLastData.rdap);
-		enrichGeoWithClientRgeo(state.ipIntelLastData.data, getLang() === "en").then((updated) => {
-			if (updated && state.ipIntelLastData?.data === updated) {
-				renderIpIntelResult(updated, state.ipIntelLastData.rdap);
-			}
-		});
 	}
+	// 已缓存 geo（右卡/分流表/多源对照/whoami/纯净度行）按新语言重算后重绘
+	void relocalizeAllGeo();
 	if (state.aiStarted) {
 		renderAiDedicatedSummary();
 		renderAiConsistency();
@@ -1281,7 +1342,8 @@ function renderSplitMatrixRows() {
 				const isDom = site.category === "domestic" || isDomesticIpByGeo(geo);
 				const hideGeo = state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && isDom);
 				if (geo) {
-					const locText = hideGeo ? maskLocation(geo.location, isDom) : geo.location;
+					const localizedLoc = localizeGeoDisplay(geo, isEn) || localizeGeoText(geo.location, geo.countryCode || res.loc, isEn);
+					const locText = hideGeo ? maskLocation(localizedLoc, isDom) : localizedLoc;
 					const ispText = hideGeo ? "" : geo.isp;
 					geoHtml = `
 						<div>${renderRegionHtml(geo.countryCode || res.loc, locText, hideGeo)}</div>
@@ -1341,7 +1403,10 @@ function renderHero() {
 
 	const isDomesticEdge = p.countryCode === "CN" || p.country === "CN" || /中国/.test(p.location || "");
 	const cachedEdgeIntel = !p.isLocalPreviewFallback && !p.failed && p.ip ? state.homeIntelCache.get(p.ip) : null;
-	const edgeLocResolved = cachedEdgeIntel?.location || p.location;
+	const heroIsEn = getLang() === "en";
+	const edgeLocResolved = cachedEdgeIntel
+		? localizeGeoDisplay(cachedEdgeIntel, heroIsEn) || cachedEdgeIntel.location
+		: localizeGeoText(p.location, p.countryCode, heroIsEn) || p.location;
 	const isDirectSplitEdge = Boolean(
 		!p.isLocalPreviewFallback &&
 			!p.failed &&
@@ -1439,10 +1504,16 @@ function renderSummaryCards() {
 		overIpEl.classList.toggle("is-loading-pulse", !cardV4 && probesPending);
 		overIpEl.textContent = cardV4 ? fmtIpPrivacy(cardV4) : probesPending ? t("loading") : t("notDetected");
 	}
+	const cardIsEn = getLang() === "en";
+	const cardV4Intel = cardV4 ? state.homeIntelCache.get(cardV4) : null;
+	const cardV4GeoLocalized = cardV4Intel
+		? localizeGeoDisplay(cardV4Intel, cardIsEn) || localizeGeoText(cardV4Geo, cardV4Code, cardIsEn)
+		: localizeGeoText(cardV4Geo, cardV4Code, cardIsEn);
+	const bestV6GeoLocalized = localizeGeoText(bestV6Geo, bestV6Code, cardIsEn);
 	if (overGeoEl) {
 		const hideAll = state.privacy.hideAllGeo;
-		const geoText = [cardV4Geo, s.overseasV4 ? s.overseasV4Extra : ""].filter(Boolean).join(" · ") || t("waitOver");
-		overGeoEl.innerHTML = cardV4Geo
+		const geoText = [cardV4GeoLocalized, s.overseasV4 ? s.overseasV4Extra : ""].filter(Boolean).join(" · ") || t("waitOver");
+		overGeoEl.innerHTML = cardV4GeoLocalized
 			? renderRegionHtml(cardV4Code, hideAll ? maskLocation(geoText, false) : geoText, hideAll)
 			: escapeHtml(geoText);
 	}
@@ -1452,7 +1523,7 @@ function renderSummaryCards() {
 		v6IpEl.textContent = bestV6 ? fmtIpPrivacy(bestV6) : probesPending ? t("loading") : t("noV6");
 	}
 	if (v6GeoEl) {
-		const rawGeo = bestV6 ? bestV6Geo || "-" : probesPending ? (getLang() === "en" ? "Waiting for IPv6 probes..." : "等待 IPv6 探针返回...") : t("noV6Sub");
+		const rawGeo = bestV6 ? bestV6GeoLocalized || "-" : probesPending ? (getLang() === "en" ? "Waiting for IPv6 probes..." : "等待 IPv6 探针返回...") : t("noV6Sub");
 		const hideV6 = state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && bestV6IsDomestic);
 		v6GeoEl.innerHTML = bestV6
 			? renderRegionHtml(bestV6Code, hideV6 ? maskLocation(rawGeo, bestV6IsDomestic) : rawGeo, hideV6)
@@ -2008,7 +2079,7 @@ function mountIntelLeafletMap(data, isEn) {
 	const popupHtml = `
 		<div class="leaflet-ip-popup">
 			<strong class="mono">${escapeHtml(fmtIpPrivacy(data.ip))}</strong>
-			<div>${escapeHtml(data.location || "-")}</div>
+			<div>${escapeHtml(localizeGeoDisplay(data, getLang() === "en") || data.location || "-")}</div>
 			<div>${escapeHtml(t("registeredPlace"))}: ${escapeHtml(regCc)} → ${escapeHtml(t("usagePlace"))}: ${escapeHtml(useCc)}</div>
 			<div class="mono">${escapeHtml(data.asn || "-")} (${lat.toFixed(3)}, ${lon.toFixed(3)})</div>
 		</div>
@@ -2037,8 +2108,8 @@ function mountIntelLeafletMap(data, isEn) {
 			fillOpacity: 0.9,
 		}).addTo(map);
 
-		const locText = [s.country || s.countryCode, s.city].filter(Boolean).join(" · ") || "-";
-		m.bindTooltip(`${s.provider}${s.isBilibili ? " (国内参考)" : ""}: ${locText}`, { direction: "top" });
+		const locText = localizeGeoDisplay(s, getLang() === "en") || "-";
+		m.bindTooltip(`${s.provider}${s.isBilibili ? (getLang() === "en" ? " (CN ref)" : " (国内参考)") : ""}: ${locText}`, { direction: "top" });
 
 		if (isIntlDrift) {
 			L.polyline(
@@ -2401,7 +2472,7 @@ function triggerHomePurityAutoFetch() {
 				}
 				if (json?.ok) {
 					state.homeIntelFailed.delete(ip);
-					await enrichGeoWithClientRgeo(json, getLang() === "en");
+					await relocalizeIntelGeo(json, getLang() === "en");
 					state.homeIntelCache.set(ip, json);
 					if (ip === state.summary.overseasV4 && json.location) {
 						state.summary.overseasV4Geo = json.location;
@@ -2642,7 +2713,7 @@ function renderIpIntelResult(data, rdap) {
 									return `
 										<tr${driftCls}>
 											<td><span class="colo-pill">${escapeHtml(s.provider)}</span>${refTag}</td>
-											<td>${renderRegionHtml(s.countryCode, [s.country, s.region, s.city].filter(Boolean).join(" · ") || "-", false)}</td>
+											<td>${renderRegionHtml(s.countryCode, localizeGeoDisplay(s, isEn) || "-", false)}</td>
 											<td class="card-subtitle">${escapeHtml(s.isp || "-")}</td>
 										</tr>
 									`;
@@ -2774,7 +2845,7 @@ function renderIpIntelResult(data, rdap) {
 
 		<div class="lookup-grid">
 			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Registered Country" : "注册地 (Registered)"}</span><span class="lookup-v">${orig.registeredCountry ? renderRegionHtml(orig.registeredCountry, `${isEn ? orig.registeredCountryEn : orig.registeredCountryZh} (${orig.registeredCountry})${orig.rirFull ? ` · ${orig.rirFull}` : ""}`, false) : "-"}</span></div>
-			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Usage Location" : "使用地 (Usage)"}</span><span class="lookup-v">${renderRegionHtml(orig.usageCountry || data.countryCode, data.location, false)}</span></div>
+			<div class="lookup-kv"><span class="lookup-k">${isEn ? "Usage Location" : "使用地 (Usage)"}</span><span class="lookup-v">${renderRegionHtml(orig.usageCountry || data.countryCode, localizeGeoDisplay(data, isEn) || data.location, false)}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">ASN / ISP</span><span class="lookup-v mono">${escapeHtml([data.asn, data.isp].filter((v) => v && v !== "-").join(" · ") || "-")}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">分配网段 / IP Range</span><span class="lookup-v mono">${escapeHtml(orig.ipRange || data.bgp?.prefix || "-")}</span></div>
 			<div class="lookup-kv"><span class="lookup-k">所属机构 / NetName</span><span class="lookup-v">${escapeHtml(orig.netname || data.org || "-")}</span></div>
@@ -2969,7 +3040,7 @@ async function runDeepIntel(rawTarget, opts = {}) {
 							11000,
 						).then((r) => r.json());
 						if (res?.ok) {
-							await enrichGeoWithClientRgeo(res, langParam === "en");
+							await relocalizeIntelGeo(res, langParam === "en");
 							state.homeIntelCache.set(res.ip, res);
 						}
 						return res?.ok ? { ...res, _query: itemTarget } : { ok: false, target: itemTarget, error: res?.error || t("error") };
@@ -3000,7 +3071,7 @@ async function runDeepIntel(rawTarget, opts = {}) {
 		}
 
 		const data = intelRes.value;
-		await enrichGeoWithClientRgeo(data, langParam === "en");
+		await relocalizeIntelGeo(data, langParam === "en");
 		const rdap = rdapRes.status === "fulfilled" && rdapRes.value?.ok ? rdapRes.value : null;
 		state.ipIntelLastData = { data, rdap, query: target, source: opts.isAuto ? "auto" : "manual" };
 		if (data?.ip) {
@@ -3032,9 +3103,10 @@ function ensureAiIntelFetched(ip) {
 	state.homeIntelPending.add(ip);
 	fetchWithTimeout(`/api/intel?target=${encodeURIComponent(ip)}&lang=${langParam}`, { cache: "no-store" }, 10000)
 		.then((r) => r.json())
-		.then((json) => {
+		.then(async (json) => {
 			if (json?.ok) {
 				state.homeIntelFailed.delete(ip);
+				await relocalizeIntelGeo(json, getLang() === "en");
 				state.homeIntelCache.set(ip, json);
 			} else {
 				state.homeIntelFailed.add(ip);
@@ -3434,9 +3506,9 @@ function renderGeminiDedicatedView(box, ctx) {
 
 	const geminiGeoText = state.privacy.hideAllGeo
 		? "-"
-		: dedupLocationText(aiIntel?.location || aiLocCode || "-");
-	const geminiCountryName = isEn ? aiIntel?.origin?.usageCountryEn || aiLocCode : aiIntel?.origin?.usageCountryZh || aiLocCode;
-	const geminiCityRaw = String(aiIntel?.city || "").trim();
+		: dedupLocationText((aiIntel ? localizeGeoDisplay(aiIntel, isEn) : "") || aiLocCode || "-");
+	const geminiCountryName = aiLocCode ? countryNameForLang(aiLocCode, isEn) : aiLocCode;
+	const geminiCityRaw = localizeGeoPart(aiIntel?.city || "", isEn);
 	const geminiRegionDisplay = state.privacy.hideAllGeo
 		? "-"
 		: !geminiCityRaw || geminiCityRaw === "-" || geminiCityRaw.toLowerCase() === String(geminiCountryName || "").toLowerCase()
@@ -3866,11 +3938,11 @@ function renderAiDedicatedSummary() {
 				<div class="ai-kv-rows">
 					<div class="ai-kv-row">
 						<span class="ai-kv-k">${isEn ? "Region" : "地区"}</span>
-						<span class="ai-kv-v">${aiLocCode ? renderRegionHtml(aiLocCode, isEn ? aiIntel?.origin?.usageCountryEn || aiLocCode : aiIntel?.origin?.usageCountryZh || aiLocCode, state.privacy.hideAllGeo) : "-"}</span>
+						<span class="ai-kv-v">${aiLocCode ? renderRegionHtml(aiLocCode, countryNameForLang(aiLocCode, isEn), state.privacy.hideAllGeo) : "-"}</span>
 					</div>
 					<div class="ai-kv-row">
 						<span class="ai-kv-k">${isEn ? "City" : "城市"}</span>
-						<span class="ai-kv-v">${escapeHtml(state.privacy.hideAllGeo ? "-" : aiIntel?.city || aiIntel?.location || formatColoName(aiColo, isEn ? "en" : "zh"))}</span>
+						<span class="ai-kv-v">${escapeHtml(state.privacy.hideAllGeo ? "-" : localizeGeoPart(aiIntel?.city || "", isEn) || (aiIntel ? localizeGeoDisplay(aiIntel, isEn) : "") || formatColoName(aiColo, isEn ? "en" : "zh"))}</span>
 					</div>
 					<div class="ai-kv-row">
 						<span class="ai-kv-k">${isEn ? "IP Attribute" : "IP 属性"}</span>
@@ -4508,7 +4580,9 @@ function renderDnsList() {
 		const ipDisplay = fmtIpPrivacy(item.ip);
 		const shouldHideGeo =
 			state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && item.isDomestic);
-		const locDisplay = shouldHideGeo ? maskLocation(item.location, item.isDomestic) : displayMessage(item.location);
+		const locDisplay = shouldHideGeo
+			? maskLocation(item.location, item.isDomestic)
+			: localizeGeoText(displayMessage(item.location), item.countryCode, getLang() === "en");
 
 		const tagClass = item.isDomestic ? "tone-olive" : "tone-blue";
 		const tagText = item.isDomestic ? t("dnsTagDom") : t("dnsTagOver");
@@ -5319,10 +5393,11 @@ function buildStaticSkeletons() {
 		row.className = "ip-row";
 		row.id = `ip-row-${src.id}`;
 		const tagText = getLang() === "en" ? src.tagEn || src.tag : src.tag;
+		const srcName = getLang() === "en" ? src.nameEn || src.name : src.name;
 
 		row.innerHTML = `
 			<div class="ip-source">
-				<div class="ip-source-name">${escapeHtml(src.name)}</div>
+				<div class="ip-source-name">${escapeHtml(srcName)}</div>
 				<span class="ip-source-tag ${getSourceTagClass(src)}">${escapeHtml(tagText)}</span>
 			</div>
 			<div class="ip-address-col">
@@ -5419,17 +5494,21 @@ function updateIpRowDom(src, data) {
 		}
 	}
 
-	// 国内探针可能返回 IPv6：标签按实际结果版本动态显示，不写死 IPv4
+	const rowIsEn = getLang() === "en";
+	const nameEl = row.querySelector(".ip-source-name");
+	if (nameEl) nameEl.textContent = rowIsEn ? src.nameEn || src.name : src.name;
+	// 标签版本按实际结果 IP 对齐（国内探针可能返回 IPv6，不能标 CN IPv4）
 	const tagEl = row.querySelector(".ip-source-tag");
-	if (tagEl && src.isDomestic && /IPv4/.test(src.tag || "")) {
-		const isEn = getLang() === "en";
-		const ver = data.ok && data.ip?.includes(":") ? "IPv6" : "IPv4";
-		tagEl.textContent = isEn ? `CN ${ver}` : `国内 ${ver}`;
-		tagEl.className = `ip-source-tag ${ver === "IPv6" ? "is-v6" : "is-cn"}`;
+	if (tagEl) {
+		const baseTag = rowIsEn ? src.tagEn || src.tag : src.tag;
+		const actualVer = data.ip?.includes(":") ? "IPv6" : /^\d{1,3}(\.\d{1,3}){3}$/.test(data.ip || "") ? "IPv4" : "";
+		tagEl.textContent = actualVer && /IPv[46]/.test(baseTag) ? baseTag.replace(/IPv[46]/, actualVer) : baseTag;
+		if (src.isDomestic && actualVer) tagEl.className = `ip-source-tag ${actualVer === "IPv6" ? "is-v6" : "is-cn"}`;
 	}
 	if (extraEl) extraEl.textContent = data.extra || "";
 	if (geoEl) {
-		geoEl.innerHTML = data.ok ? renderRegionHtml(data.countryCode, displayLocation, shouldHideGeo) : "-";
+		const localizedLoc = shouldHideGeo ? displayLocation : localizeGeoText(displayLocation, data.countryCode, rowIsEn);
+		geoEl.innerHTML = data.ok ? renderRegionHtml(data.countryCode, localizedLoc, shouldHideGeo) : "-";
 	}
 	if (rttEl) rttEl.textContent = typeof data.rtt === "number" ? `${data.rtt} ms` : "";
 }
@@ -5451,8 +5530,8 @@ function updateCdnCardDom(provider, res) {
 function buildDiagnosticMarkdown() {
 	const p = state.edgeProfile;
 	const s = state.summary;
-	const fmtGeo = (geo, isDom) => {
-		const clean = dedupLocationText(geo);
+	const fmtGeo = (geo, isDom, code = "") => {
+		const clean = dedupLocationText(localizeGeoText(geo, code, getLang() === "en"));
 		if (!clean) return "-";
 		return state.privacy.hideAllGeo || (state.privacy.hideDomesticGeo && isDom)
 			? maskLocation(clean, isDom)
@@ -5464,9 +5543,9 @@ function buildDiagnosticMarkdown() {
 		"### 叮当 × IP Test 网络分流诊断报告",
 		`- **诊断时间**：${new Date().toLocaleString(getLang() === "en" ? "en-US" : "zh-CN")}`,
 		`- **分流状态**：${getRoutingLabel(s.routingMode)}`,
-		`- **本站边缘**：\`${fmtIpPrivacy(p?.ip)}\` (${fmtGeo(p?.location, false)} / ${p?.asn || "-"} / CF ${p?.colo || "-"}${typeMeta ? ` / ${typeMeta.label}` : ""})`,
-		...(s.domesticIp ? [`- **国内直连 ${s.domesticIp.includes(":") ? "IPv6" : "IPv4"}**：\`${fmtIpPrivacy(s.domesticIp)}\` (${fmtGeo(s.domesticGeo, true)})`] : []),
-		`- **海外代理 IPv4**：\`${fmtIpPrivacy(s.overseasV4)}\` (${fmtGeo(s.overseasV4Geo, false)})`,
+		`- **本站边缘**：\`${fmtIpPrivacy(p?.ip)}\` (${fmtGeo(p?.location, false, p?.countryCode)} / ${p?.asn || "-"} / CF ${p?.colo || "-"}${typeMeta ? ` / ${typeMeta.label}` : ""})`,
+		...(s.domesticIp ? [`- **国内直连 ${s.domesticIp.includes(":") ? "IPv6" : "IPv4"}**：\`${fmtIpPrivacy(s.domesticIp)}\` (${fmtGeo(s.domesticGeo, true, s.domesticCode)})`] : []),
+		`- **海外代理 IPv4**：\`${fmtIpPrivacy(s.overseasV4)}\` (${fmtGeo(s.overseasV4Geo, false, s.overseasV4Code)})`,
 		`- **公网 IPv6**：\`${fmtIpPrivacy(s.overseasV6 || s.domesticV6)}\``,
 	];
 
@@ -5488,7 +5567,7 @@ function buildDiagnosticMarkdown() {
 		lines.push("", "#### DNS 出口");
 		for (const d of state.dnsItems) {
 			lines.push(
-				`- **${d.provider}** (${d.isDomestic ? t("dnsTagDom") : t("dnsTagOver")}): \`${fmtIpPrivacy(d.ip)}\` · ${fmtGeo(d.location, d.isDomestic)}`,
+				`- **${d.provider}** (${d.isDomestic ? t("dnsTagDom") : t("dnsTagOver")}): \`${fmtIpPrivacy(d.ip)}\` · ${fmtGeo(d.location, d.isDomestic, d.countryCode)}`,
 			);
 		}
 	}
@@ -5822,10 +5901,12 @@ async function runSplitChecks(fromCore = false) {
 				renderAiConsistency();
 			}
 		},
-		onBatchGeoReady: (geoMap, rowResults) => {
+		onBatchGeoReady: async (geoMap, rowResults) => {
 			if (rowResults && typeof rowResults.forEach === "function") {
 				rowResults.forEach((data, siteId) => state.splitResults.set(siteId, data));
 			}
+			// 分流 geo 按当前语言逆地理+去混排后再入表（英文全英文、中文全中文）
+			await Promise.all(Object.values(geoMap || {}).map((geo) => relocalizeGeoObject(geo, getLang() === "en")));
 			state.splitGeoMap = { ...state.splitGeoMap, ...geoMap };
 			updateRoutingModeFromSplit();
 			renderSplitMatrixRows();

@@ -2,8 +2,15 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=de28715f87";
-import { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg } from "./utils.js?v=de28715f87";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=d0ba58b8f9";
+import {
+	enrichGeoWithClientRgeo,
+	localizeGeoPart,
+	localizeGeoText,
+	relocalizeGeoObject,
+	renderCountryFlagSvg,
+	renderOsIconSvg,
+} from "./utils.js?v=d0ba58b8f9";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [
@@ -422,7 +429,7 @@ export async function syncWhoamiReportGeoLang(report, appState, isEn = false) {
 		activeIntel ||
 		null;
 	if (!geoDetail) return report;
-	await enrichGeoWithClientRgeo(geoDetail, isEn);
+	await relocalizeGeoObject(geoDetail, isEn);
 	if (geoDetail.region) report.exitRegion = geoDetail.region;
 	if (geoDetail.county !== undefined) report.exitCounty = geoDetail.county;
 	if (geoDetail.city) report.exitCity = geoDetail.city;
@@ -1134,7 +1141,7 @@ export async function collectWhoamiReport(appState) {
 		(appState.whoamiGeoDetail?.ok ? appState.whoamiGeoDetail : null);
 	const isUiEn = typeof document !== "undefined" && String(document.documentElement?.lang || "").toLowerCase().startsWith("en");
 	if (geoDetail) {
-		await enrichGeoWithClientRgeo(geoDetail, isUiEn);
+		await relocalizeGeoObject(geoDetail, isUiEn);
 	}
 	const exitCountry = geoDetail?.countryCode || appState.summary?.overseasV4Code || (!bestOverIp || edge.ip === bestOverIp ? edge.country || edge.countryCode || "" : "");
 	const exitCountrySource = geoDetail?.countryCode ? "intel" : appState.summary?.overseasV4Code ? "overseas-probe" : exitCountry ? "edge" : "unknown";
@@ -1689,16 +1696,12 @@ export async function collectWhoamiReport(appState) {
 	const edgeOwnIp = !edge.isLocalPreviewFallback && !edge.failed && edge.ip ? edge.ip : bestOverIp || edge.ip || "-";
 	const edgeMatchesExit = !bestOverIp || !edgeOwnIp || edgeOwnIp === "-" || edgeOwnIp === bestOverIp;
 	const edgeOwnCc = String(edge.countryCode || edge.country || (!bestOverIp || edgeMatchesExit ? exitCountry : "") || "").toUpperCase();
-	const edgeLocClean =
-		String(exitLocationFull || edge.location || "")
-			.split(/\s*·\s*/)
-			.filter((part, idx, arr) => part && part !== "-" && arr.findIndex((p) => p.trim().toLowerCase() === part.trim().toLowerCase()) === idx)
-			.join(" · ") || "-";
-	const edgeOwnLoc =
-		String((edgeMatchesExit ? exitLocationFull : "") || edge.location || "")
-			.split(/\s*·\s*/)
-			.filter((part, idx, arr) => part && part !== "-" && arr.findIndex((p) => p.trim().toLowerCase() === part.trim().toLowerCase()) === idx)
-			.join(" · ") || "-";
+	const edgeLocRaw = exitLocationFull || edge.location || "";
+	const edgeOwnLocRaw = (edgeMatchesExit ? exitLocationFull : "") || edge.location || "";
+	const edgeLocClean = localizeGeoText(edgeLocRaw, exitCountry || edgeOwnCc, false) || "-";
+	const edgeLocCleanEn = localizeGeoText(edgeLocRaw, exitCountry || edgeOwnCc, true) || "-";
+	const edgeOwnLoc = localizeGeoText(edgeOwnLocRaw, edgeOwnCc, false) || "-";
+	const edgeOwnLocEn = localizeGeoText(edgeOwnLocRaw, edgeOwnCc, true) || "-";
 	const effectiveExitAsn = geoDetail?.asn || activeIntel?.asn || (edgeMatchesExit ? edge.asn : "") || edge.asn || "-";
 	const effectiveExitProvider = activeIntel?.isp || activeIntel?.org || geoDetail?.isp || geoDetail?.org || effectiveExitAsn || "-";
 	const edgeSubLine = !edgeMatchesExit
@@ -1719,8 +1722,8 @@ export async function collectWhoamiReport(appState) {
 			? `CF Edge: ${edge.colo || "-"} · 海外出口: ${effectiveExitAsn}`
 			: `CF Edge: ${edge.colo || "-"}`;
 	const edgeSubLineEn = !edgeMatchesExit
-		? `${edgeOwnLoc} · overseas proxy exit: ${bestOverIp}${exitCountry ? ` (${exitCountry})` : ""}`
-		: edgeLocClean;
+		? `${edgeOwnLocEn} · overseas proxy exit: ${bestOverIp}${exitCountry ? ` (${exitCountry})` : ""}`
+		: edgeLocCleanEn;
 	const connSubLineEn =
 		connProbe.status === "unavailable"
 			? connProbe.isLocalDev
@@ -2306,7 +2309,8 @@ export function formatWhoamiNodePlace(report, demoMeta, exitCountry, isEn = fals
 			: [report.exitRegion, report.exitCounty, report.exitCity, report.exitDistrict];
 	const subs = [];
 	for (const p of rawParts) {
-		const val = String(p || "").trim();
+		// 地名随界面语言：英文不留汉字（中野区 (Tokyo) 取 Tokyo）、中文不留纯英文
+		const val = localizeGeoPart(p, isEn);
 		if (!val || val === "-" || skipLower.has(val.toLowerCase())) continue;
 		if (!subs.some((x) => x.toLowerCase() === val.toLowerCase())) subs.push(val);
 	}
@@ -2800,9 +2804,7 @@ export function buildWhoamiTextReport(report, disguiseStats, isEn = false) {
 				? `疑似本机 ${report.uaMeta.os} 直连 (边缘握手 ${cp.edgeRtt}ms vs 浏览器 ${cp.httpRtt}ms)`
 				: `本地预览待测 (边缘握手暂无, 浏览器 ${cp.httpRtt ?? "-"}ms)`;
 	const exitPlaceText =
-		isEn && /[\u4e00-\u9fff]/.test(report.exitLocationFull || "")
-			? report.exitCountry || "-"
-			: report.exitLocationFull || report.exitCountry || "-";
+		localizeGeoText(report.exitLocationFull, report.exitCountry, isEn) || report.exitCountry || "-";
 	const lines = isEn
 		? [
 				"================ Dingdang x IP Test - Whoami Fingerprint Report ================",

@@ -6,7 +6,7 @@
  * - 海外代理与双栈组（Cloudflare Trace / IP.SB v4 & v6 / Ident.me v4 & v6 / IPInfo.io）
  */
 
-import { inferCountryCode } from "./i18n.js?v=de28715f87";
+import { inferCountryCode } from "./i18n.js?v=d0ba58b8f9";
 import {
 	MESSAGES,
 	fetchWithTimeout,
@@ -16,7 +16,7 @@ import {
 	maskLocation,
 	displayMessage,
 	runWithRetries,
-} from "./utils.js?v=de28715f87";
+} from "./utils.js?v=d0ba58b8f9";
 
 function parseCfTrace(text) {
 	const map = {};
@@ -72,6 +72,7 @@ export const IP_SOURCES = [
 		id: "tencent",
 		group: "domestic",
 		name: "腾讯新闻",
+		nameEn: "Tencent News",
 		tag: "国内直连",
 		tagEn: "CN Direct",
 		isDomestic: true,
@@ -96,6 +97,7 @@ export const IP_SOURCES = [
 		id: "cf-cn",
 		group: "domestic",
 		name: "Cloudflare 中国",
+		nameEn: "Cloudflare CN",
 		tag: "国内 CF 边缘",
 		tagEn: "CN CF Edge",
 		isDomestic: true,
