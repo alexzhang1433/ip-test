@@ -527,7 +527,9 @@ export const DICT = {
 		footerLine1: `叮当 × IP Test · 由 ${SITE_PLATFORM} 驱动 · 独立分模块诊断架构 · 所有分流探测均在本地浏览器发起`,
 
 		statusDetecting: "正在检测分流状态...",
-		statusSplit: "已分流 · 国内 / 海外出口不同",
+		statusSplit: "已分流 · 国内直连 / 海外代理",
+		statusSplitOverseas: "已分流 · 海外代理",
+		statusUnknown: "分流状态未知",
 		statusDirect: "全直连 · 国内外同为国内出口",
 		statusGlobal: "全局代理 · 国内外同为海外出口",
 		ipTypeResidential: "住宅 IP",
@@ -1077,6 +1079,8 @@ export const DICT = {
 
 		statusDetecting: "Analyzing routing...",
 		statusSplit: "Split Routing · CN Direct / Global Proxy",
+		statusSplitOverseas: "Split Routing · Global Proxy",
+		statusUnknown: "Routing Unknown",
 		statusDirect: "Direct · Same CN Egress",
 		statusGlobal: "Global Proxy · Same Overseas Egress",
 		ipTypeResidential: "Residential",
