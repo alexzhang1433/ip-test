@@ -4,9 +4,9 @@
  * 支持 ping / ping6 / chart / chart6 / tcp / tcp6 / port / mtr / mtr6 / dig / bgp。
  */
 
-import { getLang, t } from "./i18n.js?v=d1ddf6b56d";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=d1ddf6b56d";
-import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=d1ddf6b56d";
+import { getLang, t } from "./i18n.js?v=514d60f4f9";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=514d60f4f9";
+import { escapeHtml, fetchWithTimeout, showToast } from "./utils.js?v=514d60f4f9";
 
 const CITY_ZH = {
   Chengdu: "成都",
@@ -868,9 +868,15 @@ function renderBlockResult(data) {
   }
   const totalAll = allNodes.length;
   const reachAll = cnReach + globalReach;
+  const cnLossNodes = cnNodes.filter((n) => typeof n.lossPct === "number" && n.lossPct > 0);
+  const cnMaxLoss = cnNodes.reduce((m, n) => Math.max(m, n.lossPct || 0), 0);
+  const lossWord = isTcp ? (en ? "connection failures" : "连接失败") : (en ? "packet loss" : "丢包");
+  const statsSuffix = isDns ? "" : en
+    ? ` CN reachable ${cnReach}/${cnTotal}, timeout-status ${cnTimeout}, ${lossWord} on ${cnLossNodes.length} node(s) (max ${cnMaxLoss}%).`
+    : ` 国内可达 ${cnReach}/${cnTotal}，超时状态 ${cnTimeout} 个，${cnLossNodes.length} 个节点有${lossWord}（最高 ${cnMaxLoss}%）。`;
   const descText = isDns
     ? `${t("blockVerdictDnsDesc")} ${data.dns?.type ? `(${data.dns.type} @ ${data.dns.nameserver})` : ""}`.trim()
-    : verdict.desc;
+    : verdict.desc + statsSuffix;
 
   // 新结果若换了目标，旧的 MTR 面板关闭，避免张冠李戴
   if (mtrState && mtrState.session) {
@@ -910,6 +916,7 @@ function renderBlockResult(data) {
         <button type="button" id="btn-block-share" class="action-chip-btn">${escapeHtml(t("blockShareBtn"))}</button>
         <button type="button" id="btn-block-snapshot" class="action-chip-btn">${escapeHtml(t("blockSnapshotBtn"))}</button>
         <button type="button" id="btn-block-save-image" class="action-chip-btn">${escapeHtml(t("blockSaveImageBtn"))}</button>
+        <label class="block-setting-check" for="block-auto-toggle"><input id="block-auto-toggle" type="checkbox" ${settings.auto ? "checked" : ""} /><span>${escapeHtml(t("blockAutoRefresh"))}</span></label>
         <div class="card-subtitle">${escapeHtml(t("blockCheckedAt"))} <span class="mono">${escapeHtml(checkedAt)}</span></div>
       </div>
     </div>
@@ -1956,8 +1963,9 @@ function buildLiveResult(live, initial = false) {
     const cnTotal = cnNodes.length;
     const globalReachRatio = globalMeasured > 0 ? globalReachable / globalMeasured : 0;
     const globallyReachableEnough = globalReachable >= 5 && globalReachRatio >= 0.2;
+    const cnLossNodes = cnMeasuredNodes.filter((n) => typeof n.lossPct === "number" && n.lossPct > 0);
     if (cnReachable > 0) {
-      verdict = cnTimeout > 0 || cnUnknown > 0 ? "partial" : "clean";
+      verdict = cnTimeout > 0 || cnUnknown > 0 || cnLossNodes.length > 0 ? "partial" : "clean";
     } else if (cnTotal > 0 && cnTimeout === cnTotal) {
       verdict = globallyReachableEnough ? "blocked" : "unreachable";
     } else if (cnMeasured === 0 && globalMeasured > 0 && globalReachable === 0) {
@@ -2013,6 +2021,8 @@ function buildLiveResult(live, initial = false) {
       reachable: cnReachable,
       timeout: cnTimeout,
       unknown: cnUnknown,
+      lossNodes: cnMeasuredNodes.filter((n) => typeof n.lossPct === "number" && n.lossPct > 0).length,
+      maxLossPct: cnMeasuredNodes.reduce((m, n) => Math.max(m, n.lossPct || 0), 0),
       nodes: cnNodes,
     },
     global: {
@@ -2084,7 +2094,11 @@ async function pollLive() {
   }
   if (liveState === live && !live.stopped) {
     if (live.polls >= live.maxPolls) {
+      const finalResult = { ...buildLiveResult(live, false), liveFinished: true };
       stopLiveSession();
+      lastResult = finalResult;
+      renderBlockResult(finalResult);
+      if (settings.auto) scheduleAutoRefresh();
       return;
     }
     live.timer = setTimeout(pollLive, Math.max(800, live.intervalS * 1000));
@@ -2276,8 +2290,43 @@ export function applyBlockcheckRouteParams(query) {
 
 export function stopBlockcheckBackground() {
   clearAutoTimer();
+  if (liveState && lastResult?.live && !lastResult.liveFinished) {
+    lastResult = { ...lastResult, liveInterrupted: true };
+  }
   stopLiveSession();
   stopMtrSession({ hide: true });
+}
+
+// 回到墙页：中断的 live 结果自动重跑，不冻结在「检测中」；已完成且自动刷新开则排程
+export function resumeBlockcheckSection() {
+  syncSettingsInputs();
+  if (running || liveState) return;
+  if (lastResult?.liveInterrupted && lastRunRaw) {
+    const input = document.getElementById("block-input");
+    if (input && !input.value.trim()) input.value = lastRunRaw;
+    void runBlockcheckCurrent(true, { silent: true });
+    return;
+  }
+  if (settings.auto && lastResult && !lastResult.live) scheduleAutoRefresh();
+}
+
+function setAutoRefresh(on) {
+  settings.auto = Boolean(on);
+  saveSettings();
+  syncSettingsInputs();
+  if (settings.auto) {
+    showToast(t("blockAutoEnabled"));
+    if (!liveState && lastResult?.live && lastRunRaw) {
+      void runBlockcheckCurrent(true, { silent: true });
+    } else {
+      scheduleAutoRefresh();
+    }
+  } else {
+    clearAutoTimer();
+    stopLiveSession();
+    if (lastResult?.live) lastResult = { ...lastResult, liveFinished: true, liveInterrupted: false };
+    showToast(t("blockAutoDisabled"));
+  }
 }
 
 function bindResultEvents(box) {
@@ -2389,16 +2438,7 @@ function bindResultEvents(box) {
   box.addEventListener("change", (e) => {
     const target = e.target;
     if (target instanceof HTMLInputElement && target.id === "block-auto-toggle") {
-      settings.auto = target.checked;
-      saveSettings();
-      syncSettingsInputs();
-      if (settings.auto) {
-        scheduleAutoRefresh();
-        showToast(t("blockAutoEnabled"));
-      } else {
-        clearAutoTimer();
-        showToast(t("blockAutoDisabled"));
-      }
+      setAutoRefresh(target.checked);
     }
   });
 }
@@ -2472,6 +2512,9 @@ export function initBlockcheckSection() {
     }
   });
 
+  document.getElementById("block-auto-refresh")?.addEventListener("change", (e) => {
+    setAutoRefresh(e.target.checked);
+  });
   const resultBox = document.getElementById("block-result");
   bindResultEvents(resultBox);
 

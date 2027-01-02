@@ -3,9 +3,9 @@
  * 纯 Canvas 绘制，无第三方 DOM 截图库，结果与站点浅色主题一致。
  */
 
-import { getLang, t } from "./i18n.js?v=d1ddf6b56d";
-import { maskIpForCard } from "./card-export.js?v=d1ddf6b56d";
-import { APP_VERSION } from "./version.js?v=d1ddf6b56d";
+import { getLang, t } from "./i18n.js?v=514d60f4f9";
+import { maskIpForCard } from "./card-export.js?v=514d60f4f9";
+import { APP_VERSION } from "./version.js?v=514d60f4f9";
 
 function palette() {
 	return {
@@ -109,7 +109,7 @@ function drawMeta(ctx, x, y, w, pal, isEn, data, maskIp = true) {
 		maskIp && data?.target ? maskIpForCard(data.target, true) : (data?.target || "-"),
 		`${data?.coords?.lat ?? "-"}, ${data?.coords?.lon ?? "-"}`,
 		data?.sources?.coordinates || "-",
-		data?.sources?.email || "-",
+		data?.sources?.email === "synthetic" ? "synthetic example.com" : data?.sources?.email || "-",
 	];
 	let cx = x;
 	const cy = y + 20;
@@ -204,7 +204,7 @@ export function renderRealAddressSnapshot({ data, history = [], maskIp = true } 
 		{ label: isEn ? "First Name" : "名", value: profile.firstName || "" },
 		{ label: isEn ? "Phone" : "电话", value: profile.phone || "" },
 		{ label: "SSN", value: profile.ssn || "" },
-		{ label: isEn ? "Email" : "邮箱", value: profile.email || "" },
+		{ label: isEn ? "Email (synthetic)" : "邮箱（合成）", value: profile.email || "" },
 	];
 	const addrRows = [
 		{ label: isEn ? "Street" : "街道", value: address.road || "" },

@@ -6346,11 +6346,11 @@ kbd {
 	grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
 	gap: 20px;
 	margin-top: 4px;
-	align-items: stretch;
+	align-items: start;
 }
 
 #whoami-narrative-card .whoami-story {
-	margin-bottom: auto;
+	margin-bottom: 0;
 }
 
 #whoami-disguise-body {
@@ -6448,8 +6448,9 @@ kbd {
 	padding: 0 3px;
 	margin: 0 1px;
 	border-radius: 4px;
-	overflow-wrap: anywhere;
-	word-break: break-word;
+	overflow-wrap: break-word;
+	word-break: normal;
+	hyphens: auto;
 	background: linear-gradient(transparent 56%, color-mix(in srgb, var(--olive-accent) 26%, transparent) 56%);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;

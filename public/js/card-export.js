@@ -5,9 +5,9 @@
  * 并展示多库 IP 类型矩阵（使用类型/公司类型）、多库客观风险评分与纯净因子统计、多源地理定位交叉对比。
  */
 
-import { getLang, t } from "./i18n.js?v=d1ddf6b56d";
-import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=d1ddf6b56d";
-import { getPurityScoreStyle } from "./utils.js?v=d1ddf6b56d";
+import { getLang, t } from "./i18n.js?v=514d60f4f9";
+import { formatNodeLocation, formatNodeProvider } from "./node-locale.js?v=514d60f4f9";
+import { getPurityScoreStyle } from "./utils.js?v=514d60f4f9";
 
 function expandIpv6Groups(ip) {
 	const clean = String(ip || "").split("%")[0].trim();
@@ -425,7 +425,7 @@ export function renderDiagnosticCardDataUrl({ state, maskIp = true, intelData = 
 	ctx.font = `600 12px ${fontUi}`;
 	ctx.fillText(
 		typeof blSum.listedCount === "number"
-			? `${isEn ? "Blacklists" : "黑名单"}: ${blSum.listedCount}/${blSum.total} ${isEn ? "Hit" : "命中"} (Mail: ${typeof blSum.mailCount === "number" ? blSum.mailCount : "-"})`
+			? `${isEn ? "Blacklists" : "黑名单"}: ${blSum.listedCount}/${blSum.total} ${isEn ? "listed (DNSBL 5 + external 1)" : "命中（DNSBL 5 + 外部 1）"} (Mail: ${typeof blSum.mailCount === "number" ? blSum.mailCount : "-"})`
 			: (isEn ? "Blacklists: Not Checked" : "黑名单: 未检测"),
 		rCardX + 18 + rkW + 12,
 		row1Y + 66,

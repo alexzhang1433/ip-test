@@ -228,6 +228,7 @@ export function initSocks5Ref(initialParam = "") {
 					return response.json();
 				})
 				.then(function (payload) {
+					if (payload && payload.ok === false) throw new Error(payload.error || 'locations failed');
 					const nextIndex = new Map();
 					if (Array.isArray(payload)) {
 						payload.forEach(function (entry) {
@@ -1115,7 +1116,7 @@ export function initSocks5Ref(initialParam = "") {
 				body: JSON.stringify(payload)
 			}, RESOLVE_BATCH_TIMEOUT_MS, run?.controller.signal);
 
-			if (!result.response.ok) {
+			if (!result.response.ok || result.payload?.ok === false) {
 				const errorMessage = result.payload && result.payload.error
 					? result.payload.error
 					: 'Resolve batch failed with status ' + result.response.status;
@@ -1173,7 +1174,7 @@ export function initSocks5Ref(initialParam = "") {
 				throwIfRunStopped(run);
 				try {
 					const result = await fetchJsonWithTimeout('/api/check-socks5?action=resolve&proxyip=' + encodeURIComponent(job.line), {}, RESOLVE_BATCH_TIMEOUT_MS, run?.controller.signal);
-					if (!result.response.ok) {
+					if (!result.response.ok || result.payload?.ok === false) {
 						console.error('Resolve error for', job.line, result.payload || result.response.status);
 						return false;
 					}
@@ -2459,9 +2460,9 @@ export function initSocks5Ref(initialParam = "") {
 					success: false,
 					error: '检测接口没有返回有效 JSON'
 				}, target);
-				if (!result.response.ok) {
+				if (!result.response.ok || result.payload?.ok === false) {
 					data.success = false;
-					data.error = data.error || ('HTTP ' + result.response.status);
+					data.error = data.error || result.payload?.error || ('HTTP ' + result.response.status);
 				}
 				completedCount++;
 

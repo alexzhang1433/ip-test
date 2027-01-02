@@ -2,8 +2,8 @@
  * AI 环境防风控自检 + AI 支持地区校对 + Cloudflare 8 级调度对比 + 浏览器直连边缘测速 + 25 服务状态大盘 + 本地历史记录
  */
 
-import { parseTraceText } from "./split-matrix.js?v=d1ddf6b56d";
-import { fetchWithTimeout, median } from "./utils.js?v=d1ddf6b56d";
+import { parseTraceText } from "./split-matrix.js?v=514d60f4f9";
+import { fetchWithTimeout, median } from "./utils.js?v=514d60f4f9";
 
 function fnv1aHashHex(str) {
 	let hash = 0x811c9dc5;
@@ -625,7 +625,7 @@ const IP_INTEL_PROFILES = {
 		broadcastPen: 5,
 		cleanLabelZh: (v) => `出口纯净 (${v}%)`,
 		cleanLabelEn: (v) => `Clean IP (${v}%)`,
-		blLabelZh: (c) => (c > 0 ? `黑名单命中 (${c})` : "高危匿名/滥用"),
+		blLabelZh: (c, total) => (c > 0 ? `黑名单命中 ${c}/${total || 6} 路（DNSBL 5 + 外部 1）` : "高危匿名/滥用"),
 		blLabelEn: () => "Blacklist / High Risk",
 		proxyLabelZh: "多库检出代理 / VPN",
 		proxyLabelEn: "Confirmed Proxy / VPN",
@@ -647,7 +647,7 @@ const IP_INTEL_PROFILES = {
 		broadcastPen: 3,
 		cleanLabelZh: (v) => `低风险出口 (${v}%)`,
 		cleanLabelEn: (v) => `Low IP Risk (${v}%)`,
-		blLabelZh: (c) => (c > 0 ? `黑名单命中 (${c} · 易降智)` : "滥用记录（易降智）"),
+		blLabelZh: (c, total) => (c > 0 ? `黑名单命中 ${c}/${total || 6} 路（DNSBL 5 + 外部 1 · 易降智）` : "滥用记录（易降智）"),
 		blLabelEn: () => "Blacklist / Abuse (Downgrade Risk)",
 		proxyLabelZh: "多库代理 / VPN（PoW 略高）",
 		proxyLabelEn: "Proxy / VPN (Higher PoW)",
@@ -669,7 +669,7 @@ const IP_INTEL_PROFILES = {
 		broadcastPen: 3,
 		cleanLabelZh: (v) => `低风险出口 (${v}%)`,
 		cleanLabelEn: (v) => `Low IP Risk (${v}%)`,
-		blLabelZh: (c) => (c > 0 ? `黑名单命中 (${c} · 易弹验证)` : "滥用记录（易弹验证）"),
+		blLabelZh: (c, total) => (c > 0 ? `黑名单命中 ${c}/${total || 6} 路（DNSBL 5 + 外部 1 · 易弹验证）` : "滥用记录（易弹验证）"),
 		blLabelEn: () => "Blacklist / Abuse (Captcha)",
 		proxyLabelZh: "多库代理 / VPN 标记",
 		proxyLabelEn: "Proxy / VPN Flag",
@@ -688,6 +688,7 @@ function appendServiceIpIntelFactors(aiIntel, factors, serviceKey) {
 	const nq = aiIntel.nq || {};
 	const sec = nq.securityFlags || {};
 	const blCount = nq.blacklistSummary?.listedCount ?? aiIntel.dnsbl?.listedCount ?? 0;
+	const blTotal = nq.blacklistSummary?.total ?? aiIntel.dnsbl?.total ?? 6;
 	const riskVal = typeof nq.riskScore === "number" ? nq.riskScore : Math.max(0, 100 - (aiIntel.score ?? 85));
 	const scVal = typeof nq.scamalyticsScore === "number" ? nq.scamalyticsScore : null;
 
@@ -719,7 +720,7 @@ function appendServiceIpIntelFactors(aiIntel, factors, serviceKey) {
 
 	if (sec.tor || sec.abuser || blCount > 0) {
 		penalty += cfg.blPen;
-		factors.push({ ok: false, delta: -cfg.blPen, labelZh: cfg.blLabelZh(blCount), labelEn: cfg.blLabelEn() });
+		factors.push({ ok: false, delta: -cfg.blPen, labelZh: cfg.blLabelZh(blCount, blTotal), labelEn: cfg.blLabelEn() });
 	}
 
 	const isConfirmedProxy = Boolean(sec.proxyConfirmed || (sec.proxy && sec.proxyConfirmed !== false) || sec.vpn || sec.residentialProxy);
@@ -863,6 +864,36 @@ function appendServiceLeakAndEnvFactors({
 	return penalty;
 }
 
+// 扣分因子稳定 key：供前端「直达排查」按 key 映射页面/锚点，不靠文案猜
+function tagTrustFactors(factors) {
+	for (const f of factors) {
+		if (f.key) continue;
+		const z = f.labelZh || "";
+		f.key =
+			/DNS/.test(z) ? "dns"
+			: /WebRTC/.test(z) ? "webrtc"
+			: /时区/.test(z) ? "tz"
+			: /语言|简繁/.test(z) ? "lang"
+			: /分流|多出口|跨国混杂/.test(z) ? "split"
+			: /IPv6/.test(z) ? "dualstack"
+			: /送中|地区漂移/.test(z) ? "geo-drift"
+			: /非官方|封禁|禁区|欧洲区|支持区|黄金/.test(z) ? "region"
+			: /不可达|连通异常|核心链路|基础服务受阻|网页不可达/.test(z) ? "endpoint"
+			: "intel";
+	}
+	return factors;
+}
+function pendingTrustSummary(result, pending) {
+	tagTrustFactors(result.factors);
+	if (!pending) return { ...result, pending: false };
+	return {
+		...result,
+		pending: true,
+		summaryZh: `检测未完成 · 当前为初步结论（${result.summaryZh.replace(/全对齐|全通/g, "待确认")}）`,
+		summaryEn: `Checks still running · preliminary verdict (${result.summaryEn})`,
+	};
+}
+
 /**
  * 评估 ChatGPT / OpenAI 专属信任分：
  * 核心关注地区准入、主站/API 连通与泄露，机房/风险/跨区仅影响 PoW 与静默降智概率
@@ -962,7 +993,8 @@ export function evaluateChatGptTrustScore({
 
 	score = Math.max(40, Math.min(100, Math.round(score)));
 	const tier = CHATGPT_SCORE_TIERS.find((t) => score >= t.min) || CHATGPT_SCORE_TIERS[CHATGPT_SCORE_TIERS.length - 1];
-	return {
+	const pending = rtt1Ok === undefined || !aiIntel || dnsStatus === "pending" || rtcStatus === "pending";
+	return pendingTrustSummary({
 		score,
 		tone: tier.tone,
 		tierZh: tier.tierZh,
@@ -970,7 +1002,7 @@ export function evaluateChatGptTrustScore({
 		summaryZh: tier.summaryZh,
 		summaryEn: tier.summaryEn,
 		factors,
-	};
+	}, pending);
 }
 
 /**
@@ -1057,10 +1089,22 @@ export function evaluateAiTrustScore({
 	if (support?.supported === false) {
 		score = Math.min(18, score);
 	}
+	// 主站不可达是硬事实：结论模板不得再报「良好可用/日常可用」
+	if (rtt1Ok === false && support?.supported !== false) {
+		return pendingTrustSummary({
+			score: Math.max(18, Math.min(46, Math.round(score))),
+			tone: "danger",
+			tierZh: "连接受阻",
+			tierEn: "Connection Blocked",
+			summaryZh: "claude.ai 主站探测不可达 · 当前出口无法正常使用 Claude，请检查代理规则或切换节点",
+			summaryEn: "claude.ai unreachable · this exit cannot use Claude normally; check routing or switch node",
+			factors,
+		}, false);
+	}
 	score = Math.max(5, Math.min(100, Math.round(score)));
 	const tier = CLAUDE_SCORE_TIERS.find((t) => score >= t.min) || CLAUDE_SCORE_TIERS[CLAUDE_SCORE_TIERS.length - 1];
-
-	return {
+	const pending = rtt1Ok === undefined || !aiIntel || dnsStatus === "pending" || rtcStatus === "pending";
+	return pendingTrustSummary({
 		score,
 		tone: tier.tone,
 		tierZh: tier.tierZh,
@@ -1068,7 +1112,7 @@ export function evaluateAiTrustScore({
 		summaryZh: tier.summaryZh,
 		summaryEn: tier.summaryEn,
 		factors,
-	};
+	}, pending);
 }
 
 // Google Antigravity 与 Gemini 消费级网页/App 已正式开放 HK / MO，中国大陆 CN 等受限区仍不在列
@@ -1297,8 +1341,8 @@ export function evaluateGeminiTrustScore({
 
 	score = Math.max(52, Math.min(100, Math.round(score)));
 	const tier = GEMINI_SCORE_TIERS.find((t) => score >= t.min) || GEMINI_SCORE_TIERS[GEMINI_SCORE_TIERS.length - 1];
-
-	return {
+	const pending = agWebOk === undefined || geminiWebOk === undefined || !aiIntel || dnsStatus === "pending" || rtcStatus === "pending";
+	return pendingTrustSummary({
 		score,
 		tone: tier.tone,
 		tierZh: tier.tierZh,
@@ -1306,7 +1350,7 @@ export function evaluateGeminiTrustScore({
 		summaryZh: tier.summaryZh,
 		summaryEn: tier.summaryEn,
 		factors,
-	};
+	}, pending);
 }
 
 const CLAUDE_BLOCKED = new Set(["CN", "HK", "MO", "RU", "BY", "KP", "IR", "SY", "CU", "AF", "VE"]);
@@ -1404,7 +1448,7 @@ export function formatColoName(colo, lang = "zh") {
 }
 
 /**
- * 8 路 Cloudflare 套餐等级调度对比探针
+ * 9 路 Cloudflare 套餐等级调度对比探针（含 one.one.one.one WARP 状态）
  */
 export const CF_TIER_TARGETS = [
 	{ id: "self", icon: "cloudflare", name: "本站边缘", tier: "Workers", domain: "self" },
@@ -1415,6 +1459,7 @@ export const CF_TIER_TARGETS = [
 	{ id: "cf-cn", icon: "cloudflare", name: "Cloudflare 中国", tier: "CF CN / DNS", domain: "www.cloudflare-cn.com" },
 	{ id: "speed", icon: "cloudflare", name: "CF Speedtest", tier: "Speed", domain: "speed.cloudflare.com" },
 	{ id: "cdnjs", icon: "cloudflare", name: "Cloudflare cdnjs", tier: "Static CDN", domain: "cdnjs.cloudflare.com" },
+	{ id: "oneoneone", icon: "cloudflare", name: "1.1.1.1 (WARP)", tier: "WARP", domain: "one.one.one.one" },
 ];
 
 export async function runCfTierComparison(edgeProfile, onUpdate) {
@@ -1444,7 +1489,7 @@ export async function runCfTierComparison(edgeProfile, onUpdate) {
 					tls: selfProfile?.tlsVersion || "-",
 					kex: "-",
 					sni: "plaintext",
-					warp: "off",
+					warp: selfProfile?.warp || "off",
 					rtt: selfProfile?.rtt ?? null,
 				});
 				return;
@@ -1620,7 +1665,7 @@ export function clearExitHistory(channel) {
 }
 
 /**
- * 拉取 25 家官方服务实时状态 (/api/status)
+ * 拉取 26 家官方服务实时状态 (/api/status)；失败返回 ok:false 终态，不吞成空列表
  */
 export async function fetchOfficialStatuses(fresh = false) {
 	try {
@@ -1628,8 +1673,9 @@ export async function fetchOfficialStatuses(fresh = false) {
 		const res = await fetchWithTimeout(url, { cache: "no-store" }, 8000);
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
 		const json = await res.json();
-		return json?.ok && Array.isArray(json.items) ? json : { items: [], fetchedAt: "" };
-	} catch {
-		return { items: [], fetchedAt: "" };
+		if (json?.ok && Array.isArray(json.items) && json.items.length) return json;
+		return { ok: false, error: json?.error || "官方状态接口无数据", items: [], fetchedAt: "" };
+	} catch (e) {
+		return { ok: false, error: String(e?.message || e || "网络错误"), items: [], fetchedAt: "" };
 	}
 }

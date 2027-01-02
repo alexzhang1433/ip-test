@@ -13,8 +13,8 @@
     <meta name="theme-color" content="#f4f4f5" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Leaflet 改为按需懒加载（main.js 的 loadLeaflet 注入 /vendor/leaflet/leaflet.css|js），首屏不再同步阻塞；字体改系统字体栈，不再拉 Google Fonts -->
-    <link rel="stylesheet" href="/css/style.css?v=d1ddf6b56d" />
-    <link rel="stylesheet" href="/css/socks5-ref.css?v=d1ddf6b56d" />
+    <link rel="stylesheet" href="/css/style.css?v=514d60f4f9" />
+    <link rel="stylesheet" href="/css/socks5-ref.css?v=514d60f4f9" />
   </head>
   <body>
     <!-- 顶部固定导航栏（我的 IP / IP 体检 / 连通测试 / 你是谁 + 双分组下拉） -->
@@ -239,7 +239,7 @@
                 </div>
               </div>
               <div class="hero-ip-row">
-                <span id="hero-ip" class="hero-ip is-loading-pulse" title="点击复制主 IP">检测中...</span>
+                <span id="hero-ip" class="hero-ip is-loading-pulse" title="点击复制本站边缘出口 IP">检测中...</span>
                 <div class="hero-actions">
                   <button id="btn-copy-hero-ip" class="copy-pill-btn" type="button">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -533,6 +533,10 @@
                 <input id="block-dense-mode" type="checkbox" />
                 <span data-i18n="blockSettingsDense">Dense Mode</span>
               </label>
+              <label class="block-setting-check" for="block-auto-refresh">
+                <input id="block-auto-refresh" type="checkbox" checked />
+                <span data-i18n="blockAutoRefresh">自动刷新</span>
+              </label>
               <button id="btn-block-save-settings" type="button" class="copy-pill-btn" data-i18n="blockSettingsSave">保存设置</button>
             </div>
             <p class="card-subtitle" style="margin:10px 0 0" data-i18n="blockSettingsHint">设置会用于下一次 ping.pe 检测任务，并保存在本机浏览器。</p>
@@ -669,7 +673,7 @@
       </section>
 
       <!-- ================================================================
-           VIEW 4: 连通测试中心 (#/link) — 3 站极速预览 + 35 站连通点阵 + 12 CDN + 10 路探针
+           VIEW 4: 连通测试中心 (#/link) — 3 站极速预览 + 35 站连通点阵 + 12 CDN + 9 路探针
            ================================================================ -->
       <section id="view-link" class="page-view" hidden aria-label="全球连通性与 CDN 测速">
         <div class="module-bridge-strip stagger-item" style="--stagger: 0">
@@ -678,7 +682,7 @@
             <button type="button" class="filter-pill is-active" data-jump-target="link-quick-card" data-i18n="jumpQuick6">主流 3 站快览</button>
             <button type="button" class="filter-pill" data-jump-target="link-probes-section" data-i18n="jumpProbes33">35 站连通点阵</button>
             <button type="button" class="filter-pill" data-jump-target="link-cdn-card" data-i18n="jumpCdn12">12 家全球 CDN</button>
-            <button type="button" class="filter-pill" data-jump-target="link-probes-card" data-i18n="jumpProbes10">10 路多源出口</button>
+            <button type="button" class="filter-pill" data-jump-target="link-probes-card" data-i18n="jumpProbes10">9 路多源出口</button>
           </div>
         </div>
 
@@ -2033,6 +2037,6 @@ bash traffic_ctrl.sh req</code>
     <div id="block-chart-tooltip" class="block-chart-tooltip" hidden></div>
     <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/js/main.js?v=d1ddf6b56d"></script>
+    <script type="module" src="/js/main.js?v=514d60f4f9"></script>
 </body>
 </html>

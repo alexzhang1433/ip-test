@@ -1,7 +1,7 @@
 // VIEW 14：真实地址生成器（按 GuooGaii/ip-geoaddress-generator 开源流程自行实现）
-// 后端 /api/real-address 直接聚合 randomuser.me + GeoIP/ipapi.co + Nominatim + mail.tm
+// 后端 /api/real-address 聚合 randomuser.me + GeoIP + Nominatim；邮箱为合成 example.com（emailTemporary:false，不可收信）
 
-import { escapeHtml } from "./utils.js?v=d1ddf6b56d";
+import { escapeHtml } from "./utils.js?v=514d60f4f9";
 
 const REAL_ADDRESS_STORAGE_KEY = "ip-test-real-address-history";
 const RA_FIELDS = [
@@ -9,7 +9,7 @@ const RA_FIELDS = [
 	{ id: "firstName", labelZh: "名", labelEn: "First Name", get: (d) => d.profile.firstName },
 	{ id: "phone", labelZh: "电话", labelEn: "Phone", get: (d) => d.profile.phone },
 	{ id: "ssn", labelZh: "证件号", labelEn: "ID Number", get: (d) => d.profile.ssn },
-	{ id: "email", labelZh: "邮箱", labelEn: "Email", get: (d) => d.profile.email },
+	{ id: "email", labelZh: "邮箱（合成示例，不可收信）", labelEn: "Email (synthetic, not deliverable)", get: (d) => d.profile.email },
 ];
 const RA_ADDR_FIELDS = [
 	{ id: "road", labelZh: "街道", labelEn: "Street", get: (d) => d.address.road },
@@ -85,7 +85,7 @@ export function renderRealAddressResult(data, isEn = false) {
 			<span class="ra-meta-pill">${isEn ? "Target" : "目标"} <strong class="mono">${escapeHtml(data.target || "-")}</strong></span>
 			<span class="ra-meta-pill">${isEn ? "Coords" : "坐标"} <strong class="mono">${escapeHtml(String(data.coords?.lat ?? "-"))}, ${escapeHtml(String(data.coords?.lon ?? "-"))}</strong></span>
 			<span class="ra-meta-pill">${escapeHtml(src.coordinates || "-")}</span>
-			<span class="ra-meta-pill">${escapeHtml(src.email || "-")}</span>
+			<span class="ra-meta-pill">${escapeHtml(src.email === "synthetic" ? (isEn ? "Synthetic email · example.com · not temporary" : "合成邮箱 · example.com · 非临时邮箱") : src.email || "-")}</span>
 		</div>
 		${data.warning ? `<div class="ra-warn">${escapeHtml(data.warning)}</div>` : ""}
 		<div class="ra-grid">

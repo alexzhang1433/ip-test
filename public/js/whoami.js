@@ -2,8 +2,8 @@
  * 叮当 × IP Test — 「网站眼里的你是谁」浏览器指纹与伪装检测引擎（零授权）
  */
 
-import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=d1ddf6b56d";
-import { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg } from "./utils.js?v=d1ddf6b56d";
+import { classifyChineseScript, isMainlandChinaResolver } from "./ai-cf.js?v=514d60f4f9";
+import { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg } from "./utils.js?v=514d60f4f9";
 export { enrichGeoWithClientRgeo, renderCountryFlagSvg, renderOsIconSvg };
 
 const COMMON_TEST_FONTS = [
@@ -415,11 +415,12 @@ export async function syncWhoamiReportGeoLang(report, appState, isEn = false) {
 	const edge = appState.edgeProfile || {};
 	const bestOverIp = appState.summary?.overseasV4 || (!edge.isLocalPreviewFallback && edge.ip ? edge.ip : "");
 	const activeIntel = (bestOverIp && appState.homeIntelCache?.get(bestOverIp)) || null;
+	// 归属地严格同 IP：不借其他出口的 intel，避免注册地/使用地串数据
 	const geoDetail =
 		(Array.isArray(activeIntel?.subdivisions) && activeIntel.subdivisions.length ? activeIntel : null) ||
-		(appState.whoamiGeoDetail?.ok && (!bestOverIp || appState.whoamiGeoDetail.ip === bestOverIp) ? appState.whoamiGeoDetail : null) ||
+		(appState.whoamiGeoDetail?.ok && bestOverIp && appState.whoamiGeoDetail.ip === bestOverIp ? appState.whoamiGeoDetail : null) ||
 		activeIntel ||
-		(appState.whoamiGeoDetail?.ok ? appState.whoamiGeoDetail : null);
+		null;
 	if (!geoDetail) return report;
 	await enrichGeoWithClientRgeo(geoDetail, isEn);
 	if (geoDetail.region) report.exitRegion = geoDetail.region;
@@ -481,7 +482,7 @@ async function probeTcpHttpRttGap(edge = {}) {
 
 		// 先发 1 次预热请求复用长连接并收集边缘握手元数据与实时时间差
 		const warm = await fetchPing("w=1");
-		if (warm.skewMs !== null) skewSamples.push(warm.skewMs);
+		if (warm.skewMs !== null) skewSamples.push({ skew: warm.skewMs, dt: warm.dt ?? 9999 });
 		if (warm.data) {
 			if (typeof warm.data.isLocalDev === "boolean") isLocalDev = warm.data.isLocalDev;
 			if (warm.data.httpProtocol && warm.data.httpProtocol !== "-") httpProtocol = warm.data.httpProtocol;
@@ -499,7 +500,7 @@ async function probeTcpHttpRttGap(edge = {}) {
 		for (let i = 0; i < 3; i += 1) {
 			const res = await fetchPing(`i=${i}`);
 			if (res.dt !== null) httpSamples.push(res.dt);
-			if (res.skewMs !== null) skewSamples.push(res.skewMs);
+			if (res.skewMs !== null) skewSamples.push({ skew: res.skewMs, dt: res.dt ?? 9999 });
 			if (res.data) {
 				if (typeof res.data.isLocalDev === "boolean") isLocalDev = res.data.isLocalDev;
 				if (res.data.httpProtocol && res.data.httpProtocol !== "-") httpProtocol = res.data.httpProtocol;
@@ -520,17 +521,13 @@ async function probeTcpHttpRttGap(edge = {}) {
 		const edgeRtt = edgeSamples.length > 0 ? Math.min(...edgeSamples) : fallbackEdgeRtt;
 		const sortedHttp = [...httpSamples].sort((a, b) => a - b);
 		const httpRtt = sortedHttp.length >= 2 ? sortedHttp[1] : (sortedHttp[0] ?? null);
-		const sortedSkew = [...skewSamples].sort((a, b) => a - b);
-		const serverSkewMs = sortedSkew.length > 0 ? sortedSkew[Math.floor(sortedSkew.length / 2)] : null;
+		// 取往返最短样本估时钟偏差，网络不对称误差最小；不确定度约 ±dt/2
+		const bestSkew = skewSamples.length ? [...skewSamples].sort((a, b) => a.dt - b.dt)[0] : null;
+		const serverSkewMs = bestSkew ? bestSkew.skew : null;
+		const skewUncertaintyMs = bestSkew ? Math.round(bestSkew.dt / 2) : null;
 		const gapMs = edgeRtt !== null && httpRtt !== null ? Math.max(0, Math.round(httpRtt - edgeRtt)) : null;
-		const ratio =
-			edgeRtt !== null && httpRtt !== null
-				? edgeRtt > 0
-					? Number((httpRtt / edgeRtt).toFixed(1))
-					: httpRtt >= 25
-						? 99
-						: 1
-				: null;
+		// 边缘握手 0ms 时倍率不可计算，不再用 99x 哨兵误导
+		const ratio = edgeRtt !== null && httpRtt !== null && edgeRtt > 0 ? Number((httpRtt / edgeRtt).toFixed(1)) : null;
 
 		let status = "unavailable";
 		if (!isLocalDev && edgeRtt !== null && httpRtt !== null && gapMs !== null) {
@@ -548,6 +545,7 @@ async function probeTcpHttpRttGap(edge = {}) {
 			gapMs,
 			ratio,
 			serverSkewMs,
+			skewUncertaintyMs,
 			httpProtocol,
 			isLocalDev,
 		};
@@ -559,6 +557,7 @@ async function probeTcpHttpRttGap(edge = {}) {
 			gapMs: null,
 			ratio: null,
 			serverSkewMs: null,
+			skewUncertaintyMs: null,
 			httpProtocol: fallbackProtocol,
 			isLocalDev: fallbackLocalDev,
 		};
@@ -1137,7 +1136,8 @@ export async function collectWhoamiReport(appState) {
 	if (geoDetail) {
 		await enrichGeoWithClientRgeo(geoDetail, isUiEn);
 	}
-	const exitCountry = geoDetail?.countryCode || appState.summary?.overseasV4Code || edge.country || "";
+	const exitCountry = geoDetail?.countryCode || appState.summary?.overseasV4Code || (!bestOverIp || edge.ip === bestOverIp ? edge.country || edge.countryCode || "" : "");
+	const exitCountrySource = geoDetail?.countryCode ? "intel" : appState.summary?.overseasV4Code ? "overseas-probe" : exitCountry ? "edge" : "unknown";
 	const exitRegion = geoDetail?.region || (edge.region || "");
 	const exitCounty = geoDetail?.county || "";
 	const exitCity = geoDetail?.city || (edge.city || "");
@@ -1260,6 +1260,16 @@ export async function collectWhoamiReport(appState) {
 	}
 	const rttMs = connProbe.httpRtt ?? (typeof edge.rtt === "number" ? edge.rtt : null);
 	const clockSkewFlag = Boolean(serverSkewMs !== null && Math.abs(serverSkewMs) > 5000);
+	const skewUnc = typeof connProbe.skewUncertaintyMs === "number" ? connProbe.skewUncertaintyMs : null;
+	const clockDetailZh = serverSkewMs === null
+		? "待同步服务器时间（未拿到样本，不计分）"
+		: `本机时钟${serverSkewMs >= 0 ? "快" : "慢"} ${Math.abs(serverSkewMs)} ms（正=本机快、负=本机慢${skewUnc !== null ? `，测量不确定度约 ±${skewUnc} ms` : ""}）${clockSkewFlag ? "，偏移超过 5 秒易生疑" : Math.abs(serverSkewMs) <= 1000 ? "，同步准确" : "，轻微偏移（5 秒内不扣分）"}`;
+	const clockDetailEn = serverSkewMs === null
+		? "Pending clock sync (no sample, not scored)"
+		: `Client clock ${serverSkewMs >= 0 ? "ahead" : "behind"} by ${Math.abs(serverSkewMs)} ms${skewUnc !== null ? ` (±${skewUnc} ms uncertainty)` : ""}${clockSkewFlag ? ", over 5s" : Math.abs(serverSkewMs) <= 1000 ? ", in sync" : ", minor offset"}`;
+	const uaFrozen = /Windows NT 10\.0; Win64|Mac OS X 10_15_7|Android 10; K|Linux x86_64/.test(ua);
+	const uaFrozenZh = uaFrozen ? " · UA 已冻结/精简：系统小版本与机型为通用值，不代表真实版本，真实版本看 Client Hints" : "";
+	const uaFrozenEn = uaFrozen ? " · Reduced/frozen UA: OS minor version & model are generic, see Client Hints" : "";
 	const fpBrowserFlag = Boolean(
 		webgl.isVm ||
 			(!webgl.supported && Number(cores) <= 2) ||
@@ -1284,6 +1294,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: tzRel === "same_offset" ? "同为 UTC 偏移但时区城市不同" : "系统时区与 IP 归属打架",
 			failTitleEn: tzRel === "same_offset" ? "Same UTC offset, different city than exit" : "Timezone mismatches IP region",
 			ok: tzOk,
+			pending: !exitCountry,
 			inDisguise: true,
 			inPrivacy: false,
 			severity: tzRel === "same_offset" ? "low" : "high",
@@ -1311,6 +1322,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: langEval.status === "secondary" ? "浏览器语言与当地主流略有差异" : "首选语言与 IP 所在国不符",
 			failTitleEn: langEval.status === "secondary" ? "Browser language is an acceptable variant" : "Browser language mismatches IP country",
 			ok: langEval.ok,
+			pending: !exitCountry,
 			inDisguise: true,
 			inPrivacy: false,
 			severity: langEval.severity,
@@ -1328,6 +1340,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: sysFailTitleZh,
 			failTitleEn: sysFailTitleEn,
 			ok: sysEval.ok,
+			pending: !exitCountry,
 			inDisguise: true,
 			inPrivacy: false,
 			severity: sysSeverity,
@@ -1368,6 +1381,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: "多站分流出口 IP 不一致",
 			failTitleEn: "Multiple exit IPs seen across websites",
 			ok: uniqueSplitIps <= 1,
+			pending: appState.splitStatus === "running",
 			inDisguise: true,
 			inPrivacy: false,
 			severity: "med",
@@ -1428,6 +1442,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: `替你开连接的是中转 / 代理机器，不是你的 ${uaMeta.os}`,
 			failTitleEn: `A proxy/relay opened this connection, not your ${uaMeta.os}`,
 			ok: connProbe.status !== "proxy_suspected",
+			pending: connProbe.status === "unavailable",
 			inDisguise: true,
 			inPrivacy: false,
 			severity: "high",
@@ -1459,13 +1474,14 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: "客户端与边缘时间差过大",
 			failTitleEn: "Client clock skew exceeds 5s",
 			ok: !clockSkewFlag,
+			pending: serverSkewMs === null,
 			inDisguise: true,
 			inPrivacy: false,
 			severity: "med",
 			disguisePenalty: 8,
 			privacyPenalty: 0,
-			detailZh: serverSkewMs !== null ? `时钟偏差 ${serverSkewMs} ms${clockSkewFlag ? "（偏移超过 5 秒易生疑）" : "（同步准确）"}` : "待同步服务器时间",
-			detailEn: serverSkewMs !== null ? `Clock skew ${serverSkewMs} ms` : "Pending clock sync",
+			detailZh: clockDetailZh,
+			detailEn: clockDetailEn,
 			fixZh: "开启系统自动网络对时 (NTP)，避免本地系统时间滞后或超前",
 			fixEn: "Enable automatic OS NTP clock sync",
 		},
@@ -1493,6 +1509,7 @@ export async function collectWhoamiReport(appState) {
 			failTitleZh: dcFailMildBroadcast ? "出口属于跨国广播 IP 段" : "当前使用的是高风控机房 IP",
 			failTitleEn: dcFailMildBroadcast ? "Cross-region broadcast IP range" : "Datacenter / hosting IP detected",
 			ok: !isDcExit && !dcFailMildBroadcast,
+			pending: !exitIpType && !activeIntel,
 			inDisguise: true,
 			inPrivacy: false,
 			severity: isDcExit ? "high" : dcFailMildBroadcast ? "low" : "high",
@@ -1523,8 +1540,8 @@ export async function collectWhoamiReport(appState) {
 			severity: "high",
 			disguisePenalty: 12,
 			privacyPenalty: 0,
-			detailZh: uaVsPlatformMismatch ? "UA 字符串与 navigator.platform / CH 头矛盾" : `${uaMeta.os} · ${uaMeta.browser}`,
-			detailEn: uaVsPlatformMismatch ? "UA mismatches platform hints" : `${uaMeta.os} · ${uaMeta.browser}`,
+			detailZh: uaVsPlatformMismatch ? "UA 字符串与 navigator.platform / CH 头矛盾" : `${uaMeta.os} · ${uaMeta.browser}${uaFrozenZh}`,
+			detailEn: uaVsPlatformMismatch ? "UA mismatches platform hints" : `${uaMeta.os} · ${uaMeta.browser}${uaFrozenEn}`,
 			fixZh: "不要单独修改 User-Agent，需与 Client Hints 保持一致",
 			fixEn: "Sync User-Agent with Sec-CH-UA headers",
 		},
@@ -1692,7 +1709,7 @@ export async function collectWhoamiReport(appState) {
 			? connProbe.isLocalDev
 				? `HTTP 往返 ${connProbe.httpRtt ?? "-"} ms · 本地直连无公网 TCP 握手样本`
 				: `HTTP 往返 ${connProbe.httpRtt ?? "-"} ms · 未拿到 CF 握手耗时样本`
-			: `边缘握手 ${connProbe.edgeRtt} ms vs 浏览器往返 ${connProbe.httpRtt} ms · 剪刀差 +${connProbe.gapMs} ms (${connProbe.ratio}x)${
+			: `边缘握手 ${connProbe.edgeRtt} ms vs 浏览器往返 ${connProbe.httpRtt} ms · 剪刀差 +${connProbe.gapMs} ms${connProbe.ratio !== null ? ` (${connProbe.ratio}x)` : "（边缘握手 0 ms，倍率不可计算）"}${
 					!edgeMatchesExit && connProbe.status === "direct_likely"
 						? `（当前直连本站边缘，海外站经分流走 ${exitCountry || "代理"} 出口）`
 						: ""
@@ -1709,7 +1726,7 @@ export async function collectWhoamiReport(appState) {
 			? connProbe.isLocalDev
 				? `HTTP RTT ${connProbe.httpRtt ?? "-"} ms · local preview, no public TCP handshake sample`
 				: `HTTP RTT ${connProbe.httpRtt ?? "-"} ms · no CF handshake sample yet`
-			: `Edge handshake ${connProbe.edgeRtt} ms vs browser RTT ${connProbe.httpRtt} ms · gap +${connProbe.gapMs} ms (${connProbe.ratio}x)${
+			: `Edge handshake ${connProbe.edgeRtt} ms vs browser RTT ${connProbe.httpRtt} ms · gap +${connProbe.gapMs} ms${connProbe.ratio !== null ? ` (${connProbe.ratio}x)` : " (edge 0 ms, ratio n/a)"}${
 					!edgeMatchesExit && connProbe.status === "direct_likely"
 						? ` (direct to this edge; overseas sites exit via ${exitCountry || "proxy"})`
 						: ""
@@ -1762,7 +1779,7 @@ export async function collectWhoamiReport(appState) {
 				},
 				{ name: "运营商 ASN", nameEn: "ISP ASN", rarity: "常见", val: edge.asn || effectiveExitAsn || "-", sub: asnSubLine, subEn: asnSubLineEn, src: "request.cf.asn" },
 				{ name: "协议与 TLS 套件", nameEn: "Protocol & TLS Cipher", rarity: "常见", val: `${edge.httpProtocol || "-"} / ${edge.tlsVersion || "-"}`, sub: edge.tlsCipher || "-", src: "request.cf.tlsCipher" },
-				{ name: "时钟偏差 (客户端-服务器)", nameEn: "Clock Skew (Client-Server)", rarity: "常见", val: serverSkewMs !== null ? `${serverSkewMs} ms` : "-", sub: Math.abs(serverSkewMs || 0) > 5000 ? "时钟偏移较大" : "时间同步正常", subEn: Math.abs(serverSkewMs || 0) > 5000 ? "Large clock offset" : "Clock in sync", src: "Date.now()" },
+				{ name: "时钟偏差 (客户端-服务器)", nameEn: "Clock Skew (Client-Server)", rarity: "常见", val: serverSkewMs !== null ? `${serverSkewMs >= 0 ? "+" : ""}${serverSkewMs} ms` : "-", sub: clockDetailZh, subEn: clockDetailEn, src: "Date.now() vs /api/ping" },
 				{ name: "代理头 (Via / Forwarded)", nameEn: "Proxy Headers (Via / Forwarded)", rarity: proxyHeaderPresent ? "少见" : "常见", val: proxyHeaderPresent ? `${hdrs.via || hdrs.forwarded}` : "无透明代理头", valEn: proxyHeaderPresent ? `${hdrs.via || hdrs.forwarded}` : "No transparent proxy headers", sub: "HTTP Header", src: "Request Headers" },
 				{
 					name: "WebRTC 暴露",
@@ -1835,7 +1852,7 @@ export async function collectWhoamiReport(appState) {
 			titleZh: "二、浏览器发送的请求头",
 			titleEn: "2. HTTP Request Headers",
 			items: [
-				{ name: "User-Agent", nameEn: "User-Agent", rarity: "常见", val: hdrs.userAgent || ua, sub: `${uaMeta.os} · ${uaMeta.browser}`, src: "Header / navigator" },
+				{ name: "User-Agent", nameEn: "User-Agent", rarity: "常见", val: hdrs.userAgent || ua, sub: `${uaMeta.os} · ${uaMeta.browser}${uaFrozenZh}`, subEn: `${uaMeta.os} · ${uaMeta.browser}${uaFrozenEn}`, src: "Header / navigator" },
 				{ name: "Accept-Language", nameEn: "Accept-Language", rarity: "常见", val: hdrs.acceptLanguage || languages.join(", "), sub: "服务器直接读取语言偏好", subEn: "Language preference read directly by servers", src: "Accept-Language" },
 				{ name: "Sec-CH-UA 品牌", nameEn: "Sec-CH-UA Brands", rarity: "常见", val: hdrs.secChUa || "未发送", valEn: hdrs.secChUa || "Not sent", sub: hdrs.secChUaPlatform || "-", src: "Client Hints" },
 				{ name: "Accept-Encoding", nameEn: "Accept-Encoding", rarity: "常见", val: hdrs.acceptEncoding || "-", sub: "压缩算法特征", subEn: "Compression algorithm traits", src: "Accept-Encoding" },
@@ -1941,6 +1958,8 @@ export async function collectWhoamiReport(appState) {
 		dnt,
 		dntEn,
 		exitCountry,
+		exitIp: bestOverIp || "",
+		exitCountrySource,
 		exitRegion,
 		exitCounty,
 		exitCity,
@@ -1995,6 +2014,7 @@ export function evaluateDisguiseScore(checks, mode = "disguise") {
 	let penalty = 0;
 	let exposedCount = 0;
 	let activeCount = 0;
+	let pendingCount = 0;
 	const evaluated = [];
 
 	for (const c of checks) {
@@ -2006,11 +2026,14 @@ export function evaluateDisguiseScore(checks, mode = "disguise") {
 				: typeof c.penalty === "number"
 					? c.penalty
 					: WEIGHT_BY_SEVERITY[c.severity] || 8;
-		const failed = !c.ok;
-		if (active) {
+		const failed = !c.ok && !c.pending;
+		if (active && c.pending) pendingCount += 1;
+		if (active && !c.pending) {
 			activeCount += 1;
-			if (failed) {
+			if (failed && weight > 0) {
 				exposedCount += 1;
+				penalty += weight;
+			} else if (failed) {
 				penalty += weight;
 			}
 		}
@@ -2034,6 +2057,7 @@ export function evaluateDisguiseScore(checks, mode = "disguise") {
 		gradeDescEn: tier.descEn,
 		exposedCount,
 		activeCount,
+		pendingCount,
 		checks: evaluated,
 		fixFirst,
 	};
