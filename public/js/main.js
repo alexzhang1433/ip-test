@@ -20,17 +20,17 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=1a2c7459b4";
+} from "./ai-cf.js?v=dc864799b9";
 import {
 	copyDataUrlImageToClipboard,
 	downloadDataUrl,
 	renderBlockCaptureDataUrl,
 	renderDiagnosticCardDataUrl,
 	renderMtrCaptureDataUrl,
-} from "./card-export.js?v=1a2c7459b4";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=1a2c7459b4";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=1a2c7459b4";
-import { runDnsChecks } from "./dns.js?v=1a2c7459b4";
+} from "./card-export.js?v=dc864799b9";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=dc864799b9";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=dc864799b9";
+import { runDnsChecks } from "./dns.js?v=dc864799b9";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -38,8 +38,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=1a2c7459b4";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=1a2c7459b4";
+} from "./i18n.js?v=dc864799b9";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=dc864799b9";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -52,9 +52,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=1a2c7459b4";
-import { renderSiteIcon } from "./site-icons.js?v=1a2c7459b4";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=1a2c7459b4";
+} from "./probe.js?v=dc864799b9";
+import { renderSiteIcon } from "./site-icons.js?v=dc864799b9";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=dc864799b9";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -63,7 +63,7 @@ import {
 	maskIpAddress,
 	maskLocation,
 	showToast,
-} from "./utils.js?v=1a2c7459b4";
+} from "./utils.js?v=dc864799b9";
 import {
 	applyBlockcheckRouteParams,
 	getLastBlockcheck,
@@ -72,8 +72,8 @@ import {
 	rerenderBlockcheck,
 	runBlockcheckCurrent,
 	stopBlockcheckBackground,
-} from "./blockcheck.js?v=1a2c7459b4";
-import { runWebRtcCheck } from "./webrtc.js?v=1a2c7459b4";
+} from "./blockcheck.js?v=dc864799b9";
+import { runWebRtcCheck } from "./webrtc.js?v=dc864799b9";
 import {
 	buildOpenRtbPreview,
 	buildPersonaBadges,
@@ -87,7 +87,7 @@ import {
 	renderCountryFlagSvg,
 	renderOsIconSvg,
 	syncWhoamiReportGeoLang,
-} from "./whoami.js?v=1a2c7459b4";
+} from "./whoami.js?v=dc864799b9";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -96,18 +96,18 @@ import {
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
 	syncTraceMapTheme,
-} from "./trace.js?v=1a2c7459b4";
+} from "./trace.js?v=dc864799b9";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=1a2c7459b4";
-import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=1a2c7459b4";
+} from "./real-address.js?v=dc864799b9";
+import { renderRealAddressSnapshot } from "./real-address-snapshot.js?v=dc864799b9";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=1a2c7459b4").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=dc864799b9").then((m) => (socks5Mod = m)));
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 
@@ -6572,12 +6572,12 @@ function renderWhoamiSimResults() {
 					? `<span class="status-chip good">${isEn ? "✓ Aligned" : "✓ 与目标一致"}</span>`
 					: tier === "warn"
 						? `<span class="status-chip warn">${escapeHtml(isEn ? it.hintEn || it.expected : it.hintZh || it.expected)}</span>`
-						: `<span class="status-chip danger">→ ${expFlag}${escapeHtml(it.expected)}</span>`;
+						: `<span class="status-chip danger">→ ${expFlag}${escapeHtml(isEn ? it.expectedEn || it.expected : it.expected)}</span>`;
 			const chipCls = tier === "ok" ? "is-ok" : tier === "warn" ? "is-warn" : "is-bad";
 			return `
 			<div class="whoami-sim-chip ${chipCls}">
 				<span class="whoami-sim-k">${escapeHtml(isEn ? it.labelEn : it.labelZh)}</span>
-				<span class="whoami-sim-v mono">${valFlag}${escapeHtml(it.current)}</span>
+				<span class="whoami-sim-v mono">${valFlag}${escapeHtml(isEn ? it.currentEn || it.current : it.current)}</span>
 				${badgeHtml}
 			</div>
 		`;
