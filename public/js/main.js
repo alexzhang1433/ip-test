@@ -20,10 +20,10 @@ import {
 	recordExitHistory,
 	runCfEdgeSpeedtest,
 	runCfTierComparison,
-} from "./ai-cf.js?v=c6a8c2faf6";
-import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=c6a8c2faf6";
-import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=c6a8c2faf6";
-import { runDnsChecks } from "./dns.js?v=c6a8c2faf6";
+} from "./ai-cf.js?v=9e6ac0b6f6";
+import { CDN_PROVIDERS, runAllCdnChecks } from "./cdn.js?v=9e6ac0b6f6";
+import { ALL_CLOUD_REGIONS, GCP_REGIONS, OCI_REGIONS, runCloudRegionTests } from "./cloud-regions.js?v=9e6ac0b6f6";
+import { runDnsChecks } from "./dns.js?v=9e6ac0b6f6";
 import {
 	applyStaticI18n,
 	formatRegionBadge,
@@ -31,8 +31,8 @@ import {
 	initLang,
 	setLang,
 	t,
-} from "./i18n.js?v=c6a8c2faf6";
-import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=c6a8c2faf6";
+} from "./i18n.js?v=9e6ac0b6f6";
+import { IP_SOURCES, formatWithPrivacy, runAllIpChecks } from "./ip.js?v=9e6ac0b6f6";
 import {
 	BUILTIN_PROBE_GROUPS,
 	HOME_QUICK_SITES,
@@ -45,9 +45,9 @@ import {
 	runHomeQuickProbes,
 	runProbeGroup,
 	sampleSiteOnce,
-} from "./probe.js?v=c6a8c2faf6";
-import { renderSiteIcon } from "./site-icons.js?v=c6a8c2faf6";
-import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=c6a8c2faf6";
+} from "./probe.js?v=9e6ac0b6f6";
+import { renderSiteIcon } from "./site-icons.js?v=9e6ac0b6f6";
+import { SPLIT_GROUPS, SPLIT_SITES, runSplitMatrixChecks } from "./split-matrix.js?v=9e6ac0b6f6";
 import {
 	copyToClipboard,
 	escapeHtml,
@@ -66,8 +66,8 @@ import {
 	renderOsIconSvg,
 	showToast,
 	displayMessage,
-} from "./utils.js?v=c6a8c2faf6";
-import { runWebRtcCheck } from "./webrtc.js?v=c6a8c2faf6";
+} from "./utils.js?v=9e6ac0b6f6";
+import { runWebRtcCheck } from "./webrtc.js?v=9e6ac0b6f6";
 import {
 	CURATED_TRACE_PROBES,
 	buildTraceTextReport,
@@ -75,17 +75,17 @@ import {
 	fetchGlobalpingProbes,
 	mountTraceLeafletMap,
 	runGlobalpingMtr,
-} from "./trace.js?v=c6a8c2faf6";
+} from "./trace.js?v=9e6ac0b6f6";
 import {
 	buildRealAddressText,
 	loadRealAddressHistory,
 	renderRealAddressHistory,
 	renderRealAddressResult,
 	saveRealAddressHistory,
-} from "./real-address.js?v=c6a8c2faf6";
+} from "./real-address.js?v=9e6ac0b6f6";
 // SOCKS5 页模块懒加载（100KB，首屏不用）
 let socks5Mod = null;
-const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=c6a8c2faf6").then((m) => (socks5Mod = m)));
+const loadSocks5 = () => (socks5Mod ? Promise.resolve(socks5Mod) : import("./socks5.js?v=9e6ac0b6f6").then((m) => (socks5Mod = m)));
 // 动态资源复用 main.js 自身的 stamp 哈希：发版换版时 CSS/Leaflet/geo 一起换版，可长缓存。
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 const versionedAsset = (path) => (ASSET_VERSION ? `${path}?v=${ASSET_VERSION}` : path);
@@ -106,19 +106,19 @@ const loadStylesheetOnce = (path) => {
 const initSocks5Ref = (param) => Promise.all([loadSocks5(), loadStylesheetOnce("/css/socks5-ref.css"), loadLeaflet().catch(() => null)]).then(([m]) => m.initSocks5Ref(param)).catch(() => {});
 // 卡片导出/真实地址截图只在点开预览时加载，不进首屏。
 let cardExportMod = null;
-const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=c6a8c2faf6").then((m) => (cardExportMod = m)));
+const loadCardExport = () => (cardExportMod ? Promise.resolve(cardExportMod) : import("./card-export.js?v=9e6ac0b6f6").then((m) => (cardExportMod = m)));
 let addressSnapshotMod = null;
-const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=c6a8c2faf6").then((m) => (addressSnapshotMod = m)));
+const loadAddressSnapshot = () => (addressSnapshotMod ? Promise.resolve(addressSnapshotMod) : import("./real-address-snapshot.js?v=9e6ac0b6f6").then((m) => (addressSnapshotMod = m)));
 const rerenderSocks5Ref = () => { if (socks5Mod) socks5Mod.rerenderSocks5Ref(); };
 // blockcheck / whoami 懒加载（各 87KB/140KB，进对应页才加载）
 let blockcheckMod = null;
-const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=c6a8c2faf6").then((mod) => (blockcheckMod = mod)));
+const loadBlockcheck = () => (blockcheckMod ? Promise.resolve(blockcheckMod) : import("./blockcheck.js?v=9e6ac0b6f6").then((mod) => (blockcheckMod = mod)));
 const stopBlockcheckBackground = () => { if (blockcheckMod) blockcheckMod.stopBlockcheckBackground(); };
 const rerenderBlockcheck = () => { if (blockcheckMod) blockcheckMod.rerenderBlockcheck(); };
 const getLastBlockcheck = () => (blockcheckMod ? blockcheckMod.getLastBlockcheck() : null);
 const runBlockcheckCurrent = (...a) => loadBlockcheck().then((mod) => mod.runBlockcheckCurrent(...a)).catch(() => {});
 let whoamiMod = null;
-const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=c6a8c2faf6").then((mod) => (whoamiMod = mod)));
+const loadWhoami = () => (whoamiMod ? Promise.resolve(whoamiMod) : import("./whoami.js?v=9e6ac0b6f6").then((mod) => (whoamiMod = mod)));
 const collectWhoamiReport = (...a) => loadWhoami().then((mod) => mod.collectWhoamiReport(...a));
 const syncWhoamiReportGeoLang = (...a) => loadWhoami().then((mod) => mod.syncWhoamiReportGeoLang(...a));
 // 以下同步函数只在 whoami 报告已生成（模块已加载）后调用
@@ -6620,6 +6620,96 @@ function bindStaticClickHandlers() {
 	};
 	document.getElementById("btn-copy-hero-ip")?.addEventListener("click", copyHero);
 	document.getElementById("hero-ip")?.addEventListener("click", copyHero);
+
+	// 一键清理整站数据（含语言偏好），清完刷新回默认中文
+	document.getElementById("btn-clear-site-data")?.addEventListener("click", async (e) => {
+		if (!window.confirm(t("clearSiteDataConfirm"))) return;
+		const btn = e.currentTarget;
+		btn.disabled = true;
+		const clearWebStorage = () => {
+			try {
+				localStorage.clear();
+			} catch {}
+			try {
+				sessionStorage.clear();
+			} catch {}
+		};
+		clearWebStorage();
+		// Cookie：本站域名下各路径/域变体逐一过期
+		try {
+			const paths = new Set(["/"]);
+			const parts = location.pathname.split("/").filter(Boolean);
+			for (let i = 1; i <= parts.length; i++) paths.add("/" + parts.slice(0, i).join("/"));
+			const domains = [null, location.hostname, `.${location.hostname}`];
+			const secure = location.protocol === "https:" ? "; Secure" : "";
+			for (const pair of document.cookie.split(";")) {
+				const name = pair.split("=")[0]?.trim();
+				if (!name) continue;
+				for (const path of paths) {
+					for (const domain of domains) {
+						document.cookie =
+							`${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=${path}` +
+							(domain ? `; domain=${domain}` : "") +
+							`; SameSite=Lax${secure}`;
+					}
+				}
+			}
+		} catch {}
+		const jobs = [];
+		// IndexedDB
+		try {
+			if (window.indexedDB?.databases) {
+				jobs.push(
+					indexedDB
+						.databases()
+						.then((dbs) =>
+							Promise.allSettled(
+								dbs
+									.map((db) => db.name)
+									.filter(Boolean)
+									.map(
+										(name) =>
+											new Promise((resolve) => {
+												const req = indexedDB.deleteDatabase(name);
+												const done = () => resolve();
+												req.onsuccess = done;
+												req.onerror = done;
+												req.onblocked = done;
+												setTimeout(done, 2000);
+											}),
+									),
+							),
+						)
+						.catch(() => {}),
+				);
+			}
+		} catch {}
+		// CacheStorage
+		try {
+			if (window.caches?.keys) {
+				jobs.push(
+					caches
+						.keys()
+						.then((keys) => Promise.allSettled(keys.map((key) => caches.delete(key))))
+						.catch(() => {}),
+				);
+			}
+		} catch {}
+		// Service Worker 注册（本站当前无 SW，有则一并注销）
+		try {
+			if (navigator.serviceWorker?.getRegistrations) {
+				jobs.push(
+					navigator.serviceWorker
+						.getRegistrations()
+						.then((regs) => Promise.allSettled(regs.map((reg) => reg.unregister())))
+						.catch(() => {}),
+				);
+			}
+		} catch {}
+		await Promise.allSettled(jobs);
+		clearWebStorage();
+		location.reload();
+	});
 	document.getElementById("summary-overseas-v4-cell")?.addEventListener("click", () => {
 		if (state.summary.overseasV4) copyToClipboard(state.summary.overseasV4, "Global IPv4");
 	});

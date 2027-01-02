@@ -3895,6 +3895,21 @@ kbd {
 	flex-wrap: wrap;
 }
 
+.clear-site-data-btn {
+	margin-left: auto;
+}
+
+.clear-site-data-btn:hover {
+	border-color: var(--danger-line);
+	color: var(--danger);
+}
+
+.clear-site-data-btn:disabled {
+	opacity: 0.6;
+	cursor: wait;
+	transform: none;
+}
+
 .home-quick-box {
 	margin-top: 16px;
 	padding-top: 14px;

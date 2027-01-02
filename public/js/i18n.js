@@ -272,6 +272,10 @@ export const DICT = {
 		heroDirectRuleHit: "当前命中直连分流",
 		copyIp: "复制 IP",
 		inspectMyIp: "体检此 IP",
+		clearSiteData: "清理整站数据",
+		clearSiteDataTitle: "清除本站全部本地数据",
+		clearSiteDataConfirm:
+			"将清除本站全部数据（本地存储、缓存、Cookie 等，含语言偏好），刷新后恢复默认中文。确定清理吗？",
 		btnMiniInspect: "体检 ↗",
 		splitSearchPlaceholder: "筛选网站或域名，如 claude / wise",
 		linkFilterAll: "全部站点",
@@ -985,6 +989,10 @@ export const DICT = {
 		heroDirectRuleHit: "Routed Direct",
 		copyIp: "Copy IP",
 		inspectMyIp: "Inspect IP",
+		clearSiteData: "Clear site data",
+		clearSiteDataTitle: "Clear all local data for this site",
+		clearSiteDataConfirm:
+			"This clears all data for this site (local storage, cache, cookies, including language preference). After reload it returns to default Chinese. Continue?",
 		btnMiniInspect: "Inspect ↗",
 		splitSearchPlaceholder: "Filter by name or domain, e.g. claude / wise",
 		linkFilterAll: "All Sites",
